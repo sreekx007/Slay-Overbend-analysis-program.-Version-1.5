@@ -13,6 +13,14 @@ and a peak that looked displaced from it (L132).
 before building its strain staircase. The paper's figure script borrowed
 that file's drawing helpers and reimplemented its selection; these tests
 pin the selection so the two cannot drift apart again.
+
+L133 added the other half. An EXTERNALLY ATTACHED body sits on the pipe
+and the pipe is still there, which is what the filter above is for; a
+THICKENED body REPLACES the pipe and the pipe is NOT there, so a field
+built from the pipeline alone has a hole exactly where the component is
+and an interpolator bridges it with the junction peaks either side. The
+rule that satisfies both is layered: read the pipe where the pipe exists,
+fall back to a body's own elements only where it does not.
 """
 
 from __future__ import annotations
@@ -40,7 +48,10 @@ class _Stub:
 
 
 def _row(owner, x0, strain, step=0, in_band='true'):
+    # s_station runs the other way from x, as it does in a real profile,
+    # so a helper keyed on one cannot quietly be reading the other.
     return {'owner': owner, 'x_0': f'{x0}', 'x_1': f'{x0 + 1.0}',
+            's_station_0': f'{-x0}', 's_station_1': f'{-(x0 + 1.0)}',
             'strain': f'{strain}', 'moment': '0.0', 'step': f'{step}',
             'in_band': in_band}
 
@@ -64,14 +75,53 @@ def test_each_other_body_is_returned_under_its_own_owner():
     assert [float(r['x_0']) for r in got['ST']] == [0.5, 1.5]
 
 
-def test_the_colour_field_is_built_from_the_pipeline_alone():
-    """Sampled between two pipe elements, the field must not dip toward
-    the frame element that happens to sit there."""
+def test_the_colour_field_reads_the_pipe_where_the_pipe_is_there():
+    """An attached frame overlaps the pipe in x and in station. The wall
+    drawn there is the PIPE's wall, so it takes the PIPE's strain."""
     f, hi = mf.strain_at(_Stub(ROWS))
     assert hi == pytest.approx(0.9, abs=1e-9)        # the pipe's 0.009
-    # Midway between the pipe elements at x 0.5 and 1.5 -- exactly where a
-    # frame element sits. Unfiltered, this read the frame's 0.001%.
-    assert float(f(1.0)) > 0.1
+    # Inside the pipe element at x 1..2, which the frame element at
+    # x 1.5..2.5 also covers. Unfiltered, this read the frame's 0.002%.
+    assert float(f(-1.5)) == pytest.approx(0.9, abs=1e-9)
+
+
+# A THICKENED body is the other case: it replaces the pipe, so the
+# pipeline's own elements stop at one junction and resume at the other.
+REPLACED = [_row('pipeline', 0.0, 0.009), _row('TP', 1.0, 0.0008),
+            _row('TP', 2.0, 0.0009), _row('pipeline', 3.0, 0.008)]
+
+
+def test_the_field_over_a_replacing_body_takes_that_body_own_strain():
+    f, hi = mf.strain_at(_Stub(REPLACED))
+    # Mid-body. Before L133 the pipeline-only field bridged the junction
+    # peaks and painted this at about 0.85%.
+    assert float(f(-2.0)) == pytest.approx(0.08, abs=1e-9)
+    assert float(f(-2.5)) == pytest.approx(0.09, abs=1e-9)
+    assert hi == pytest.approx(0.9, abs=1e-9)
+
+
+def test_the_field_steps_at_a_junction_rather_than_ramping():
+    """A strain STEPS across a section change; the lookup is piecewise
+    constant, so no sample between two elements takes a blended value."""
+    f, _hi = mf.strain_at(_Stub(REPLACED))
+    assert float(f(-0.5)) == pytest.approx(0.9, abs=1e-9)   # last pipe
+    assert float(f(-1.5)) == pytest.approx(0.08, abs=1e-9)  # first body
+
+
+def test_the_pipeline_line_is_cut_where_the_body_replaces_it():
+    """The line plot has the same hole, and must show it as a hole."""
+    import math
+    x, e = mf.pipe_series(mf.pipe_sections(_Stub(REPLACED)))
+    assert len(x) == 3                              # two points and a gap
+    assert math.isnan(x[1]) and math.isnan(e[1])
+    assert [round(v, 6) for v in (x[0], x[2])] == [0.5, 3.5]
+
+
+def test_an_unbroken_pipeline_is_not_cut():
+    rows = mf.pipe_sections(_Stub([_row('pipeline', float(i), 0.001)
+                                   for i in range(4)]))
+    x, _e = mf.pipe_series(rows)
+    assert len(x) == 4 and not any(v != v for v in x)
 
 
 def test_a_single_body_table_is_unchanged_by_the_split():

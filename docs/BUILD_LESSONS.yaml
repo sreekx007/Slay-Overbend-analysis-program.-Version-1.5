@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 132
+# entries: 133
 
 - id: L001
   area: kernel
@@ -4048,8 +4048,13 @@
   rule: >-
     SPLIT A SECTIONS TABLE BY OWNER BEFORE PLOTTING IT. `pipe_sections`
     and `body_sections` now do that in one place; the pipeline is one
-    series, each attached body is its own, and the colour field is built
-    from the pipeline alone. The peak marker is additionally restricted to
+    series, each attached body is its own, and the colour field reads the
+    pipeline wherever the pipeline is there. SUPERSEDED IN PART BY L133:
+    "the pipeline alone" was right for an attached body, which sits on a
+    pipe that is still there, and wrong for a thickened body, which
+    replaces the pipe -- the field now falls back to a body's own
+    elements where no pipeline element exists. The peak marker is
+    additionally restricted to
     in-band pipeline elements -- checked against all six paper profiles
     when it was tightened, and the reported value moved on none of them.
   rule_detail: >-
@@ -4070,9 +4075,78 @@
     paper rather than left to look like a defect.
   detect: test_the_pipeline_series_excludes_the_attached_structure,
     test_each_other_body_is_returned_under_its_own_owner,
-    test_the_colour_field_is_built_from_the_pipeline_alone,
+    test_the_colour_field_reads_the_pipe_where_the_pipe_is_there,
     test_a_single_body_table_is_unchanged_by_the_split,
     test_the_repository_plotter_filters_the_same_way
   refs: [rebuild/Papers/make_figures.py, tools/plot_from_schema.py,
+         rebuild/tests/test_paper_figure_selection.py]
+  date: 2026-10-11
+
+- id: L133
+  area: plot
+  class: defect
+  symptom: >-
+    In the two thick-pipe figures the COMPONENT BODY was painted at the
+    peak strain of the junction beside it -- the short body at 0.85% and
+    the 40-diameter body at 1.64%, against its own elements' 0.08% and
+    0.11-0.28%. The reader's eye goes straight to the component, and the
+    figure said the component was the most highly strained thing in the
+    picture when it is the least. Reported as "strain contour shows high
+    strain on the thick pipe component body, which is not correct".
+  cause: >-
+    A THICKENED BODY REPLACES THE PIPE OVER ITS SPAN. The pipeline has no
+    elements under it at all -- not low ones, none -- so the colour field,
+    built from pipeline rows alone under L132 and interpolated linearly,
+    had a HOLE exactly where the component is. An interpolator fills a
+    hole by joining its two ends, and the two ends here are the junction
+    peaks either side of the body, which is why the bridge read high
+    rather than merely wrong. The strain panel's line had the same hole
+    and drew the same bridge: a straight ramp from 1.64% to 1.0% across
+    sixteen metres of a body nothing was computed on.
+  cause_detail: >-
+    TWO KINDS OF BODY, AND L132 ONLY SAW ONE. An externally attached body
+    -- an EA frame, a shroud -- SITS ON the pipe: both sets of elements
+    cover the same stations and the wall drawn there is the pipe's, so the
+    frame's rows must be excluded, which is what L132 established. A
+    thickened body REPLACES the pipe: its rows are the only rows there, so
+    excluding them leaves nothing. A single filter cannot serve both, and
+    the one L132 left behind served the EA cases correctly and the
+    thick-pipe cases not at all.
+  rule: >-
+    LAYER THE LOOKUP, PIPE FIRST, AND MAKE IT PIECEWISE CONSTANT. Each
+    sample takes the pipeline element that contains it; only where no
+    pipeline element contains it does it fall back to an attached body's
+    own element. The field is therefore the pipe's strain wherever the
+    pipe is there (L132 intact, verified on both EA cases: the frame spans
+    read 0.018-0.887% and 0.056-2.053%, the pipe's values, never the
+    frame's 0.0003-0.043%) and the component's own integration-point
+    strains where the pipe is not (0.0796-0.0839% and 0.1091-0.2796%,
+    matching the body rows exactly). Piecewise constant because a strain
+    STEPS across a section change -- the same moment on two section
+    moduli -- so interpolating through a junction draws a gradient the
+    model does not have.
+  rule_detail: >-
+    A HOLE IN A LINE PLOT IS DRAWN AS A HOLE. `pipe_series` inserts a NaN
+    wherever consecutive pipeline elements do not share an end, so the
+    strain panel breaks across the body instead of ramping through it, and
+    the body's own series is the only thing plotted there. The body's
+    outline in the close-up was also thinned from 1.2 pt to 0.7 pt: at
+    that zoom two brown edges covered most of a wall a few hundred
+    millimetres deep, so a correctly pale body still looked dark.
+  rule_detail_2: >-
+    WHAT THE MARKERS READ, which this change deliberately did not touch.
+    Peak strain is read on in-band PIPELINE elements and peak moment over
+    ALL owners, because the ledger reports the thick-pipe moment ON THE
+    BODY. Restricting the moment to the pipeline alongside the L132 strain
+    restriction had quietly dropped figure 14's reported moment from 3233
+    to 1409 kN.m; both markers were re-checked against the ledger after
+    the fix (0.8470% / 1347 kN.m and 1.6418% / 3233 kN.m, within 0.03% and
+    0.63% of TABLE XXIII and XXIV).
+  detect: test_the_field_over_a_replacing_body_takes_that_body_own_strain,
+    test_the_field_steps_at_a_junction_rather_than_ramping,
+    test_the_pipeline_line_is_cut_where_the_body_replaces_it,
+    test_an_unbroken_pipeline_is_not_cut,
+    test_the_colour_field_reads_the_pipe_where_the_pipe_is_there
+  refs: [rebuild/Papers/make_figures.py,
          rebuild/tests/test_paper_figure_selection.py]
   date: 2026-10-11

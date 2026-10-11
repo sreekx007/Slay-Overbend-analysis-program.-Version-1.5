@@ -374,12 +374,15 @@ class Profile:
         reported value did not move on any of them, because the pipeline
         governs in every one.
         """
-        rs = [r for r in self.at(self.sect, step)
-              if r['owner'] in PIPE_OWNERS
-              and r['in_band'] in ('true', 'True', '1')]
-        rs = rs or self.at(self.sect, step)
-        es = max(rs, key=lambda r: abs(num(r['strain']) or 0.0))
-        ms = max(rs, key=lambda r: abs(num(r['moment']) or 0.0))
+        rows = self.at(self.sect, step)
+        pipe = [r for r in rows if r['owner'] in PIPE_OWNERS
+                and r['in_band'] in ('true', 'True', '1')] or rows
+        es = max(pipe, key=lambda r: abs(num(r['strain']) or 0.0))
+        # The MOMENT is taken over every owner, which for a thick-pipe case
+        # means the component body -- `docs/validation` reads the published
+        # peak moment there, and the body carries up to 141% more of it
+        # than the pipeline it interrupts.
+        ms = max(rows, key=lambda r: abs(num(r['moment']) or 0.0))
         return es, ms
 
     def xy_at(self, s_station, step=None):
@@ -409,39 +412,120 @@ def _assert_down(rs):
         f'y = {float(hi["y"]):.3f} at x = {float(hi["x"]):.2f}')
 
 
-def strain_at(pr, step=None):
-    """|strain| as a function of world x, from the sections table.
+def pipe_series(rows):
+    """The pipeline's (x, strain%) series, CUT where the pipe is absent.
 
-    One interpolator used by every panel of a figure, so the colour of a
-    point on the stinger panel and the colour of the same point in the
-    close-up are the same number and not two separate reconstructions.
+    A thickened body REPLACES the pipe over its span, so the pipeline has
+    no elements under it and the two elements either side are not
+    neighbours. Joining them draws a straight ramp between the junction
+    peaks -- a line through numbers that were never computed. On the 40 D
+    case it read 1.0% to 1.6% across a body whose own elements carry 0.11%
+    to 0.28% (L133). A NaN is inserted wherever consecutive elements do
+    not share an end, which breaks the line there and nowhere else.
+    """
+    x, e = [], []
+    for i, r in enumerate(rows):
+        if i and abs(min(float(r['x_0']), float(r['x_1']))
+                     - max(float(rows[i - 1]['x_0']),
+                           float(rows[i - 1]['x_1']))) > 1e-6:
+            x.append(float('nan'))
+            e.append(float('nan'))
+        x.append(0.5 * (float(r['x_0']) + float(r['x_1'])))
+        e.append(100.0 * abs(num(r['strain']) or 0.0))
+    return x, e
+
+
+def strain_at(pr, step=None):
+    """|strain| as a function of STATION COORDINATE, element by element.
+
+    THE LOOKUP IS PIECEWISE CONSTANT AND READS THE PIPE FIRST, falling
+    back to an attached body's own elements only where the pipe has none.
+    Both halves of that are needed, and they are the fix for L133 without
+    undoing L132.
+
+    A fallback at all, because a thickened body REPLACES the pipe over its
+    span: the pipeline has no elements there. A field built from the
+    pipeline alone has a hole where the body is, and an interpolator fills
+    a hole by joining its two ends -- which here are the junction peaks
+    either side of the body. A 14 m component came out painted at 1.64%
+    when its own elements carry 0.11% to 0.28%, six to fifteen times too
+    high, and the body is precisely the part a reader looks at.
+
+    The pipe FIRST, because an externally attached body does not replace
+    the pipe, it sits on it: an EA frame's elements and the pipe's cover
+    the same stations, and the wall drawn there is the PIPE's wall. Taking
+    whichever row sorted first would colour the pipe with the frame's
+    near-zero strain -- L132 again, by another route.
+
+    Piecewise constant, because a strain STEPS across a section change --
+    the same moment on two section moduli -- so interpolating through the
+    junction draws a gradient the model does not have. Each sample takes
+    the value of the element that contains it, which is the strain at that
+    element's own integration points and nothing else.
     """
     import numpy as np
-    rows = pipe_sections(pr, step)
-    xm = np.array([0.5 * (float(r['x_0']) + float(r['x_1'])) for r in rows])
-    em = np.array([100.0 * abs(num(r['strain']) or 0.0) for r in rows])
-    o = np.argsort(xm)
-    xm, em = xm[o], em[o]
-    return lambda x: np.interp(x, xm, em), float(em.max())
+
+    def band(rows):
+        lo = np.array([min(float(r['s_station_0']), float(r['s_station_1']))
+                       for r in rows])
+        hi = np.array([max(float(r['s_station_0']), float(r['s_station_1']))
+                       for r in rows])
+        val = np.array([100.0 * abs(num(r['strain']) or 0.0) for r in rows])
+        o = np.argsort(lo)
+        return lo[o], hi[o], val[o]
+
+    rows = pr.at(pr.sect, step)
+    pipe = [r for r in rows if r['owner'] in PIPE_OWNERS]
+    other = [r for r in rows if r['owner'] not in PIPE_OWNERS]
+    layers = [band(pipe)] if pipe else []
+    if other:
+        layers.append(band(other))
+    if not layers:
+        raise ValueError('profile has no section rows to colour by')
+
+    def hit(layer, q):
+        lo, hi, val = layer
+        # The last element whose start is at or before the query, which is
+        # the one containing it wherever the elements tile the line.
+        i = np.clip(np.searchsorted(lo, q, side='right') - 1, 0, len(lo) - 1)
+        return val[i], (q >= lo[i]) & (q <= hi[i])
+
+    def f(s_station):
+        q = np.atleast_1d(np.asarray(s_station, float))
+        out, got = hit(layers[0], q)
+        for layer in layers[1:]:
+            v, ok = hit(layer, q)
+            # Only where the layer above reported nothing -- the body's
+            # own span, and the gaps at the ends of the model.
+            out = np.where(~got & ok, v, out)
+            got = got | ok
+        return out if np.ndim(s_station) else float(out[0])
+
+    hi_all = max(float(l[2].max()) for l in layers)
+    return f, hi_all
 
 
-def _wall_contour(ax, pr, qx, qy, half, step=None, vmax=None):
+
+def _wall_contour(ax, pr, qx, qy, half, qs, step=None, vmax=None):
     """The pipe wall drawn as one quad per sample, coloured by strain.
 
     `half` is the half-depth at each sample, so a component drawn here is
-    as thick as the assembly says it is and takes the same colour scale as
-    the pipe it interrupts -- which is the point of colouring at all.
+    as thick as the assembly says it is; `qs` is each sample's STATION
+    coordinate, which is what the strain is looked up by. x would serve
+    too, but s is the coordinate the elements are tabulated against and
+    needs no assumption about x being monotonic.
     """
     import numpy as np
     from matplotlib.collections import PolyCollection
     f, _hi = strain_at(pr, step)
     tx, ty = pfs.offset_polyline(qx, qy, -np.asarray(half))
     bx, by = pfs.offset_polyline(qx, qy, np.asarray(half))
+    qs = np.asarray(qs, float)
     polys, vals = [], []
     for i in range(len(qx) - 1):
         polys.append([(tx[i], ty[i]), (tx[i + 1], ty[i + 1]),
                       (bx[i + 1], by[i + 1]), (bx[i], by[i])])
-        vals.append(f(0.5 * (qx[i] + qx[i + 1])))
+        vals.append(f(0.5 * (qs[i] + qs[i + 1])))
     pc = PolyCollection(polys, array=np.array(vals), cmap=STRAIN_CMAP,
                         edgecolors='none', zorder=3)
     pc.set_clim(0.0, vmax if vmax else max(vals))
@@ -467,7 +551,8 @@ def _stinger_panel(ax, pr, step=None, label_rollers=True,
         f, _hi = strain_at(pr, step)
         pts = np.array([px, py]).T.reshape(-1, 1, 2)
         segs = np.concatenate([pts[:-1], pts[1:]], axis=1)
-        mid = 0.5 * (np.array(px[:-1]) + np.array(px[1:]))
+        ss = np.array(pfs.col(rs, 's_station'))
+        mid = 0.5 * (ss[:-1] + ss[1:])
         lc = LineCollection(segs, cmap=STRAIN_CMAP, linewidths=2.6,
                             zorder=5)
         lc.set_array(f(mid))
@@ -486,9 +571,20 @@ def _stinger_panel(ax, pr, step=None, label_rollers=True,
         pfs.owner_span(rs, 'contact_owner')
     if sp:
         a, b = sp
-        ax.plot(px[a:b + 1], py[a:b + 1], color=BODY, lw=5.5,
-                solid_capstyle='butt', zorder=6, alpha=0.9,
-                label='inline component')
+        if contour:
+            # Bracketed at its two junctions, not filled: a solid band
+            # here would paint over the body's own strain, which is the
+            # part of the contour a reader is most likely to be looking
+            # at, and a line drawn beside the pipe reads as a second body.
+            for k, e in enumerate((a, b)):
+                ax.plot([px[e]], [py[e]], marker='|', ms=13, mew=2.0,
+                        color=BODY, zorder=8,
+                        label='inline component, junctions' if k == 0
+                        else None)
+        else:
+            ax.plot(px[a:b + 1], py[a:b + 1], color=BODY, lw=5.5,
+                    solid_capstyle='butt', zorder=6, alpha=0.9,
+                    label='inline component')
     pfs.draw_members(ax, pr.at(pr.memb, step) if pr.memb else [],
                      lw_struct=1.8, lw_conn=2.8)
 
@@ -510,8 +606,9 @@ def _stinger_panel(ax, pr, step=None, label_rollers=True,
     ax.plot([ex], [ey], marker='v', ms=6.5, color='#c1121f', zorder=9,
             label=f'peak strain {100 * abs(num(es["strain"])):.4f}%')
     ax.plot([mx], [my], marker='^', ms=6.0, mfc='none', mec='#6a3d9a',
-            mew=1.2, zorder=9, label='peak moment '
-            f'{abs(num(ms["moment"])) / 1e3:.0f} kN$\\cdot$m')
+            mew=1.2, zorder=9, label='peak M '
+            f'{abs(num(ms["moment"])) / 1e3:.0f} kN$\\cdot$m, '
+            f'on {ms["owner"]}')
     ax.set_aspect('equal')
     ax.invert_yaxis()
     ax.set_xlabel('world $x$, m  (stinger tip left, vessel right)')
@@ -565,7 +662,8 @@ def _closeup_panel(ax, pr, step=None, window=None, contour=False,
         # The half-depth per sample, so a section-stepping body is drawn at
         # its own thickness and shares the pipe's colour scale.
         half = np.array(pfs.col(rs, 'OD_section')[lo:hi + 1]) / 2.0
-        pc = _wall_contour(ax, pr, qx, qy, half, step=step, vmax=vmax)
+        qs = pfs.col(rs, 's_station')[lo:hi + 1]
+        pc = _wall_contour(ax, pr, qx, qy, half, qs, step=step, vmax=vmax)
         pr._lc = pc
         ax.plot(qx, qy, color='#ffffff', lw=0.5, ls=(0, (4, 3)), zorder=5,
                 alpha=0.8)
@@ -590,9 +688,13 @@ def _closeup_panel(ax, pr, step=None, window=None, contour=False,
     elif sp_sec and contour:
         a, b = sp_sec
         half_s = np.array(pfs.col(rs, 'OD_section')[a:b + 1]) / 2.0
+        # A HAIRLINE, not an outline. In contour mode the body's own
+        # colour is the thing being read, and a 1.2 pt brown edge on a wall
+        # a few hundred millimetres deep covers most of it at this zoom --
+        # which made a pale body look dark (L133).
         ax.plot(*pfs.ring(px[a:b + 1], py[a:b + 1], -half_s, half_s),
-                color=BODY, lw=1.2, zorder=7)
-        ax.plot([], [], color=BODY, lw=1.2, label='component extent')
+                color=BODY, lw=0.7, zorder=7)
+        ax.plot([], [], color=BODY, lw=0.7, label='component extent')
     elif sp_con:
         a, b = sp_con
         deep = np.array(pfs.col(rs, 'y_contact')[a:b + 1])
@@ -639,6 +741,8 @@ def _strain_panel(ax, pr, step=None, regions=False, xlim=None):
     x = [0.5 * (float(r['x_0']) + float(r['x_1'])) for r in rows]
     e = [100.0 * abs(num(r['strain']) or 0.0) for r in rows]
     ax.set_xlim(*(xlim or (min(x), max(x))))
+    # AND A BREAK WHERE THE PIPE IS NOT THERE (L133).
+    x_line, e_line = pipe_series(rows)
     if regions:
         for nm, x_lo, x_hi in pfs.region_spans(pr.line(step)):
             ax.axvspan(x_lo, x_hi, color=pfs.REGION_FILL.get(nm, 'none'),
@@ -647,7 +751,8 @@ def _strain_panel(ax, pr, step=None, regions=False, xlim=None):
             mid = min(max(0.5 * (x_lo + x_hi), max(x_lo, lo)), min(x_hi, hi))
             ax.text(mid, 0.97, nm, transform=ax.get_xaxis_transform(),
                     ha='center', va='top', fontsize=6.2, color='#5a6672')
-    ax.plot(x, e, color=PIPE, lw=1.1, zorder=3, label='pipeline')
+    ax.plot(x_line, e_line, color=PIPE, lw=1.1, zorder=3,
+            label='pipeline')
 
     for i, (owner, brows) in enumerate(sorted(body_sections(pr, step).items())):
         bx = [0.5 * (float(r['x_0']) + float(r['x_1'])) for r in brows]
@@ -690,10 +795,10 @@ def _profile_figure(n, name, stem, title, *, regions=False,
                                          'hspace': 0.62})
     _stinger_panel(axs[0], pr, contour=contour, vmax=vmax)
     axs[0].set_xlabel('')
-    axs[0].legend(loc='lower center', bbox_to_anchor=(0.5, 1.005), ncol=5,
-                  borderpad=0.2, handlelength=1.4, columnspacing=0.9,
-                  handletextpad=0.4, fontsize=5.9, frameon=False)
-    axs[0].set_title(title, fontsize=9.0, pad=20)
+    axs[0].legend(loc='lower center', bbox_to_anchor=(0.5, 1.005), ncol=3,
+                  borderpad=0.2, handlelength=1.4, columnspacing=1.1,
+                  handletextpad=0.4, fontsize=6.2, frameon=False)
+    axs[0].set_title(title, fontsize=9.0, pad=30)
     _closeup_panel(axs[1], pr, window=window, contour=contour, vmax=vmax)
     axs[1].set_xlabel('')
     axs[1].legend(loc='lower center', bbox_to_anchor=(0.5, 1.005), ncol=3,

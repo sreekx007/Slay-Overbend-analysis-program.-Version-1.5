@@ -4,7 +4,7 @@ Research-paper drafts about this program.
 
 | File | What |
 |---|---|
-| `SLAY_Overbend_LLM_Paper_Draft_v0_5.docx` | **current draft**, 11 Oct 2026. 47 pages, 23 figures, 12 tables, no placeholders |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_5.docx` | **current draft**, 11 Oct 2026. 48 pages, 23 figures, 12 tables, no placeholders |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_5.md` | the source the `.docx` is built from. **Edit this, not the `.docx`** |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_4.*` | draft v0.4. Superseded; kept unchanged |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_3.docx` | draft v0.3, added 11 Oct 2026. Superseded; kept unchanged |
