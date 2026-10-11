@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 131
+# entries: 132
 
 - id: L001
   area: kernel
@@ -4023,4 +4023,56 @@
   refs: [rebuild/slay/report/profile.py,
          rebuild/slay/report/profile_schema.py,
          rebuild/tests/test_profile_frames_agree.py]
+  date: 2026-10-11
+
+- id: L132
+  area: plot
+  class: defect
+  symptom: >-
+    The EA-ST strain panel showed narrow spikes either side of each
+    connector and a peak that looked displaced from the connector it
+    belongs to, and the strain CONTOUR along the pipe showed dark and
+    light banding near the frame. Reported by a reader as "the strain on
+    the pipeline below the frame seems miscalculated, maybe misplaced with
+    the frame strain" -- which is exactly what it was.
+  cause: >-
+    A profile's `sections` table holds MORE THAN ONE BODY. The EA-ST case
+    carries 137 `pipeline` rows and 26 `ST` rows, and their x ranges
+    OVERLAP because the frame sits over the pipe it is bolted to. The
+    paper's figure script read the table unfiltered and sorted by x, so a
+    frame element falling between two pipe elements was drawn as part of
+    the pipe's own curve -- a line zig-zagging between the pipe's 0.89%
+    and the frame's 0.03%. The same unfiltered rows fed the colour
+    interpolator, dragging the pipe's contour toward the frame's near-zero
+    strain.
+  rule: >-
+    SPLIT A SECTIONS TABLE BY OWNER BEFORE PLOTTING IT. `pipe_sections`
+    and `body_sections` now do that in one place; the pipeline is one
+    series, each attached body is its own, and the colour field is built
+    from the pipeline alone. The peak marker is additionally restricted to
+    in-band pipeline elements -- checked against all six paper profiles
+    when it was tightened, and the reported value moved on none of them.
+  rule_detail: >-
+    THE VALIDATED PLOTTER ALREADY DID THIS. `tools/plot_from_schema.py`
+    filters `owner == 'pipeline'` before building its strain staircase,
+    with a comment explaining why. The paper's figure script borrowed that
+    file's DRAWING helpers in L128's wake and reimplemented its SELECTION,
+    which is the second time a paper figure has gone wrong by re-deriving
+    something the repository's own plotter had already got right. Borrow
+    the filtering too, or the helpers are only half the reuse.
+  rule_detail_2: >-
+    WHAT WAS NOT WRONG. Once the frame rows are out, the pipeline's peak
+    sits 0.387 m from its connector against an element length of 0.8128 m
+    -- the midpoint of the adjacent element, the closest a strain is
+    reported at all, and well inside the 2-diameter X_c band. A point load
+    peaks AT the load and a mesh resolves that to half an element. That is
+    a resolution limit, not a misplacement, and it is now said so in the
+    paper rather than left to look like a defect.
+  detect: test_the_pipeline_series_excludes_the_attached_structure,
+    test_each_other_body_is_returned_under_its_own_owner,
+    test_the_colour_field_is_built_from_the_pipeline_alone,
+    test_a_single_body_table_is_unchanged_by_the_split,
+    test_the_repository_plotter_filters_the_same_way
+  refs: [rebuild/Papers/make_figures.py, tools/plot_from_schema.py,
+         rebuild/tests/test_paper_figure_selection.py]
   date: 2026-10-11

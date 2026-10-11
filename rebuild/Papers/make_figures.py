@@ -281,6 +281,36 @@ def fig04():
 sys.path.insert(0, str(REPO / 'tools'))
 import plot_from_schema as pfs                                # noqa: E402
 
+# THE SECTIONS TABLE HOLDS MORE THAN ONE BODY. A profile's `sections` rows
+# carry the pipeline AND, separately, the attached structure's own elements
+# under their own owner -- 137 pipeline rows and 26 'ST' rows for the EA-ST
+# case. Their x ranges OVERLAP, because the frame sits over the pipe it is
+# bolted to. Anything that reads the table without filtering therefore
+# interleaves two bodies along one x axis: a line plot zig-zags between the
+# pipe's 0.89% and the frame's 0.03%, and an interpolator used for colour
+# drags the pipe's contour toward the frame's near-zero strain wherever a
+# frame element falls between two pipe elements (L132).
+PIPE_OWNERS = ('pipe', 'pipeline')
+
+
+def pipe_sections(pr, step=None):
+    """Sections rows for the PIPELINE only, in x order."""
+    rs = [r for r in pr.at(pr.sect, step) if r['owner'] in PIPE_OWNERS]
+    rs.sort(key=lambda r: float(r['x_0']))
+    return rs
+
+
+def body_sections(pr, step=None):
+    """{owner: rows} for every body that is NOT the pipeline."""
+    out = {}
+    for r in pr.at(pr.sect, step):
+        if r['owner'] not in PIPE_OWNERS:
+            out.setdefault(r['owner'], []).append(r)
+    for rows in out.values():
+        rows.sort(key=lambda r: float(r['x_0']))
+    return out
+
+
 ARC = '#b9c2cb'
 PIPE = '#1f7a8c'
 BODY = '#8a5a00'
@@ -335,8 +365,19 @@ class Profile:
         return rs
 
     def peak(self, step=None):
-        """The worst element at this step, by strain and by moment."""
-        rs = self.at(self.sect, step)
+        """The worst PIPELINE element at this step, inside the band.
+
+        Restricted on both counts. The attached structure's own elements
+        are in the same table and are a different body; elements outside
+        the measurement band are not what the ledger reports. Checked
+        against all six paper profiles when this was tightened: the
+        reported value did not move on any of them, because the pipeline
+        governs in every one.
+        """
+        rs = [r for r in self.at(self.sect, step)
+              if r['owner'] in PIPE_OWNERS
+              and r['in_band'] in ('true', 'True', '1')]
+        rs = rs or self.at(self.sect, step)
         es = max(rs, key=lambda r: abs(num(r['strain']) or 0.0))
         ms = max(rs, key=lambda r: abs(num(r['moment']) or 0.0))
         return es, ms
@@ -376,7 +417,7 @@ def strain_at(pr, step=None):
     close-up are the same number and not two separate reconstructions.
     """
     import numpy as np
-    rows = pr.at(pr.sect, step)
+    rows = pipe_sections(pr, step)
     xm = np.array([0.5 * (float(r['x_0']) + float(r['x_1'])) for r in rows])
     em = np.array([100.0 * abs(num(r['strain']) or 0.0) for r in rows])
     o = np.argsort(xm)
@@ -584,9 +625,17 @@ def _closeup_panel(ax, pr, step=None, window=None, contour=False,
 
 
 def _strain_panel(ax, pr, step=None, regions=False, xlim=None):
-    """Strain along the pipeline, on the SAME world x as the panels above."""
-    rows = pr.at(pr.sect, step)
-    rows.sort(key=lambda r: float(r['x_0']))
+    """Strain along the pipeline, on the SAME world x as the panels above.
+
+    ONE SERIES PER BODY. The pipeline is a line; each attached structure is
+    its own line. Plotting the table as one series sorted by x -- which is
+    what this did until L132 -- threads the frame's elements in between the
+    pipe's, because the two overlap in x, and the result is a line that
+    drops to near zero and back wherever a frame element falls between two
+    pipe elements. On the EA-ST case that put apparent spikes either side
+    of each connector and made the peak look displaced from it.
+    """
+    rows = pipe_sections(pr, step)
     x = [0.5 * (float(r['x_0']) + float(r['x_1'])) for r in rows]
     e = [100.0 * abs(num(r['strain']) or 0.0) for r in rows]
     ax.set_xlim(*(xlim or (min(x), max(x))))
@@ -595,16 +644,26 @@ def _strain_panel(ax, pr, step=None, regions=False, xlim=None):
             ax.axvspan(x_lo, x_hi, color=pfs.REGION_FILL.get(nm, 'none'),
                        alpha=0.75, zorder=0)
             lo, hi = ax.get_xlim()
-            mid = min(max(0.5 * (x_lo + x_hi), max(x_lo, lo)),
-                      min(x_hi, hi))
+            mid = min(max(0.5 * (x_lo + x_hi), max(x_lo, lo)), min(x_hi, hi))
             ax.text(mid, 0.97, nm, transform=ax.get_xaxis_transform(),
                     ha='center', va='top', fontsize=6.2, color='#5a6672')
-    ax.plot(x, e, color=PIPE, lw=1.1, zorder=3)
-    on = [(a, b) for a, b, r in zip(x, e, rows)
-          if r['owner'] not in ('pipe', 'pipeline')]
-    if on:
-        ax.plot([p[0] for p in on], [p[1] for p in on], 'o', ms=2.6,
-                color=BODY, zorder=4, label='element on the component')
+    ax.plot(x, e, color=PIPE, lw=1.1, zorder=3, label='pipeline')
+
+    for i, (owner, brows) in enumerate(sorted(body_sections(pr, step).items())):
+        bx = [0.5 * (float(r['x_0']) + float(r['x_1'])) for r in brows]
+        be = [100.0 * abs(num(r['strain']) or 0.0) for r in brows]
+        ax.plot(bx, be, 'o-', ms=2.4, lw=0.9, color=BODY if i == 0 else
+                '#6a3d9a', zorder=4, label=f'{owner} (the body itself)')
+
+    # WHERE THE LOAD ENTERS. An attached structure reaches the pipe only at
+    # its connectors, so the connector positions are what a peak should be
+    # read against -- and at a 2 x OD mesh the nearest reported value sits
+    # half an element from one.
+    for r in (pr.at(pr.memb, step) if pr.memb else []):
+        if r['kind'] == 'connector':
+            ax.axvline(0.5 * (float(r['x_0']) + float(r['x_1'])),
+                       color=BODY, lw=1.0, ls=(0, (5, 2)), alpha=0.9,
+                       zorder=2)
     for _n, role, rx, _y, _rad in pr.rollers():
         if role == 'CONTACT' and ax.get_xlim()[0] <= rx <= ax.get_xlim()[1]:
             ax.axvline(rx, color=ROLLER, lw=0.6, alpha=0.5, zorder=1)

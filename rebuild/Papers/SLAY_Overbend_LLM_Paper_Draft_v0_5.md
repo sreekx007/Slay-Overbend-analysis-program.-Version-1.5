@@ -292,7 +292,7 @@ with more than it does.
 | Frozen solver kernel | A defect being "fixed" where it would invalidate Stage I and II | — |
 | Mirrored component definitions, hashed | The component specification drifting from its source | — |
 | Versioned validation ledger | A number whose build or date is unknown | A number that is wrong in a way no benchmark covers |
-| Defect and lesson register, 131 entries | The same mistake twice | The first instance |
+| Defect and lesson register, 132 entries | The same mistake twice | The first instance |
 | Explicit completion status on every passage | A truncated traverse compared against a complete published one | — |
 | A regression test for every defect found | That specific defect returning | A defect of a kind not yet seen |
 
@@ -316,7 +316,7 @@ mechanically rather than by convention: a checker walks every module in the
 application package on every run and fails on any violation. At the time of
 writing the package holds **40 modules** inside those nine layers — the number the checker
 reports, which excludes the package's two un-layered files — with
-**45 test modules** beside them and **31 command-line tools** above them.
+**46 test modules** beside them and **31 command-line tools** above them.
 The solver kernel sits below the whole stack and is not part of it.
 
 **Table 3 — Program layers and responsibilities**
@@ -832,6 +832,18 @@ to 17.5.
 
 **EA-ST agrees on magnitude as well**, at −5.3% and +8.8%, both inside 10%.
 
+**Where the peak sits is a mesh question, not a physics one.** In the
+EA-ST case of Figure 17 the pipeline's worst element is at *x* = −10.026 m
+and the connector it belongs to is at −9.639 m, 0.387 m away. That is not
+a displaced peak: the element length here is 0.8128 m, so 0.387 m is the
+midpoint of the element immediately adjacent to the connector — the
+closest position at which a strain is reported at all. A point load
+entering a beam produces its peak *at* the load, and a mesh of this
+density can only resolve that to half an element. It is inside the *X*~c~
+band, which is two diameters either side, by a factor of two. This is the
+same resolution limit Section 6.3 shows for the shroud regions, in a
+different place.
+
 **Reference Study 2 publishes no bending moment at all**, for either
 family. That is worth stating plainly rather than leaving as an absence:
 by Section 6.0.1 the moment is the comparison least magnified by
@@ -1293,11 +1305,11 @@ repository. This appendix says how.
 | Branch | `claude/program-rebuild-status-bya72s` |
 | Python | 3.11.17 |
 | NumPy / SciPy | 2.4.6 / 1.17.1 |
-| Layered application modules / test modules / command-line tools | 40 / 45 / 31 |
-| Regression tests, all passing | **823** |
+| Layered application modules / test modules / command-line tools | 40 / 46 / 31 |
+| Regression tests, all passing | **828** |
 | Section moment–curvature artifact | `rebuild/Papers/data/moment_strain.csv`, from the project's own `j2` curve |
 | Validation ledger of record | `docs/validation/VALIDATION_v3.0_2026-10-06.md` |
-| Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 131 entries |
+| Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 132 entries |
 | Component and assembly layer | `rebuild/component_spec.py`, `rebuild/ils_builder.py` and `rebuild/fixtures/standard_ils_layouts.json` — mirrored from the upstream toolchain, hashed against a provenance file, never edited here |
 | Pilot dataset (reported separately) | `surrogate/plain_dataset_v4.1.csv`, 1518 × 96, with a field-by-field schema and a results document beside it |
 
@@ -1360,6 +1372,7 @@ here quotes.
 |---|---|
 | **New §6.0.1** | Why the bending moment is the better conformance metric. The section's moment–curvature curve is integrated fibre by fibre under the project's own material; past yield a 1% moment difference is a 1–13% strain difference over this benchmark set, and the observed ratio of the two median disagreements (6.1) falls near the middle of that range. New Figure 9 and a new table. Carried through §6.2, §6.3, §6.4, §10.1 and §12, and into the abstract. |
 | **Moment added to Table 7** | The shroud table now carries the published moment and its difference where Reference Study 1 publishes one — the two shroud-plus-thick-pipe length cases and the three location cases, −12.2% to +1.3%. §6.4 states plainly that Reference Study 2 publishes no moment at all, so the family with the worst strain disagreement is the one that cannot be checked this way. |
+| **Strain series split by body** | A profile's sections table holds the pipeline *and* each attached structure's own elements, with overlapping x ranges. v0.4's figures read it unfiltered, so a frame element falling between two pipe elements was drawn as part of the pipe's curve and fed into the colour field — which put apparent spikes either side of each EA-ST connector and made the peak look displaced from it. Each body is now its own series and the colour field is the pipeline alone. |
 | **Strain contour** | The pipeline and any inline component in Figures 13, 14, 17 and 18 are now coloured by extreme-fibre strain, on one shared scale per figure with a colour bar, in both the whole-stinger and the true-scale close-up panel. |
 | **Legends moved out of the plots** | Every profile figure's legends now sit above their panel rather than inside it. Placed inside, the free corner depends on the case — on a 40 D component it was over the deck, on an EA-ST case over the frame — so outside is the only placement that cannot cover anything. |
 | **Figures renumbered** | 1–23, sequential by appearance, after the insertion of Figure 9. |
