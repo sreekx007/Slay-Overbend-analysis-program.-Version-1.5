@@ -177,7 +177,8 @@ def passage(arch_id='none', R=R_DEF, spacing=SPACING_DEF,
             mode='A', elastic=False, clear_before=None, clear_after=None,
             contact_surface=None, ils=None, verbose=True,
             emit_unenforced_conn_types=frozenset(),
-            n_sr=None, n_vr=None, spacing_vr=None):
+            n_sr=None, n_vr=None, spacing_vr=None,
+            target_len=None):
     """Run one passage.
 
     Returns `(scene, L_comp, records, junction rows, problems, positions,
@@ -207,6 +208,14 @@ def passage(arch_id='none', R=R_DEF, spacing=SPACING_DEF,
     here rather than being reached by calling `study.sweep` directly, because
     this function is the entry point the published Sec. 1 tables use and a
     dataset that bypassed it would stop being comparable to them.
+
+    `target_len` is the mesh element length, and `None` leaves the library's
+    own default -- which is `config.OD_MULTIPLE * config.OD_PIPE_DEF`, i.e.
+    2 x the DEFAULT 16 in diameter, a fixed 0.8128 m for EVERY pipe rather
+    than two times the diameter of the one being built. Every validated Sec.
+    1 number was produced at that default, so it stays the default here; the
+    argument exists so a mesh-sensitivity study can vary it explicitly
+    instead of a reader assuming "2 x OD" means the case's own OD.
     """
     # None means "whatever the library rules" -- this tool does not keep
     # its own copy of the contact-surface ruling (6 Oct).
@@ -267,7 +276,8 @@ def passage(arch_id='none', R=R_DEF, spacing=SPACING_DEF,
     positions = sweep.run(sc, ils, L_comp=L_comp, step=step,
                           clear_before=cb, clear_after=ca, mode=mode,
                           emit_unenforced_conn_types=emit_unenforced_conn_types,
-                          **kw)
+                          **({} if target_len is None
+                             else {'target_len': target_len}), **kw)
     records = rp.measure(positions, sc, L_comp=L_comp)
     junc, probs = [], []
     for pos in positions:

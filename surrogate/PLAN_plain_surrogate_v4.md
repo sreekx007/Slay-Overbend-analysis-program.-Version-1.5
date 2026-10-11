@@ -106,9 +106,23 @@ experiment.
 | Material | `j2` — E 210 GPa, σ_y0 360 MPa | what every §1 table was run on |
 | **Sweep travel** | **5 × OD** | passed per call |
 | Step | 2 × OD | |
-| Mesh | ruled, 2 × OD | G10 |
+| Mesh | **fixed 0.8128 m**, see below | the library default |
 | Contact surface | library default (`centreline`) | every validated ledger number uses it |
 | Vessel spacing | 9 m, `n_vr = 5` | held |
+
+> **CORRECTED 11 Oct 2026, after the run.** This table first said
+> "ruled, 2 × OD (G10)". It is not. `model/assemble.py:280` resolves the
+> default element length as `config.OD_MULTIPLE * config.OD_PIPE_DEF` — two
+> times the **default** 16 in diameter, a fixed 0.8128 m for every pipe,
+> not two times the diameter of the case being built — and
+> `slide.passage` never passed `target_len`. So refinement relative to the
+> pipe runs from 4.8 × OD at NPS 6 to 1.0 × OD at NPS 32, the ±2-element
+> window rule was built on a false premise, and `n_elems_SR2` correlates
+> with OD at ρ = +0.954. Measured consequence: NPS 6 under-reads SR2
+> strain by 20.6% against a 2 × OD mesh and 36.2% against 0.5 × OD, while
+> NPS 32 is converged within a few percent. §7 of
+> `RESULTS_plain_surrogate_v4.md` has the ladder. Nothing was changed:
+> every validated §1 number was produced on this mesh.
 
 **Travel is passed per call and `PLAIN_TRAVEL_OD = 4.0` is left alone.** That
 constant is the default for both published §1 runners and for

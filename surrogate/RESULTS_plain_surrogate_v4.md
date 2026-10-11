@@ -1,0 +1,445 @@
+# Plain-pipelay surrogate dataset v4 — results
+
+**1518 of 1518 cases run, 1493 of 1500 factorial rows usable, 9.3 core-hours.**
+
+| | |
+|---|---|
+| Produced | 10–11 October 2026 |
+| Branch | `claude/program-rebuild-status-bya72s` |
+| Runner | `make_plain_dataset_v4.py`, schema `4.0.0` |
+| Raw | `plain_runs_v4.jsonl`, 1518 rows |
+| Mesh study | `mesh_sensitivity_v4.jsonl`, 14 runs |
+| Case list | `CASES_plain_v4.txt` |
+| Plan | `PLAN_plain_surrogate_v4.md` |
+
+Row = one case = one complete passage, mode A, material `j2`, travel 5 × OD,
+step 2 × OD, stinger spacing per the axis with the vessel held at 9 m.
+
+**This document is the source for the CSV** (L122). §12 lists the columns.
+
+---
+
+## 1. Integrity and provenance
+
+`merge_shards.py` checked the merged set against the runner's own
+`case_list()`: **1518 rows over 1518 case_ids, none missing, none extra,
+none duplicated.**
+
+| | |
+|---|---|
+| A4 — anchors at the ledger's 4 × OD travel | 9 |
+| A5 — the same nine at 5 × OD | 9 |
+| F — the factorial | 1500 (**1493 ok**, 25 failed, 0 partial) |
+| Solve cost | 9.27 core-hours; mean 22.0 s, median 15.9 s, max 438 s |
+
+**The rows carry four `git_sha` values** — 35, 17, 35 and 1431 from
+`68e4074`, `3e262d6`, `b87ed4e` and `96c7c16`. That is the trail of the
+checkpoint commits, the sharding change and a container restart, not four
+different programs: nothing between those commits touched physics, and §2
+is the evidence rather than the assurance.
+
+**Produced on three workers**, sharded by `index % 3`. The partition cannot
+change a result — each case builds its own scene, mesh and state and carries
+nothing to the next — and that was **proved, not assumed**: three finished
+cases (an ordinary one, a failure, and the 161-second tension-yielded one)
+were re-run and matched field for field.
+
+---
+
+## 2. The gate, and the restart
+
+### Block A4 reproduces the ledger on all nine anchors
+
+| Table | R (m) | OD (mm) | T (MT) | ledger | this run |
+|---|---|---|---|---|---|
+| X | 70 / 85 / 105 | 406.4 | 120 | 0.5468 / 0.4070 / 0.2965% | **identical** |
+| XI | 70 | 168.3 | 0 / 100 | 0.1428 / 0.3391% | **identical** |
+| XI | 70 | 406.4 | 0 / 100 | 0.3536 / 0.5280% | **identical** |
+| XI | 70 | 508.0 | 0 / 100 | 0.4888 / 0.6352% | **identical** |
+
+To four decimals, which is all the ledger prints. The runner checks this
+itself and returns nonzero rather than starting the factorial.
+
+### And again across a container restart
+
+The container restarted mid-run and came back with the repository re-cloned
+at the default branch and **no numpy installed**. Seven finished cases —
+including **two failures** — were re-run on the freshly installed
+numpy 2.4.6 / scipy 1.17.1 and reproduced every field but `git_sha`. The
+earlier rows stand; `requirements.txt` now pins those verified versions.
+
+### A5 does not measure what the extra travel is worth
+
+The plan claimed it did. It does not: seven of nine anchors read **lower** at
+5 × OD, up to −3.6%, and a maximum over a superset of positions cannot fall.
+
+| R / OD / T | 4 × OD | 5 × OD | Δ |
+|---|---|---|---|
+| 70 / 406.4 / 120 | 0.5468% | 0.5271% | −3.60% |
+| 85 / 406.4 / 120 | 0.4070% | 0.3979% | −2.25% |
+| 105 / 406.4 / 120 | 0.2965% | 0.2952% | −0.45% |
+| 70 / 168.3 / 0 | 0.1428% | 0.1428% | +0.02% |
+| 70 / 168.3 / 100 | 0.3391% | 0.3356% | −1.03% |
+| 70 / 406.4 / 0 | 0.3536% | 0.3519% | −0.48% |
+| 70 / 406.4 / 100 | 0.5280% | 0.5090% | −3.60% |
+| 70 / 508.0 / 0 | 0.4888% | 0.4921% | +0.68% |
+| 70 / 508.0 / 100 | 0.6352% | 0.6599% | +3.88% |
+
+`clear_after` sizes the **vessel buffer** as well as the sweep, so 5 × OD adds
+0.4064 m of feedstock on a 16 in case, which adds two elements and moves
+every element midpoint — the four inside SR2's window go from 7.8589, 8.6730,
+9.4871, 10.3013 to 8.0347, 8.8441, 9.6535, 10.4629. **The pair measures
+travel and mesh phase together, and the phase dominates.**
+
+---
+
+## 3. The 25 failures — one cell, entirely
+
+**Every failure is NPS 6 Sch 40/STD (168.3 × 7.11) at 240 MT**: 5 radii ×
+5 spacings, the *whole* cell, and nothing else in the dataset failed. Not
+scattered — one section at one tension, independent of R and of spacing. All
+25 report `no position converged` at the first position.
+
+σ_axial there is **654 MPa against `j2`'s 360 MPa — 1.82 × membrane yield**,
+before the stinger bends the pipe at all. A solver that converged would be
+the thing to worry about.
+
+### The boundary is pinned by the two neighbouring walls
+
+| section at 240 MT | wall | σ_axial | converged | SR2 range |
+|---|---|---|---|---|
+| NPS 6 Sch 120 | 14.27 | 0.95 × yield | **25/25** | 0.297 – 3.000% |
+| NPS 6 Sch 80/XS | 10.97 | 1.21 × yield | **25/25** | 0.803 – 4.991% |
+| **NPS 6 Sch 40/STD** | 7.11 | **1.82 ×** | **0/25** | — |
+
+**The method answers to about 1.2 × membrane yield and refuses at 1.8 ×.**
+That is a usable statement about where it stops, and it is the whole reason
+the corner was kept rather than capped.
+
+---
+
+## 4. The nine targets
+
+Over the 1493 usable factorial rows:
+
+| station | strain | moment | reaction | governs | released |
+|---|---|---|---|---|---|
+| SR1 | 0.068 – 5.441% | 1.7 – 6541 kN·m | 0 – 442 kN | **never** | **541 rows** |
+| SR2 | 0.112 – 5.716% | 2.6 – 8365 kN·m | 0 – 817 kN | 1135 | 45 |
+| SR3 | 0.103 – 5.859% | 2.4 – 8107 kN·m | 15 – 638 kN | 340 | 97 |
+
+Median SR2 strain 0.3404%. **SR1 is never the worst of the three**; SR2
+governs 77% of rows and SR3 23%.
+
+### SR1 lifts off in 36% of rows, and the pattern is monotone in spacing
+
+| rows with a released position | sp 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|
+| SR1 | 205 | 157 | 115 | 55 | 9 |
+| SR2 | 45 | 0 | 0 | 0 | 0 |
+| SR3 | 0 | 12 | 39 | 33 | 13 |
+
+SR1 sits at the tangency on the deck line and lifts away most readily at
+tight spacing. **`react_SR1 = 0` is a measured zero**, not a missing value;
+`active_SR1` and `n_released_SR1` are what distinguish the two.
+
+### The reaction gate holds per row
+
+Vertical equilibrium over the contact slots **and** the FIXED anchor:
+
+| | |
+|---|---|
+| median | **0.046%** of the applied load |
+| mean | 0.150% |
+| p95 | 0.708% |
+| max | 2.268% — only **3 rows of 1475** above 2% |
+
+The reactions are the physical ones, not merely plausible ones. The anchor
+term is what closes it: a sum over slots alone fails by whatever the anchor
+carries.
+
+### Strain is total, and the split is recorded
+
+The membrane share of SR2's total strain runs **1.8% to 95.1%, median
+18.1%** — so in the tension-dominated small-pipe rows the strain is almost
+entirely membrane, and in the bending-dominated rows almost none of it is.
+A single "axial plus bending" sum would have hidden that, and adding a
+membrane term to the reported strain would have double-counted it (L125).
+
+**Local curvature at SR2 reaches 9.95 × the stinger curvature**, median
+1.40 ×. That is the discrete-roller concentration, measured directly rather
+than inferred from a strain ratio.
+
+---
+
+## 5. The marginals
+
+At the design centre — R 115 m, 8 m spacing, NPS 16 Sch 40/XS, 120 MT — all
+five move monotonically in the direction physics requires. Median SR2 strain
+over all usable rows is given beside each, which is the same story at scale.
+
+| axis | at the centre | median over all rows |
+|---|---|---|
+| R 85 → 145 m | 0.444 → 0.215% (falling) | 0.5151 → 0.2460% |
+| spacing 4 → 12 m | 0.199 → 0.346% (rising) | 0.2343 → 0.4717% |
+| tension 60 → 240 MT | 0.234 → 0.393% (rising) | 0.2353 → 0.4538% |
+| OD 273 → 406 mm | 0.232 → 0.289% (rising) | — |
+| wall 9.53 → 21.44 mm | 0.323 → 0.248% (falling) | — |
+
+### Per section
+
+| NPS | rows | SR2 strain min / med / max | moment max | reaction max |
+|---|---|---|---|---|
+| 6 | 275 | 0.112 / 0.386 / **5.715%** | 110 kN·m | 347 kN |
+| 10 | 300 | 0.118 / 0.271 / 1.666% | 426 | 368 |
+| 16 | 300 | 0.134 / 0.296 / 1.303% | 1255 | 420 |
+| 24 | 300 | 0.169 / 0.336 / 0.870% | 4365 | 626 |
+| 32 | 300 | 0.219 / 0.443 / 1.004% | **8365** | **817** |
+
+**All the extreme behaviour is at NPS 6.** Its strain range is five times
+wider than any other section's, and §7 is why that has to be read carefully.
+
+---
+
+## 6. Which features matter
+
+Spearman rank correlation against `eps_total_SR2`, 1493 rows:
+
+| feature | ρ | p |
+|---|---|---|
+| **`theta_stinger`** | **+0.632** | 5 × 10⁻¹⁶⁵ |
+| **`pitch_angle`** | **+0.619** | 6 × 10⁻¹⁵⁷ |
+| `curvature` (1/R) | +0.459 | 1 × 10⁻⁷⁷ |
+| `spacing`, `arc_stinger` | +0.458 | 2 × 10⁻⁷⁷ |
+| `tension_mt` | +0.452 | 4 × 10⁻⁷⁵ |
+| `n_sr_used` | −0.434 | 1 × 10⁻⁶⁸ |
+| `eps_pure_bend`, `bend_over_yield` | +0.287 | 3 × 10⁻²⁹ |
+| `D_over_t` | +0.238 | 2 × 10⁻²⁰ |
+| `sag_over_OD` | +0.188 | 4 × 10⁻¹³ |
+| `sigma_axial`, `axial_over_yield`, `eps_axial_nominal` | +0.162 | 4 × 10⁻¹⁰ |
+| `OD` | +0.150 | 6 × 10⁻⁹ |
+| `spacing_over_OD` | +0.146 | 2 × 10⁻⁸ |
+| `EI` | +0.103 | 7 × 10⁻⁵ |
+| `w_per_m` | +0.066 | 0.011 |
+| `t_wall` | −0.033 | **0.20** |
+
+**The two strongest features are the two that were added on review**, and
+neither is a raw input. `theta_stinger` — the total turn the pipe makes over
+the stinger, `n_sr × spacing / R` — outranks every raw axis, and
+`pitch_angle` (`spacing / R`) is second. R, spacing and tension sit together
+near +0.45; the *combination* of the first two is what dominates, and a
+feature set of the five raw inputs alone would have left a model to discover
+it.
+
+**`n_sr_used` at −0.434 is a proxy and must not be read as physical.** More
+rollers means tighter spacing means less strain; the roller count is an
+output of the 40 m rule, not a lay parameter anyone chooses independently.
+
+**`t_wall` is not significant in the joint sample** (ρ = −0.033, p = 0.20)
+while the marginal at fixed diameter is clean and monotone (0.323 → 0.248%).
+Both are true: wall is **nested inside** OD here, so varying it also moves
+the section set, and the radius-and-spacing variance swamps it in a rank
+statistic. Reading only this table would give a wrong answer about the
+physics — which is why §5 exists.
+
+---
+
+## 7. The mesh is not 2 × OD, and at NPS 6 that costs 20–36%
+
+**This is the dataset's most important limitation and it contradicts the
+plan.** Plan §3 said "Mesh: ruled, 2 × OD (G10)". That is false for four of
+the five sections.
+
+`model/assemble.py:280` resolves the default element length as
+`config.OD_MULTIPLE * config.OD_PIPE_DEF` — two times the **default** 16 in
+diameter, a fixed **0.8128 m for every pipe**, not two times the diameter of
+the case being built. `slide.passage` never passed `target_len`, so every
+plain-pipe case in this dataset *and in the 525-case one* meshed at 0.8128 m.
+
+| NPS | OD | element / OD | elements in the SR2 window |
+|---|---|---|---|
+| 6 | 168.3 | **4.8 ×** | 1 – 2 |
+| 10 | 273.1 | 3.0 × | 2 – 3 |
+| 16 | 406.4 | 2.0 × | 4 |
+| 24 | 609.6 | 1.3 × | 6 |
+| 32 | 812.8 | **1.0 ×** | 7 – 8 |
+
+So refinement **relative to the pipe varies 4.8 ×** across an axis that is
+also a feature.
+
+### The window rule was built on that false premise and did not work
+
+`station_window` returns `min(2 × 2·OD, spacing/2)` assuming an element is
+2 × OD. In real elements the window spans 0.83 half-widths at NPS 6 and 3.99
+at NPS 32, so **`n_elems_SR2` correlates with OD at ρ = +0.954** — precisely
+the feature-correlated sampling bias the ±2-element rule was introduced to
+remove. Counts run **1 to 8**, not the constant 4 the plan predicted, and 46
+rows hold a single element in the SR2 window.
+
+### Measured: `mesh_sensitivity_v4.jsonl`
+
+Each pipe refined against its **own** OD, everything else held.
+
+**NPS 6, R 115, 8 m, 120 MT** — dataset mesh is 4.83 × OD:
+
+| element | n_el | SR2 | vs dataset | moment |
+|---|---|---|---|---|
+| 4.83 × OD *(dataset)* | 2 | 0.3156% | — | 55.2 kN·m |
+| 2.00 × OD | 4 | 0.3805% | **+20.6%** | 62.2 |
+| 1.00 × OD | 8 | 0.4115% | **+30.4%** | 65.0 |
+| 0.50 × OD | 16 | 0.4298% | **+36.2%** | 66.7 |
+
+**NPS 32, R 115, 8 m, 120 MT** — dataset mesh is 1.00 × OD:
+
+| element | n_el | SR2 | vs dataset |
+|---|---|---|---|
+| 2.00 × OD | 4 | 0.4668% | −3.3% |
+| 1.00 × OD *(dataset)* | 8 | 0.4829% | — |
+| 0.50 × OD | 16 | 0.4838% | **+0.2%** |
+
+**NPS 32, R 85, 12 m, 180 MT**: −10.4% / — / +5.6% over the same ladder.
+
+### What that means
+
+| | |
+|---|---|
+| **NPS 32 is essentially mesh-converged** at the dataset's length | +0.2% to +5.6% on refinement |
+| **NPS 6 is badly under-resolved** | +20.6% at 2 × OD, +36.2% at 0.5 × OD, **and still climbing** |
+| The bias is **strongly OD-correlated** | the small sections under-read, the large ones do not |
+
+**A surrogate fitted on these rows will learn part of that as physics.** The
+NPS 6 and NPS 10 rows under-read their target strains, by a margin that is
+large at NPS 6 and not yet bounded above.
+
+### And refining is not a free fix
+
+At **NPS 6, R 85, 12 m, 180 MT** the coarse dataset mesh converges at
+1.3390% — and **all three refined meshes diverge.** The coarse mesh is
+partly why the hard small-pipe cases converged at all, so re-running the
+dataset at `target_len = 2·OD` would trade a known bias for an unknown number
+of new failures, and would also break block A4: every validated §1 number,
+the 6 in and 20 in TABLE XI anchors included, was produced at 0.8128 m.
+
+**Nothing was changed.** `target_len` is now a pass-through on
+`slide.passage` so a study can vary it explicitly, the default is untouched,
+and `n_elems_SRn` is in every row so the bias is auditable. That column was
+added to catch exactly this kind of thing, and it caught it pointing the
+opposite way from expected.
+
+---
+
+## 8. The noise floor
+
+Separate from §7, and much smaller. The contact slot is interpolated inside
+whatever element it lands in — deliberately, G1:
+`study.sweep._required_stations` pins a node at the FIXED station only and
+says *"Contact stations are NOT here: they are interpolated inside an element
+on purpose."* So the buffer length, which sets where the mesh grid falls
+relative to a station, moves the reported strain.
+
+Walked across a full element, physics unchanged:
+
+| case | SR1 | SR2 | SR3 | worst moment |
+|---|---|---|---|---|
+| 16 in, R 85, 9 m, 120 MT | 1.01% | **2.23%** | 0.46% | 1.99% |
+| 6 in, R 85, 4 m, 120 MT | 0.47% | 1.41% | 0.49% | 1.13% |
+| 32 in, R 85, 12 m, 240 MT | 0.60% | 0.85% | 0.37% | 0.28% |
+
+**The targets carry a 0.4 – 2.2% noise floor** from slot interpolation,
+deterministic in OD and spacing. It cannot be removed without overturning
+G1, and it is an order of magnitude smaller than §7.
+
+---
+
+## 9. Three rows past the material table
+
+`j2`'s hardening curve ends at 5.2585% plastic strain, about 5.43% total.
+Three rows exceed it at a target station:
+
+| case | worst target | section | R | sp | T | σ/σ_y |
+|---|---|---|---|---|---|---|
+| `F00112` | 5.8596% | NPS 6 Sch 40 | 145 | 10 | 180 | 1.36 |
+| `F00068` | 5.6810% | NPS 6 Sch 40 | 115 | 8 | 180 | 1.36 |
+| `F00044` | 5.6338% | NPS 6 Sch 40 | 100 | 6 | 180 | 1.36 |
+
+They converged, but they sit past where the material is defined, so the
+stress they carry is extrapolated. **Flagged, not deleted** — `over_table` in
+the CSV. For scale, 35 rows exceed 2% strain and 69 exceed 1%.
+
+---
+
+## 10. Where the dataset is trustworthy
+
+| | |
+|---|---|
+| **Strongest** | NPS 16–32, any R, any spacing, tension to 180 MT. Mesh-converged within a few percent, equilibrium clean, no failures. |
+| **Usable with the §7 correction in mind** | NPS 10. 3.0 × OD mesh; under-reads, by less than NPS 6. |
+| **Treat as qualitative** | NPS 6. 4.8 × OD mesh, +20–36% under-read, all three over-table rows, all 25 failures, and the only section where refining causes divergence. |
+| **Absent** | 240 MT on NPS 6 Sch 40 (the 25 failures); zero tension anywhere; R below 85 m; spacing outside 4–12 m; `D/t` outside 11.8–46.5. |
+
+---
+
+## 11. What this dataset is not
+
+**Not validation.** Nine of 1518 rows are anchors against published values;
+the rest are predictions, and the dataset carries the known offsets of the
+program it was run on — §1 of the ledger reads +18.9 / +7.1 / −7.3% against
+Paper 1's TABLE X. A surrogate fitted here reproduces **this program**, which
+is the right target, since a surrogate exists to be cheaper than the solver
+it imitates rather than more right than it.
+
+**Weight is in-air steel only** — `RHO_STEEL = 7850`, `g = 9.81`, no buoyancy
+and no content. The surrogate learns dry-weight sag.
+
+**Zero tension is not sampled**, by decision, so no row here has an answer
+that has no solver in it. The 525-case run's 76 zero-tension rows and the
+spacing finding they produced (L120) remain the project's only such evidence.
+
+**`peak_strain` is not a target.** The scored zone follows the roller count,
+so it spans SR1–SR8 at 4 m spacing and SR1–SR4 at 8–12 m. It is carried as
+context; the nine targets are named rollers and are indifferent to it.
+
+---
+
+## 12. Columns, for the CSV step
+
+Fields per row in `plain_runs_v4.jsonl`, grouped. `make_csv.py`'s contract
+parsing applies: the CSV is generated from this section and refuses in both
+directions (L122).
+
+| group | fields |
+|---|---|
+| identity | `schema_version`, `case_id`, `family`, `block`, `design`, `git_sha`, `produced_at` |
+| **inputs (5)** | `R`, `spacing`, `OD`, `t_wall`, `tension_mt` |
+| section labels | `NPS`, `schedule` |
+| settings | `travel_OD`, `step_OD`, `spacing_vr`, `mode`, `material`, `zone_label`, `n_sr_built`, `window_half_m` |
+| geometry features | `curvature`, `pitch_angle`, `theta_stinger`, `arc_stinger`, `n_sr_used`, `eps_pure_bend` |
+| section features | `D_over_t`, `I`, `A`, `EI`, `EA`, `spacing_over_OD`, `w_per_m`, `sag_over_OD` |
+| loading features | `sigma_axial`, `axial_over_yield`, `eps_axial_nominal`, `eps_yield`, `bend_over_yield` |
+| reference | `ref_table`, `ref_strain_pct`, `within_paper_box` |
+| **targets (9)** | `eps_total_SR1/2/3`, `M_SR1/2/3`, `react_SR1/2/3` |
+| target detail | `eps_membrane_SR1/2/3`, `kappa_SR1/2/3`, `n_elems_SR1/2/3`, `shift_eps_*`, `shift_M_*`, `shift_react_*`, `active_SR1/2/3`, `n_released_SR1/2/3`, `yielded_SR1/2/3` |
+| context | `peak_strain`, `peak_moment`, `peak_strain_station`, `start_strain` |
+| diagnostics | `status`, `error`, `n_positions`, `n_converged`, `complete`, `seconds`, `equil_resid_frac`, `equil_at_shift` |
+
+**Two columns to be added in the CSV step**, both arithmetic on fields
+already present:
+
+| column | definition | why |
+|---|---|---|
+| `over_table` | worst target strain > 0.0543 | §9: three rows are extrapolated material |
+| `elem_over_OD` | 0.8128 / `OD` | §7: the mesh coarseness relative to the pipe, the single most useful number for weighting a fit |
+
+### The unit trap, again
+
+`eps_total_*`, `eps_membrane_*`, `eps_pure_bend`, `eps_axial_nominal` and
+`eps_yield` are **fractions**. `ref_strain_pct` is a **percent**. Flagged in
+the schema sidecar with the word FRACTION or PERCENT in `quantity`.
+
+---
+
+## Action log
+
+| | |
+|---|---|
+| 11 Oct 2026 | 1518 cases run, 9.27 core-hours, three workers. A4 green 9/9 to four decimals, and again across a container restart on a fresh numpy. 25 failures, all one cell, boundary pinned between 1.21 × and 1.82 × membrane yield. Equilibrium median 0.046%. `theta_stinger` the strongest feature at ρ = +0.632. **Mesh found to be a fixed 0.8128 m, not 2 × OD**, costing NPS 6 between 20.6% and 36.2% and NPS 32 almost nothing; measured on a per-diameter ladder, nothing changed, `elem_over_OD` added so a fit can weight it. Plan §3's mesh statement corrected. |
