@@ -1552,7 +1552,34 @@ def _layout_panel(ax, arch, title):
     for b in read_csv(LAYOUTS / f'{arch}.bodies.csv'):
         ax.axvspan(float(b['x_lo']), float(b['x_hi']), color='#f6efe2',
                    zorder=0)
-    ax.axhline(0.0, color='#999999', lw=0.6, zorder=1)
+    ax.axhline(0.0, color='#555555', lw=0.8, ls=(0, (6, 3)), zorder=2)
+    ax.annotate('pipe centreline — the datum for every depth here',
+                (0.02, 0.5), xycoords='axes fraction',
+                textcoords='offset points', xytext=(0, 9), fontsize=5.8,
+                color='#555555', va='bottom', ha='left')
+    # V and the lift it produces, measured on the artifact rather than
+    # recomputed: V is the deepest contact BELOW THE CENTRELINE and the
+    # lift is what is left after the pipe's own radius is taken off it.
+    deep = max(cy)
+    lift = deep - 0.5 * OD
+    txt = (f'$V$ = {deep:.4f} m = {deep / OD:.2f} $\\times$ OD      '
+           f'lift = $V-$OD/2 = {lift:.4f} m')
+    if lift > 0.25 * OD:
+        xa = min(x) + 0.78 * (max(x) - min(x))
+        ax.annotate('', xy=(xa, deep), xytext=(xa, 0.0),
+                    arrowprops=dict(arrowstyle='<->', lw=0.9,
+                                    color='#111111'), zorder=9)
+        ax.annotate(f'$V$ = {deep:.4f} m\n     = {deep / OD:.2f} '
+                    f'$\\times$ OD', (xa, 0.5 * deep),
+                    textcoords='offset points', xytext=(5, 0), fontsize=6.0,
+                    color='#111111', va='center', zorder=9)
+        ax.annotate(f'lift = $V-$OD/2 = {lift:.4f} m', (xa, deep),
+                    textcoords='offset points', xytext=(5, -9),
+                    fontsize=5.8, color=BODY, va='top', zorder=9)
+    else:
+        ax.annotate(txt, (0.985, 0.06), xycoords='axes fraction',
+                    ha='right', va='bottom', fontsize=5.8, color='#111111',
+                    zorder=9)
     ax.set_xlim(min(x), max(x))
     ax.invert_yaxis()
     ax.set_aspect('equal', adjustable='datalim')
@@ -1591,17 +1618,18 @@ def fig_ils_layout():
          '(OD 406.4 -> 448.4 mm) and the contact surface follows it'),
         ('ILS-SH', 'ILS-SH, an offset shroud: the section does NOT step; '
          'only the contact surface moves, and it is tapered'),
-        ('ILS-EASB', 'ILS-EASB, a base structure: the section does not '
-         'step, the surface drops much further, and the load path changes'),
+        ('ILS-EASB-F2C2', 'ILS-EASB at the published F2 Case 2 dimensions '
+         '($P_v$ = 2 D): no section step, the surface drops much further, '
+         'and the load path changes'),
     ]
     for ax, (arch, title) in zip(axs, specs):
         m = _layout_panel(ax, arch, title)
         ax.set_xlabel('')
         ax.annotate(f'header {m["header_lo"]:+.2f} .. {m["header_hi"]:+.2f} m'
                     f'   |   body {m["extent_lo"]:+.2f} .. '
-                    f'{m["extent_hi"]:+.2f} m', (0.995, 1.04),
-                    xycoords='axes fraction', ha='right', va='bottom',
-                    fontsize=6.0, color='#666666')
+                    f'{m["extent_hi"]:+.2f} m', (0.015, 0.06),
+                    xycoords='axes fraction', ha='left', va='bottom',
+                    fontsize=5.8, color='#777777')
     axs[-1].set_xlabel('ILS-local $x$, m  (origin at the ILS reference '
                        'point, $+x$ toward the vessel)')
     h, l = [], []
@@ -1623,9 +1651,13 @@ def fig_ils_placement():
     fig, axs = plt.subplots(2, 1, figsize=(7.0, 4.8),
                             gridspec_kw={'height_ratios': [1.0, 1.25],
                                          'hspace': 0.52})
-    m = _layout_panel(axs[0], 'ILS-EASB',
-                      'BUILT: validated 2D layout, ILS-local frame, no '
-                      'stinger and no mesh in it yet')
+    # THE SAME CASE IN BOTH PANELS. The archetype ships at P_v = 4 D and
+    # the published F2 Case 2 runs at 2 D, so pairing the shipped archetype
+    # with the solved published case put two different bodies in one figure
+    # and called them the same one (L130).
+    m = _layout_panel(axs[0], 'ILS-EASB-F2C2',
+                      'BUILT: validated 2D layout of EA-SB F2 Case 2, '
+                      'ILS-local frame, no stinger and no mesh in it yet')
     axs[0].set_xlabel('ILS-local $x$, m')
     axs[0].legend(loc='upper left', fontsize=6.2, framealpha=0.92, ncol=3,
                   bbox_to_anchor=(0.0, 1.0))

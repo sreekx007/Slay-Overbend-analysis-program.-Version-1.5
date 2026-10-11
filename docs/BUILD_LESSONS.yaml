@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 129
+# entries: 130
 
 - id: L001
   area: kernel
@@ -3921,4 +3921,53 @@
     test_the_two_meshes_are_distinguishable,
     test_mesh_suspect_marks_the_coarse_section_and_not_the_rerun_one
   refs: [surrogate/make_csv_v4.py, rebuild/tests/test_dataset_csv.py]
+  date: 2026-10-11
+
+- id: L130
+  area: plot
+  class: defect
+  symptom: >-
+    A paper figure put the SHIPPED ILS-EASB archetype in its "built" panel
+    and the SOLVED published F2 Case 2 in its "placed" panel, and captioned
+    them "the same body". They are not: the archetype ships at
+    `P_v = 4 D = 1.6256 m` and the published case runs at `2 D = 0.8128 m`,
+    so the lower half of the figure showed a body half as deep as the upper
+    half. Spotted by a reader, who reasonably asked whether the depth was
+    being measured from the wrong datum or computed against a frozen OD --
+    neither was true, and the builder was correct throughout.
+  cause: >-
+    A published case is a RE-DIMENSIONED archetype, and nothing in the
+    figure pipeline said so. The layout emitter could only emit archetypes
+    as shipped, while the passage emitter was given the case's own
+    dimensions on the command line, so the two halves of the figure came
+    from different geometries and nothing compared them.
+  rule: >-
+    WHERE ONE FIGURE SHOWS THE SAME THING TWICE, BOTH HALVES NAME THE SAME
+    DIMENSIONS. `emit_ils_layout.py` now carries a `VARIANTS` table holding
+    each published case's own dimensions beside the archetype it edits, so
+    a built-versus-placed figure can be made to agree by construction
+    rather than by the caption asserting it.
+  rule_detail: >-
+    AND THE FIGURE STATES ITS DATUM. The question that exposed this -- is
+    the depth measured from the pipe centreline or from the bottom of the
+    pipe? -- is a fair one to ask of any offset, and it should not need
+    source code to answer. The layout panels now draw the centreline as a
+    labelled datum and annotate `V` and `lift = V - OD/2` as measured
+    arrows, and the emitted metadata carries `contact_datum`,
+    `plain_pipe_contact_y` and a `plain_pipe_contact_is_OD_over_2` flag
+    that the emitter asserts on.
+  rule_detail_2: >-
+    THE BUILDER WAS NOT AT FAULT AND THAT WAS ESTABLISHED, NOT ASSUMED.
+    `Contact.y` is the depth below the pipe CENTRELINE: plain pipe returns
+    exactly `OD/2` on the same axis, which is what makes the two
+    comparable. `P_v` defaults to `4 x pipe.OD_pipe`, so on a 6 in pipe it
+    resolves to 0.6732 m and not to the 16 in archetype's 1.6256 m. Both
+    are now pinned by `rebuild/tests/test_ils_contact_datum.py`, which is
+    the test that did not exist when the question was asked.
+  detect: test_plain_pipe_contact_is_half_a_diameter_below_the_axis,
+    test_the_base_structure_depth_is_measured_from_the_centreline,
+    test_the_default_depth_scales_with_the_pipe_it_is_built_on,
+    test_an_offset_body_is_deeper_than_the_pipe_it_holds
+  refs: [rebuild/Papers/emit_ils_layout.py, rebuild/Papers/make_figures.py,
+         rebuild/tests/test_ils_contact_datum.py]
   date: 2026-10-11

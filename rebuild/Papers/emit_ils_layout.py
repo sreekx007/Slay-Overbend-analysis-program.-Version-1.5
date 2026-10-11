@@ -32,6 +32,7 @@ figure drawn from the definition instead would be a drawing of the input.
 
 from __future__ import annotations
 
+import copy
 import csv
 import json
 import sys
@@ -51,8 +52,32 @@ def definitions():
             for a in json.loads(FIXTURE.read_text())['archetypes']}
 
 
+# The published cases are RE-DIMENSIONED archetypes, not the archetypes as
+# shipped. The base structure ships at P_v = 4 D and the published F2 cases
+# run at 2 D, so a figure of the shipped archetype beside a solved published
+# case shows two different bodies -- which is exactly the error this entry
+# was added to prevent. A variant names its own dimensions here, beside the
+# archetype it edits, so the two halves of a figure can be made to agree.
+VARIANTS = {
+    # EA-SB F2 Case 2, as tools/study_easb_cases.py dimensions it. D = OD.
+    'ILS-EASB-F2C2': ('ILS-EASB', {'P_l1': 10.0, 'P_l2': 2.5, 'P_v': 2.0,
+                                   'P_c1': 10.0}, {'kB_ratio': 3.1}),
+}
+
+
 def write(stem: Path, arch_id: str, n: int = N_SAMPLES):
-    spec = definitions()[arch_id]
+    if arch_id in VARIANTS:
+        base, in_D, plain = VARIANTS[arch_id]
+        spec = copy.deepcopy(definitions()[base])
+        D = spec['pipeline']['OD_pipe']
+        comp = spec['components'][0]
+        # Dimensions given in DIAMETERS are converted here against the
+        # archetype's own pipe, never against a constant.
+        for k, v in in_D.items():
+            comp[k] = v * D
+        comp.update(plain)
+    else:
+        spec = definitions()[arch_id]
     ils = ib.build_ils(spec)
     lo, hi = ils.header
     pipe = ils.assembly.section_at(lo)
@@ -93,7 +118,19 @@ def write(stem: Path, arch_id: str, n: int = N_SAMPLES):
                           'type': ctype})
     _dump(Path(f'{stem}.slots.csv'), slots)
 
+    # The contact DATUM, written into the artifact so no figure has to
+    # assume it. Contact.y is the depth of the contacting surface below the
+    # pipe CENTRELINE -- for plain pipe it is exactly OD/2, which is the
+    # check that says so.
+    plain_y = ils.assembly.contact_at(hi).y
     meta = {'archetype': arch_id, 'header_lo': lo, 'header_hi': hi,
+            'contact_datum': 'pipe centreline, positive down',
+            'plain_pipe_contact_y': plain_y,
+            'plain_pipe_contact_is_OD_over_2': abs(plain_y - pipe.OD / 2.0)
+                                               < 1e-9,
+            'deepest_contact_y': max(float(r['contact_y']) for r in rows),
+            'max_lift_m': max(float(r['contact_y']) for r in rows)
+                          - pipe.OD / 2.0,
             'extent_lo': ils.extent[0], 'extent_hi': ils.extent[1],
             'OD_pipe': pipe.OD, 't_pipe': pipe.t,
             'connection_system': ils.connection_system,
@@ -122,12 +159,16 @@ def main() -> int:
     if '--out' in argv:
         i = argv.index('--out')
         argv = argv[:i] + argv[i + 2:]
-    want = argv or ['ILS-TP', 'ILS-SH', 'ILS-EASB', 'ILS-EAST']
+    want = argv or ['ILS-TP', 'ILS-SH', 'ILS-EASB', 'ILS-EAST',
+                    'ILS-EASB-F2C2']
     out.mkdir(parents=True, exist_ok=True)
     for arch in want:
         meta = write(out / arch, arch)
         bad = [f for f in meta['findings'] if f.startswith('error')]
-        print(f'{arch:10s} header {meta["header_lo"]:+.3f} .. '
+        assert meta['plain_pipe_contact_is_OD_over_2'], (
+            f'{arch}: plain-pipe contact is not OD/2 below the centreline, '
+            f'so the contact datum is not what every figure assumes')
+        print(f'{arch:14s} header {meta["header_lo"]:+.3f} .. '
               f'{meta["header_hi"]:+.3f} m, {meta["n_components"]} '
               f'component(s), system {meta["connection_system"] or "-"}, '
               f'{len(meta["findings"])} finding(s)'

@@ -292,7 +292,7 @@ with more than it does.
 | Frozen solver kernel | A defect being "fixed" where it would invalidate Stage I and II | — |
 | Mirrored component definitions, hashed | The component specification drifting from its source | — |
 | Versioned validation ledger | A number whose build or date is unknown | A number that is wrong in a way no benchmark covers |
-| Defect and lesson register, 129 entries | The same mistake twice | The first instance |
+| Defect and lesson register, 130 entries | The same mistake twice | The first instance |
 | Explicit completion status on every passage | A truncated traverse compared against a complete published one | — |
 | A regression test for every defect found | That specific defect returning | A defect of a kind not yet seen |
 
@@ -316,7 +316,7 @@ mechanically rather than by convention: a checker walks every module in the
 application package on every run and fails on any violation. At the time of
 writing the package holds **40 modules** inside those nine layers — the number the checker
 reports, which excludes the package's two un-layered files — with
-**43 test modules** beside them and **31 command-line tools** above them.
+**44 test modules** beside them and **31 command-line tools** above them.
 The solver kernel sits below the whole stack and is not part of it.
 
 **Table 3 — Program layers and responsibilities**
@@ -386,6 +386,14 @@ hundred positions, the only two questions the analysis will ever ask it:
 
 > **What section is here?**  and  **what does a roller touch here?**
 
+**Both are depths below the pipe centreline**, and that one convention is
+what makes them comparable: plain pipe answers the second question with
+exactly `OD/2`, the pipe's own radius, so an offset body's depth *V* and
+the plain pipe's own surface are read off the same datum. The lift such a
+body produces — how far it holds the pipe off the roller line — is
+therefore `V − OD/2`, not *V*. Figures 5 and 6 draw that datum and mark
+both quantities rather than leaving a reader to infer which was meant.
+
 Those two answers are the layout, and they are not the same answer. Figure
 5 is three archetypes giving three different pairs of them. A thickened
 pipe body steps the section — the wall genuinely thickens — and the
@@ -405,7 +413,7 @@ those slots — the simplified form the archetype library uses — and the
 builder says so, by rule name, every time it is built. That warning is
 visible in the artifact behind Figure 5.
 
-![**Figure 5.** The same two questions, asked of three archetypes and answered differently by each. The pale band is the section the assembly reports; the heavy line beneath it is the contact surface, coloured by load path. Drawn from the builder's own answers sampled at 601 positions across each header, not from the definitions that were fed to it.](figures/fig05_ils_layout.png)
+![**Figure 5.** The same two questions, asked of three archetypes and answered differently by each. The pale band is the section the assembly reports; the heavy line beneath it is the contact surface, coloured by load path; the dashed horizontal line is the pipe centreline, which is the datum for both. The base-structure panel is dimensioned as the published F2 Case 2, with its depth *V* and the lift *V* − OD/2 marked as measured quantities. Drawn from the builder's own answers sampled at 601 positions across each header, not from the definitions that were fed to it.](figures/fig05_ils_layout.png)
 
 ### 5.2 Placing the structure in the lay model
 
@@ -448,7 +456,7 @@ selected by the component's reporting label instead: a long body's nodes
 could not bear on a roller at all, and the published multi-roller
 engagement simply did not occur.
 
-![**Figure 6.** Built, then placed. Above: the validated layout in its own frame, with nothing of the lay system in it. Below: the same body on the stinger at true scale, pipeline extended both ways, meshed, resting on a roller through the contact surface the assembly resolved. The two brown squares are the connectors through which this family's load reaches the pipe.](figures/fig06_ils_placement.png)
+![**Figure 6.** Built, then placed — EA-SB F2 Case 2 in both panels, at the same dimensions. Above: the validated layout in its own frame, with nothing of the lay system in it, and the depth *V* = 2 D measured from the pipe centreline. Below: the same body on the stinger at true scale, pipeline extended both ways, meshed, resting on a roller through the contact surface the assembly resolved. The two brown squares are the connectors through which this family's load reaches the pipe.](figures/fig06_ils_placement.png)
 
 ### 5.3 Stinger and contact geometry
 
@@ -1194,10 +1202,10 @@ repository. This appendix says how.
 | Branch | `claude/program-rebuild-status-bya72s` |
 | Python | 3.11.17 |
 | NumPy / SciPy | 2.4.6 / 1.17.1 |
-| Layered application modules / test modules / command-line tools | 40 / 43 / 31 |
-| Regression tests, all passing | **809** |
+| Layered application modules / test modules / command-line tools | 40 / 44 / 31 |
+| Regression tests, all passing | **818** |
 | Validation ledger of record | `docs/validation/VALIDATION_v3.0_2026-10-06.md` |
-| Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 129 entries |
+| Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 130 entries |
 | Component and assembly layer | `rebuild/component_spec.py`, `rebuild/ils_builder.py` and `rebuild/fixtures/standard_ils_layouts.json` — mirrored from the upstream toolchain, hashed against a provenance file, never edited here |
 | Pilot dataset (reported separately) | `surrogate/plain_dataset_v4.1.csv`, 1518 × 96, with a field-by-field schema and a results document beside it |
 
@@ -1212,7 +1220,7 @@ repository. This appendix says how.
 | Every figure in this paper | `python3 rebuild/Papers/make_figures.py` |
 | Tables 5, 6 and 7 | `python3 rebuild/Papers/make_tables.py` |
 | The benchmark transcription check | `python3 rebuild/Papers/check_benchmarks.py` |
-| The three ILS layout artifacts | `python3 rebuild/Papers/emit_ils_layout.py` |
+| The ILS layout artifacts | `python3 rebuild/Papers/emit_ils_layout.py` |
 | The pilot dataset | `python3 surrogate/make_plain_dataset_v4.py`, then `merge_shards.py`, then `make_csv_v4.py` |
 
 **How the figures are constrained.** The figure script imports nothing from
@@ -1258,6 +1266,7 @@ here quotes.
 | **Figures** | All 21 proposed figures generated or superseded; 22 appear, every one drawn from a committed artifact. No figure placeholder remains anywhere in the paper. |
 | **Stinger figures corrected** | v0.3's stinger plots were **inverted**. The model's `+y` is DOWN and its `+x` points toward the vessel, so a correct figure inverts the vertical axis and negates nothing; v0.3 did the opposite of both. They are now drawn with the repository's own stinger plotter and its helpers, and a check in the figure script fails the build if the convention is lost again. |
 | **Close-up views added** | Every deformed-case figure now carries a true-scale close-up of the component riding over a roller: equal aspect, the roller a circle of its stated radius, the pipe wall a ring, the component the body the assembly says it is. |
+| **EA-SB figures corrected** | v0.4's "built versus placed" figure paired the SHIPPED archetype ($P_v$ = 4 D) with the SOLVED published case ($P_v$ = 2 D) and captioned them the same body. Both panels now carry the published F2 Case 2 dimensions. The layout panels also draw the pipe centreline as a labelled datum and mark $V$ and the lift $V-$OD/2 as measured quantities, so neither has to be inferred. |
 | **New §5.1 and §5.2** | The component and assembly layer — how component definitions plus assembly rules become a validated 2D structural layout, how that layout is meshed and used to define the contact surface, and how it is placed in the lay model with the pipeline extended either side. Two new figures, both from the real builder. |
 | **§9 cut back** | v0.3 reported the machine-learning dataset and its results. Those belong to a separate paper and are removed. §9 is now about the *capability*: why manually modelled FEA cannot supply training data at the needed volume, what a program must record for generated data to be trainable, and the statement that a ~1500-case plain-pipelay pilot has been initiated with results to follow. Four result figures and two result tables were removed with it. |
 | **Tables** | Tables 5, 6 and 7 (per-case plain, thick-pipe and shroud comparisons) prepared and generated from a checked data file. All twelve are numbered by order of appearance, so v0.3's Table 5 (externally attached) is now Table 8 and its Table 6 (defects) is now Table 9. Table 4 corrected. |
