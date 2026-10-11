@@ -1,0 +1,13 @@
+{
+  "archetype": "ILS-SH",
+  "header_lo": -6.0,
+  "header_hi": 6.0,
+  "extent_lo": -3.048,
+  "extent_hi": 3.048,
+  "OD_pipe": 0.4064,
+  "t_pipe": 0.021,
+  "connection_system": null,
+  "n_components": 1,
+  "n_samples": 601,
+  "findings": []
+}

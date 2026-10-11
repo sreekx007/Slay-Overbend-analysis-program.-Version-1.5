@@ -1,0 +1,15 @@
+{
+  "archetype": "ILS-EASB",
+  "header_lo": -6.164,
+  "header_hi": 6.164,
+  "extent_lo": -4.064,
+  "extent_hi": 4.064,
+  "OD_pipe": 0.4064,
+  "t_pipe": 0.021,
+  "connection_system": "F2",
+  "n_components": 1,
+  "n_samples": 601,
+  "findings": [
+    "warning: connectors: connection_system='F2' populates 2 slot(s), but the layout contains NO GD-Con parts, so nothing models where those connections meet the pipe. This is the SIMPLIFIED form used by the archetype library; a complete layout places a GD-Con at each slot, landing on a GD-TP, with associations at both ends -- see edas:shared#/connectorAttachment.twoModellingLevels."
+  ]
+}

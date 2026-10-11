@@ -1,0 +1,13 @@
+{
+  "archetype": "ILS-TP",
+  "header_lo": -6.0,
+  "header_hi": 6.0,
+  "extent_lo": -0.5,
+  "extent_hi": 0.5,
+  "OD_pipe": 0.4064,
+  "t_pipe": 0.021,
+  "connection_system": null,
+  "n_components": 1,
+  "n_samples": 601,
+  "findings": []
+}

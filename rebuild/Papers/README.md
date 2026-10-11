@@ -4,23 +4,26 @@ Research-paper drafts about this program.
 
 | File | What |
 |---|---|
-| `SLAY_Overbend_LLM_Paper_Draft_v0_4.docx` | **current draft**, 11 Oct 2026. 43 pages, 24 figures, 13 tables, no placeholders |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_4.docx` | **current draft**, 11 Oct 2026. 44 pages, 22 figures, 12 tables, no placeholders |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_4.md` | the source the `.docx` is built from. **Edit this, not the `.docx`** |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_3.docx` | draft v0.3, added 11 Oct 2026. Superseded; kept unchanged |
 | `make_figures.py` | every figure, drawn from committed artifacts. Imports nothing from `slay` |
 | `make_tables.py` | the three per-case comparison tables, from `data/benchmarks.csv` |
 | `check_benchmarks.py` | re-derives every delta in `data/benchmarks.csv` from the two values it compares |
 | `emit_paper_profiles.sh` | solves the six deformed-case passages and writes them down. The generator half |
+| `emit_ils_layout.py` | builds four ILS archetypes and samples each one's section and contact surface. The generator half for Section 5.1 |
 | `data/benchmarks.csv` | the 57 published comparisons, transcribed once from the validation ledger |
 | `data/simplified.csv` | the 15 detailed-vs-simplified comparisons, from ledger section 6 |
 | `data/profiles/` | the six solved passages. The geometry table is `.gitignore`d at 67 MB and is regenerated |
-| `figures/` | 24 PNGs at 300 dpi, all regenerable |
+| `data/layouts/` | four ILS archetypes as built: section and contact surface sampled at 601 positions, bodies, connector slots, and the builder's own findings |
+| `figures/` | 26 PNGs at 300 dpi, all regenerable. Figures 1-22 are the paper's; 80-83 are the pilot-dataset results, generated and kept but deliberately NOT in this draft |
 | `tables.md` | generated; spliced into the paper source |
 
 ## Rebuilding the draft
 
 ```sh
 sh  rebuild/Papers/emit_paper_profiles.sh     # ~15 min, only if profiles are missing
+python3 rebuild/Papers/emit_ils_layout.py     # seconds
 python3 rebuild/Papers/check_benchmarks.py    # must pass before anything below
 python3 rebuild/Papers/make_figures.py
 python3 rebuild/Papers/make_tables.py > rebuild/Papers/tables.md
@@ -74,3 +77,16 @@ source of record, and these are the ones to cite:
 
 A paper that restates a number without naming which of these it came from is
 the failure mode the registers exist to prevent.
+
+## The one convention that must not be lost
+
+The model's **`+y` is DOWN** and its **`+x` points toward the vessel**. A
+stinger figure therefore inverts its vertical axis and negates nothing: the
+stinger tip lands on the left, the vessel on the right, the starboard view.
+
+v0.3 of these figures negated `x` AND left `y` alone, which inverted every
+stinger plot into something that looked entirely plausible. `make_figures.py`
+now imports its drawing helpers from `tools/plot_from_schema.py` — the
+repository's own stinger plotter, which owns these conventions — and
+`_assert_down()` fails the build if the stinger end is ever drawn
+shallower than the deck.

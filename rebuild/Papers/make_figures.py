@@ -251,16 +251,45 @@ def fig04():
 
 
 # ------------------------------------------------------- profile artifacts
+#
+# THE DRAWING IS THE REPOSITORY'S, NOT THIS FILE'S. `tools/plot_from_schema.py`
+# is the project's stinger plotter: it has been read against the geometry
+# many times, and it owns the conventions that make one of these figures
+# mean what it looks like. They are not obvious and getting either wrong
+# produces a picture that is plausible and backwards:
+#
+#   +y IS DOWN.  The model's y increases downward, so an axis must be
+#                INVERTED to read as elevation. Drawn straight, the stinger
+#                appears to climb out of the water.
+#   +x IS TOWARD THE VESSEL.  Ascending x therefore puts the stinger tip on
+#                the LEFT and the vessel on the right -- the starboard view,
+#                with no flip and no negation anywhere. Negating x to "read
+#                left to right" mirrors the figure.
+#
+# v0.3 of the paper's figures did both: it negated x AND left y alone, which
+# inverted every stinger plot. The helpers below are imported from the
+# plotter rather than reimplemented, and `_assert_down` fails the build if
+# the convention is ever lost again.
+#
+# This import does not break the no-solver rule at the top of this file:
+# `plot_from_schema` imports nothing from `slay` either. It is the drawing
+# half of the same split.
+
+sys.path.insert(0, str(REPO / 'tools'))
+import plot_from_schema as pfs                                # noqa: E402
+
+ARC = '#b9c2cb'
+PIPE = '#1f7a8c'
+BODY = '#8a5a00'
+ROLLER = '#2f6f3e'
+
 
 class Profile:
     """One solved passage, read back from the four tables on disk.
 
-    The sign flip on x is presentational and is the only transform applied:
-    the model's x runs from the vessel at large POSITIVE x to the stinger tip
-    at negative x, and a reader expects the pipe to enter from the left. The
-    artifact is not edited; `X = -x` is applied on the way into the figure,
-    and the axis says which direction it means, so no number is silently
-    reversed.
+    World coordinates are passed through UNCHANGED. Every transform that a
+    figure needs is a matter of how the axis is drawn, not of editing the
+    numbers on the way in.
     """
 
     def __init__(self, stem):
@@ -274,6 +303,7 @@ class Profile:
         self.case_id = g0['case_id']
         self.family = g0['family']
         self.OD = float(g0['OD'])
+        self.t_wall = float(g0['t_wall'])
         self.R = float(g0['R'])
         self.spacing = float(g0['spacing'])
         self.tension = float(g0['tension_mt'])
@@ -296,12 +326,10 @@ class Profile:
         return sorted({int(float(r['step'])) for r in self.geom})
 
     def line(self, step=None):
-        """Deformed centreline (X, y) and the stinger arc beneath it."""
+        """Rows at one step, in node order -- which runs in -x."""
         rs = self.at(self.geom, step)
         rs.sort(key=lambda r: float(r['s_station']))
-        return ([-float(r['x']) for r in rs], [float(r['y']) for r in rs],
-                [-float(r['arc_x']) for r in rs],
-                [float(r['arc_y']) for r in rs], rs)
+        return rs
 
     def peak(self, step=None):
         """The worst element at this step, by strain and by moment."""
@@ -311,247 +339,333 @@ class Profile:
         return es, ms
 
     def xy_at(self, s_station, step=None):
-        """Where a station coordinate lands in the deformed figure."""
         rs = self.at(self.geom, step)
         r = min(rs, key=lambda q: abs(float(q['s_station']) - s_station))
-        return -float(r['x']), float(r['y'])
-
-    def strain_curve(self, step=None):
-        rs = self.at(self.sect, step)
-        rs.sort(key=lambda r: float(r['s_station_0']))
-        s = [0.5 * (float(r['s_station_0']) + float(r['s_station_1']))
-             for r in rs]
-        e = [100.0 * abs(num(r['strain']) or 0.0) for r in rs]
-        m = [abs(num(r['moment']) or 0.0) / 1e3 for r in rs]
-        return s, e, m, [r['owner'] for r in rs], rs
+        return float(r['x']), float(r['y'])
 
     def rollers(self):
-        return [(r['station'], r['role'], float(r['s_station']),
-                 -float(r['x']), float(r['y'])) for r in self.stat]
+        return [(r['station'], r['role'], float(r['x']), float(r['y']),
+                 float(r['radius'])) for r in self.stat]
 
 
-def _deformed_panel(ax, pr, step=None, label_rollers=True):
-    """Deformed pipe, stinger arc, rollers, component body, peak markers."""
-    X, Y, aX, aY, _rs = pr.line(step)
-    ax.plot(aX, aY, color='#bbbbbb', lw=1.0, ls=(0, (5, 3)),
-            label=f'stinger arc, R = {pr.R:g} m', zorder=1)
-    ax.plot(X, Y, color=OURS, lw=1.5, label='deformed pipe centreline',
-            zorder=4)
+def _assert_down(rs):
+    """The stinger must get DEEPER as x decreases. Fails a mirrored figure.
 
-    # The component body as the member table draws it: one line per
-    # structural member, so a frame reads as a frame and not as a box.
-    mb = pr.at(pr.memb, step) if pr.memb else []
-    seen = set()
-    for r in mb:
-        lbl = None
-        if r['owner'] not in seen:
-            seen.add(r['owner'])
-            lbl = f'component body ({r["owner"]})'
-        ax.plot([-float(r['x_0']), -float(r['x_1'])],
-                [float(r['y_0']), float(r['y_1'])], color='#d1762a', lw=2.2,
-                solid_capstyle='round', label=lbl, zorder=5)
-    cn = [r for r in mb if r['conn_type']]
-    for i, r in enumerate(cn):
-        ax.plot([-0.5 * (float(r['x_0']) + float(r['x_1']))],
-                [0.5 * (float(r['y_0']) + float(r['y_1']))], marker='s',
-                ms=4.0, color='#8b1a1a', zorder=6,
-                label='connector' if i == 0 else None)
+    This is the one check that would have caught v0.3's inverted plots, and
+    it costs two lines. `y` is positive-down, and the stinger lies at
+    negative x, so the deepest point of the solved line must be at its
+    smallest x -- not its largest.
+    """
+    lo = min(rs, key=lambda r: float(r['x']))
+    hi = max(rs, key=lambda r: float(r['x']))
+    assert float(lo['y']) > float(hi['y']), (
+        'the world sign is backwards: y is positive-DOWN and the stinger is '
+        'at negative x, so the stinger end must be the deeper one. Got '
+        f'y = {float(lo["y"]):.3f} at x = {float(lo["x"]):.2f} against '
+        f'y = {float(hi["y"]):.3f} at x = {float(hi["x"]):.2f}')
 
-    for i, (name, role, _s, x, y) in enumerate(pr.rollers()):
-        con = role == 'CONTACT'
-        ax.plot([x], [y], marker='o', ms=3.4,
-                mfc=OKBAND if con else '#c0392b',
-                mec='#1b4332' if con else '#7b241c', mew=0.5, zorder=7)
+
+def _stinger_panel(ax, pr, step=None, label_rollers=True):
+    """The whole stinger, in the plotter's conventions."""
+    rs = pr.line(step)
+    _assert_down(rs)
+    px = [float(r['x']) for r in rs]
+    py = [float(r['y']) for r in rs]
+    ax.plot(pfs.col(rs, 'arc_x'), pfs.col(rs, 'arc_y'), color=ARC, lw=1.0,
+            ls='--', zorder=1, label=f'roller-centre locus, R = {pr.R:g} m')
+    ax.plot(px, py, color=PIPE, lw=1.8, zorder=5,
+            label='pipe centreline, solved')
+
+    # The component, found from the assembly's own answer sampled into the
+    # file rather than from anything this script knows about the case.
+    sp = pfs.owner_span(rs, 'section_owner') or \
+        pfs.owner_span(rs, 'contact_owner')
+    if sp:
+        a, b = sp
+        ax.plot(px[a:b + 1], py[a:b + 1], color=BODY, lw=5.5,
+                solid_capstyle='butt', zorder=6, alpha=0.9,
+                label='inline component')
+    pfs.draw_members(ax, pr.at(pr.memb, step) if pr.memb else [],
+                     lw_struct=1.8, lw_conn=2.8)
+
+    for name, role, x, y, rad in pr.rollers():
+        col = (ROLLER if role == 'CONTACT'
+               else '#111111' if role == 'FIXED' else '#6b4ea8')
+        ax.add_patch(plt.Circle((x, y), rad, facecolor='none', edgecolor=col,
+                                lw=1.2, zorder=7))
         if label_rollers:
             ax.annotate(name, (x, y), textcoords='offset points',
-                        xytext=(0, -9), ha='center', fontsize=5.4,
-                        color='#666666')
+                        xytext=(0, -11), ha='center', fontsize=5.6,
+                        color=col)
 
     es, ms = pr.peak(step)
     ex, ey = pr.xy_at(0.5 * (float(es['s_station_0']) +
                              float(es['s_station_1'])), step)
     mx, my = pr.xy_at(0.5 * (float(ms['s_station_0']) +
                              float(ms['s_station_1'])), step)
-    ax.plot([ex], [ey], marker='v', ms=6.5, color='#c0392b', zorder=8,
+    ax.plot([ex], [ey], marker='v', ms=6.5, color='#c1121f', zorder=9,
             label=f'peak strain {100 * abs(num(es["strain"])):.4f}%')
     ax.plot([mx], [my], marker='^', ms=6.0, mfc='none', mec='#6a3d9a',
-            mew=1.2, zorder=8, label='peak moment '
+            mew=1.2, zorder=9, label='peak moment '
             f'{abs(num(ms["moment"])) / 1e3:.0f} kN$\\cdot$m')
+    ax.set_aspect('equal')
+    ax.invert_yaxis()
+    ax.set_xlabel('world $x$, m  (stinger tip left, vessel right)')
+    ax.set_ylabel('$y$, m, DOWN')
+    return ax
+
+
+def _closeup_panel(ax, pr, step=None, window=None):
+    """The component riding over a roller, at TRUE SCALE.
+
+    Equal aspect throughout, which is the point: a roller is a circle of
+    its stated radius and the pipe visibly rests on top of it. The vertical
+    is not stretched, so nothing in this panel can be read as a shape the
+    model does not have.
+    """
+    import numpy as np
+    rs = pr.line(step)
+    px = np.array([float(r['x']) for r in rs])
+    py = np.array([float(r['y']) for r in rs])
+    sp_sec = pfs.owner_span(rs, 'section_owner')
+    sp_con = pfs.owner_span(rs, 'contact_owner')
+    sp = sp_sec or sp_con
+
+    # An attached frame steps neither the section nor the contact, so it has
+    # no span to centre on; its CONNECTORS are where it acts on the pipe.
+    conn = [0.5 * (float(r['x_0']) + float(r['x_1']))
+            for r in (pr.at(pr.memb, step) if pr.memb else [])
+            if r['kind'] == 'connector']
+    if sp is None and conn:
+        keep = [k for k in range(len(rs))
+                if min(conn) - 2.0 <= px[k] <= max(conn) + 2.0]
+        sp = (min(keep), max(keep)) if keep else None
+    if window is not None and sp:
+        a, b = sp
+        mid = 0.5 * (px[a] + px[b])
+        keep = [k for k in range(len(rs)) if abs(px[k] - mid) <= window]
+    elif sp:
+        a, b = sp
+        half = max(0.9 * pr.spacing, 1.6 * abs(px[b] - px[a]))
+        mid = 0.5 * (px[a] + px[b])
+        keep = [k for k in range(len(rs)) if abs(px[k] - mid) <= half]
+    else:
+        keep = list(range(len(rs)))
+    lo, hi = (min(keep), max(keep)) if keep else (0, len(rs) - 1)
+    qx, qy = px[lo:hi + 1], py[lo:hi + 1]
+
+    OD, tw = pr.OD, pr.t_wall
+    ax.fill(*pfs.ring(qx, qy, -OD / 2.0, OD / 2.0), facecolor='#dff1f5',
+            edgecolor=PIPE, lw=0.9, zorder=3, label='pipeline wall')
+    ax.fill(*pfs.ring(qx, qy, -(OD / 2.0 - tw), OD / 2.0 - tw),
+            facecolor='white', edgecolor='#9fc8d3', lw=0.6, zorder=4)
+    ax.plot(qx, qy, color=PIPE, lw=0.9, ls='--', zorder=5)
+    ax.plot(pfs.col(rs, 'arc_x')[lo:hi + 1], pfs.col(rs, 'arc_y')[lo:hi + 1],
+            color=ARC, lw=1.0, ls='--', zorder=1,
+            label='roller-centre locus (axles, NOT where the pipe sits)')
+
+    if sp_sec:
+        a, b = sp_sec
+        half_s = np.array(pfs.col(rs, 'OD_section')[a:b + 1]) / 2.0
+        ax.fill(*pfs.ring(px[a:b + 1], py[a:b + 1], -half_s, half_s),
+                facecolor='#e0b062', edgecolor=BODY, lw=1.1, zorder=6,
+                alpha=0.95, label='component (thicker section)')
+    elif sp_con:
+        a, b = sp_con
+        deep = np.array(pfs.col(rs, 'y_contact')[a:b + 1])
+        who = next((r['contact_owner'] for r in rs[a:b + 1]
+                    if r['contact_owner'] not in ('pipe', '')), 'offset body')
+        ax.fill(*pfs.ring(px[a:b + 1], py[a:b + 1],
+                          np.full(len(deep), OD / 2.0), deep),
+                facecolor='#e0b062', edgecolor=BODY, lw=1.1, zorder=6,
+                alpha=0.95, label=f'{who} (contact surface only)')
+    mb = pr.at(pr.memb, step) if pr.memb else []
+    if sp_sec:
+        mb = [r for r in mb if r['kind'] == 'connector']
+    pfs.draw_members(ax, mb, lw_struct=1.6, lw_conn=2.6)
+
+    for name, role, x, y, rad in pr.rollers():
+        if qx.min() <= x <= qx.max():
+            ax.add_patch(plt.Circle((x, y), rad, facecolor='none',
+                                    edgecolor=ROLLER, lw=1.3, zorder=8))
+            ax.annotate(name, (x, y), textcoords='offset points',
+                        xytext=(0, 10), ha='center', fontsize=6.4,
+                        color=ROLLER, zorder=8)
+    ax.set_xlim(qx.min(), qx.max())
+    ymid = 0.5 * (qy.min() + qy.max())
+    span = max(qy.max() - qy.min(), 1e-6)
+    ax.set_ylim(ymid + 0.62 * span + OD, ymid - 0.62 * span - OD)
     ax.set_aspect('equal', adjustable='datalim')
-    ax.set_xlabel('position along the lay direction, m  '
-                  '(vessel at left, stinger tip at right)')
-    ax.set_ylabel('elevation, m')
+    ax.set_xlabel('world $x$, m')
+    ax.set_ylabel('$y$, m, DOWN')
     return ax
 
 
 def _strain_panel(ax, pr, step=None, regions=False, xlim=None):
-    s, e, _m, own, rs = pr.strain_curve(step)
-    # The zoom is applied FIRST: the region labels are clamped into the
-    # visible axis, so they need the final limits to clamp against.
-    ax.set_xlim(*(xlim or (min(s), max(s))))
+    """Strain along the pipeline, on the SAME world x as the panels above."""
+    rows = pr.at(pr.sect, step)
+    rows.sort(key=lambda r: float(r['x_0']))
+    x = [0.5 * (float(r['x_0']) + float(r['x_1'])) for r in rows]
+    e = [100.0 * abs(num(r['strain']) or 0.0) for r in rows]
+    ax.set_xlim(*(xlim or (min(x), max(x))))
     if regions:
-        # Region shading comes from the artifact's own `region` column, so
-        # the bands in the figure are the bands the measurement used -- and
-        # a region holding no elements leaves a visible gap rather than a
-        # zero, which is Section 6.3's whole point.
-        cols = {'X1': '#eaf0f6', 'X2': '#ffe6c7', 'X3': '#e2f0e7',
-                'X4': '#f1e6f6', 'X5': '#f2f2f2'}
-        for nm, c in cols.items():
-            xs = [float(r[k]) for r in rs if r['region'] == nm
-                  for k in ('s_station_0', 's_station_1')]
-            if xs:
-                ax.axvspan(min(xs), max(xs), color=c, zorder=0)
-                # X1 and X5 run to the ends of the model, so their midpoint
-                # is off-axis once the panel is zoomed. The label is
-                # clamped into the visible part of its own band.
-                lo, hi = ax.get_xlim()
-                mid = min(max(0.5 * (min(xs) + max(xs)), lo), hi)
-                mid = min(max(mid, max(min(xs), lo)), min(max(xs), hi))
-                ax.text(mid, 0.97, nm, transform=ax.get_xaxis_transform(),
-                        ha='center', va='top', fontsize=6.2,
-                        color='#555555')
-    ax.plot(s, e, color=OURS, lw=1.1, zorder=3)
-    PIPE = ('pipe', 'pipeline')
-    on = [(x, y) for x, y, o in zip(s, e, own) if o not in PIPE]
+        for nm, x_lo, x_hi in pfs.region_spans(pr.line(step)):
+            ax.axvspan(x_lo, x_hi, color=pfs.REGION_FILL.get(nm, 'none'),
+                       alpha=0.75, zorder=0)
+            lo, hi = ax.get_xlim()
+            mid = min(max(0.5 * (x_lo + x_hi), max(x_lo, lo)),
+                      min(x_hi, hi))
+            ax.text(mid, 0.97, nm, transform=ax.get_xaxis_transform(),
+                    ha='center', va='top', fontsize=6.2, color='#5a6672')
+    ax.plot(x, e, color=PIPE, lw=1.1, zorder=3)
+    on = [(a, b) for a, b, r in zip(x, e, rows)
+          if r['owner'] not in ('pipe', 'pipeline')]
     if on:
         ax.plot([p[0] for p in on], [p[1] for p in on], 'o', ms=2.6,
-                color='#d1762a', zorder=4, label='element on the component')
-    for i, (_n, role, sp, _x, _y) in enumerate(pr.rollers()):
-        if role == 'CONTACT' and min(s) <= sp <= max(s):
-            ax.axvline(sp, color=OKBAND, lw=0.6, alpha=0.5, zorder=1)
-    ax.set_xlabel('station coordinate $s$, m')
+                color=BODY, zorder=4, label='element on the component')
+    for _n, role, rx, _y, _rad in pr.rollers():
+        if role == 'CONTACT' and ax.get_xlim()[0] <= rx <= ax.get_xlim()[1]:
+            ax.axvline(rx, color=ROLLER, lw=0.6, alpha=0.5, zorder=1)
+    ax.set_xlabel('world $x$, m')
     ax.set_ylabel('extreme-fibre strain, %')
     return ax
 
 
-def _profile_figure(n, name, stem, title, note, regions=False, zoom=None):
+def _profile_figure(n, name, stem, title, *, regions=False,
+                    window=None):
+    """Three panels: the stinger, the close-up at true scale, the strain."""
     pr = Profile(DATA / 'profiles' / stem)
     if not pr.complete:
         return None
-    fig, axs = plt.subplots(2, 1, figsize=(7.0, 5.0),
-                            gridspec_kw={'height_ratios': [1.5, 1.0],
-                                         'hspace': 0.33})
-    _deformed_panel(axs[0], pr)
+    fig, axs = plt.subplots(3, 1, figsize=(7.0, 7.2),
+                            gridspec_kw={'height_ratios': [1.15, 1.0, 0.85],
+                                         'hspace': 0.40})
+    _stinger_panel(axs[0], pr)
     axs[0].set_xlabel('')
-    axs[0].legend(loc='upper left', ncol=2, framealpha=0.92, borderpad=0.3,
-                  handlelength=1.6, columnspacing=1.0)
+    axs[0].legend(loc='lower right', ncol=2, framealpha=0.92, borderpad=0.3,
+                  handlelength=1.6, columnspacing=1.0, fontsize=6.8)
     axs[0].set_title(title, fontsize=9.0)
-    _strain_panel(axs[1], pr, regions=regions)
-    if zoom:
-        axs[1].set_xlim(*zoom)
-    h, _l = axs[1].get_legend_handles_labels()
+    _closeup_panel(axs[1], pr, window=window)
+    axs[1].set_xlabel('')
+    axs[1].legend(loc='upper left', fontsize=6.4, framealpha=0.92, ncol=2)
+    axs[1].set_title('CLOSE-UP, TRUE SCALE -- a roller is a circle of its '
+                     'real radius and the pipe rests on top of it',
+                     fontsize=8.0, loc='left')
+    _strain_panel(axs[2], pr, regions=regions,
+                  xlim=axs[0].get_xlim())
+    h, _l = axs[2].get_legend_handles_labels()
     if h:
-        axs[1].legend(loc='upper left', framealpha=0.92, fontsize=7.0)
-    # The prose `note` belongs in the paper's caption, not inside the
-    # image, where it would have to be re-rendered to be edited. What stays
-    # on the figure is what a reader needs to audit it: which artifact it
-    # came from and which of its positions is being shown.
-    axs[1].set_title(f'extreme-fibre strain at the envelope position -- '
-                     f'step {pr.env_step} of {len(pr.steps())} solved  '
-                     f'[{pr.case_id}]', fontsize=8.2)
+        axs[2].legend(loc='upper left', framealpha=0.92, fontsize=7.0)
+    axs[2].set_title(f'strain at the envelope position -- step {pr.env_step} '
+                     f'of {len(pr.steps())} solved  [{pr.case_id}]',
+                     fontsize=8.0)
     fig.align_ylabels(axs)
     return save(fig, n, name)
 
 
-@figure(5, 'stinger_and_roller_datum')
+@figure(7, 'stinger_and_roller_datum')
 def fig05():
     """The contact geometry, from a solved case's own station table."""
     pr = Profile(DATA / 'profiles' / 'fig13a_shroud_V075')
-    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.6),
-                            gridspec_kw={'width_ratios': [1.75, 1.0]})
-    X, Y, aX, aY, _ = pr.line()
-    ax = axs[0]
-    ax.plot(aX, aY, color='#bbbbbb', lw=1.0, ls=(0, (5, 3)),
-            label=f'stinger arc, R = {pr.R:g} m')
-    ax.plot(X, Y, color=OURS, lw=1.4, label='pipe centreline')
-    for name, role, _s, x, y in pr.rollers():
-        con = role == 'CONTACT'
-        ax.plot([x], [y], marker='o', ms=4.0,
-                mfc=OKBAND if con else '#c0392b', mec='#333333', mew=0.5)
-        ax.annotate(name, (x, y), textcoords='offset points',
-                    xytext=(0, -9.5), ha='center', fontsize=5.8,
-                    color='#666666')
-    ax.plot([], [], 'o', ms=4.0, mfc=OKBAND, mec='#333333',
-            label='stinger roller (CONTACT)')
-    ax.plot([], [], 'o', ms=4.0, mfc='#c0392b', mec='#333333',
-            label='vessel roller / FIXED datum')
-    ax.set_aspect('equal', adjustable='datalim')
-    ax.legend(loc='upper left', fontsize=6.8, framealpha=0.92)
-    ax.set_xlabel('position along the lay direction, m')
-    ax.set_ylabel('elevation, m')
-    ax.set_title(f'roller stations at {pr.spacing:g} m spacing, '
-                 f'{len([r for r in pr.rollers() if r[1] == "CONTACT"])} '
-                 f'on the stinger')
+    fig, axs = plt.subplots(2, 1, figsize=(7.0, 4.9),
+                            gridspec_kw={'height_ratios': [1.25, 1.0],
+                                         'hspace': 0.42})
+    _stinger_panel(axs[0], pr)
+    axs[0].set_xlabel('')
+    n_sr = len([r for r in pr.rollers() if r[1] == 'CONTACT'])
+    axs[0].legend(loc='lower right', fontsize=6.8, framealpha=0.92, ncol=2)
+    axs[0].set_title(f'roller stations at {pr.spacing:g} m spacing, {n_sr} '
+                     f'of them on the stinger; R is measured to the roller '
+                     f'CENTRELINE', fontsize=8.6)
 
-    # The second panel is the whole of guardrail G1: a contact station does
-    # not fall on a node. The offset is the artifact's own `off_arc`.
+    # The pipe's departure from that locus is the whole of guardrail G1 and
+    # of Section 5.2: the pipe does not ride on the arc R is measured to,
+    # and the contact stations do not fall on nodes.
     ax = axs[1]
-    rs = pr.at(pr.geom)
-    rs.sort(key=lambda r: float(r['s_station']))
-    s = [float(r['s_station']) for r in rs]
-    off = [1e3 * float(r['off_arc']) for r in rs]
-    ax.plot(s, off, color=OURS, lw=1.0)
+    rs = pr.line()
+    x = [float(r['x']) for r in rs]
+    ax.plot(x, [1e3 * float(r['off_arc']) for r in rs], color=PIPE, lw=1.0)
     ax.axhline(0.0, color='#999999', lw=0.7)
-    for _n, role, sp, _x, _y in pr.rollers():
-        if role == 'CONTACT' and min(s) <= sp <= max(s):
-            ax.axvline(sp, color=OKBAND, lw=0.6, alpha=0.6)
-    ax.set_xlim(0, max(s))
-    ax.set_xlabel('station coordinate $s$, m')
-    ax.set_ylabel('pipe off the arc, mm')
-    ax.set_title('contact stations fall inside elements (G1)')
+    for _n, role, rx, _y, _rad in pr.rollers():
+        if role == 'CONTACT' and min(x) <= rx <= max(x):
+            ax.axvline(rx, color=ROLLER, lw=0.6, alpha=0.6)
+    ax.set_xlim(min(x), max(x))
+    ax.set_xlabel('world $x$, m  (stinger tip left, vessel right)')
+    ax.set_ylabel('pipe off the locus, mm')
+    ax.set_title('the solved pipe departs from the roller-centre locus '
+                 'between supports; green lines are the contact stations',
+                 fontsize=8.0)
     fig.align_ylabels(axs)
-    return save(fig, 5, 'stinger_and_roller_datum')
+    return save(fig, 7, 'stinger_and_roller_datum')
 
 
-@figure(6, 'passage_sweep')
+@figure(8, 'passage_sweep')
 def fig06():
     """The sweep itself: one component, drawn at every position it is at."""
     pr = Profile(DATA / 'profiles' / 'fig10_thick_short')
     steps = pr.steps()
-    fig, axs = plt.subplots(2, 1, figsize=(7.0, 4.0),
-                            gridspec_kw={'height_ratios': [1.35, 1.0]})
+    fig, axs = plt.subplots(2, 1, figsize=(7.0, 4.6),
+                            gridspec_kw={'height_ratios': [1.3, 1.0],
+                                         'hspace': 0.42})
     ax = axs[0]
-    X, Y, aX, aY, _ = pr.line(steps[0])
-    ax.plot(aX, aY, color='#bbbbbb', lw=1.0, ls=(0, (5, 3)),
-            label=f'stinger arc, R = {pr.R:g} m')
+    rs0 = pr.line(steps[0])
+    _assert_down(rs0)
+    ax.plot(pfs.col(rs0, 'arc_x'), pfs.col(rs0, 'arc_y'), color=ARC, lw=1.0,
+            ls='--', zorder=1, label=f'roller-centre locus, R = {pr.R:g} m')
     cmap = plt.get_cmap('viridis')
     for i, st in enumerate(steps):
         c = cmap(i / max(1, len(steps) - 1))
-        for r in pr.at(pr.memb, st):
-            ax.plot([-float(r['x_0']), -float(r['x_1'])],
-                    [float(r['y_0']), float(r['y_1'])], color=c, lw=2.4,
-                    solid_capstyle='round', zorder=4)
+        rs = pr.line(st)
+        sp = pfs.owner_span(rs, 'section_owner') or \
+            pfs.owner_span(rs, 'contact_owner')
+        if sp:
+            a_, b_ = sp
+            ax.plot([float(r['x']) for r in rs[a_:b_ + 1]],
+                    [float(r['y']) for r in rs[a_:b_ + 1]], color=c, lw=4.0,
+                    solid_capstyle='butt', zorder=5)
         es, _ms = pr.peak(st)
         ex, ey = pr.xy_at(0.5 * (float(es['s_station_0']) +
                                  float(es['s_station_1'])), st)
-        ax.plot([ex], [ey], marker='v', ms=4.2, color=c, zorder=5)
-    for _n, role, _s, x, y in pr.rollers():
+        ax.plot([ex], [ey], marker='v', ms=4.2, color=c, zorder=6)
+    for _n, role, x, y, rad in pr.rollers():
         if role == 'CONTACT':
-            ax.plot([x], [y], marker='o', ms=4.0, mfc=OKBAND, mec='#1b4332',
-                    mew=0.5, zorder=6)
-    ax.plot([], [], color=cmap(0.0), lw=2.4, label='component at step 0')
-    ax.plot([], [], color=cmap(1.0), lw=2.4,
+            ax.add_patch(plt.Circle((x, y), rad, facecolor='none',
+                                    edgecolor=ROLLER, lw=1.1, zorder=7))
+    ax.plot([], [], color=cmap(0.0), lw=4.0, label='component at step 0')
+    ax.plot([], [], color=cmap(1.0), lw=4.0,
             label=f'component at step {steps[-1]}')
     ax.plot([], [], 'v', ms=4.2, color='#555555',
             label='peak strain at that step')
-    ax.legend(loc='upper left', fontsize=6.9, framealpha=0.92)
-    ax.set_aspect('equal', adjustable='datalim')
-    ax.set_xlabel('position along the lay direction, m')
-    ax.set_ylabel('elevation, m')
+    ax.legend(loc='lower right', fontsize=6.9, framealpha=0.92, ncol=2)
+    ax.set_aspect('equal')
+    ax.invert_yaxis()
+    # Zoomed onto the travelled span. Over the whole 100 m stinger a 3 m
+    # travel is a smear, and the thing to see is the component stepping
+    # across a roller.
+    allx = [float(r['x']) for st in steps for r in pr.line(st)
+            if r['section_owner'] not in ('pipe', '')]
+    if allx:
+        mid = 0.5 * (min(allx) + max(allx))
+        ax.set_xlim(mid - 11, mid + 11)
+        ys = [float(r['y']) for r in pr.line(steps[-1])
+              if mid - 11 <= float(r['x']) <= mid + 11]
+        ax.set_ylim(max(ys) + 3.2, min(ys) - 3.2)
+    ax.set_xlabel('world $x$, m  (stinger tip left, vessel right)')
+    ax.set_ylabel('$y$, m, DOWN')
     ax.set_title(f'the component travels the stinger in {len(steps)} solved '
-                 f'positions -- each one a full nonlinear solve')
+                 f'positions -- each one a full nonlinear solve',
+                 fontsize=8.6)
 
     ax = axs[1]
     pk = []
     for st in steps:
-        es, ms = pr.peak(st)
+        es, _ms = pr.peak(st)
         sh = float(pr.at(pr.geom, st)[0]['shift'])
-        pk.append((sh, 100 * abs(num(es['strain'])),
-                   abs(num(ms['moment'])) / 1e3))
-    ax.plot([p[0] for p in pk], [p[1] for p in pk], 'o-', color=OURS, ms=3.4,
+        pk.append((sh, 100 * abs(num(es['strain']))))
+    ax.plot([p[0] for p in pk], [p[1] for p in pk], 'o-', color=PIPE, ms=3.4,
             label='peak strain at this position')
     best = max(pk, key=lambda p: p[1])
-    ax.plot([best[0]], [best[1]], marker='v', ms=8, color='#c0392b',
+    ax.plot([best[0]], [best[1]], marker='v', ms=8, color='#c1121f',
             zorder=5, label=f'passage envelope {best[1]:.4f}%')
     ax.set_xlabel('component shift along the pipeline, m')
     ax.set_ylabel('peak strain, %')
@@ -559,32 +673,28 @@ def fig06():
     ax.set_title('the reported value is a MAXIMUM OVER THE TRAVEL, '
                  'not one position', fontsize=8.0)
     fig.align_ylabels(axs)
-    return save(fig, 6, 'passage_sweep')
+    return save(fig, 8, 'passage_sweep')
 
 
-@figure(10, 'thick_short_deformed')
+@figure(12, 'thick_short_deformed')
 def fig10():
     pr = Profile(DATA / 'profiles' / 'fig10_thick_short')
     return _profile_figure(
-        10, 'thick_short_deformed', 'fig10_thick_short',
+        12, 'thick_short_deformed', 'fig10_thick_short',
         'Short thick-pipe component, TABLE XXIII: '
-        f'R = {pr.R:g} m, L = 2.5 D, t = 65 mm, {pr.tension:g} MT',
-        'one roller under the component; the stiffened span pushes the '
-        'peak into the pipe beside it')
+        f'R = {pr.R:g} m, L = 2.5 D, t = 65 mm, {pr.tension:g} MT')
 
 
-@figure(11, 'thick_long_deformed')
+@figure(13, 'thick_long_deformed')
 def fig11():
     pr = Profile(DATA / 'profiles' / 'fig11_thick_long')
     return _profile_figure(
-        11, 'thick_long_deformed', 'fig11_thick_long',
+        13, 'thick_long_deformed', 'fig11_thick_long',
         'Long thick-pipe component, TABLE XXIV: '
-        f'R = {pr.R:g} m, L = 40 D, t = 53 mm, {pr.tension:g} MT',
-        'the component is long enough to span several rollers at once -- '
-        'the engagement the contact-chain defect used to prevent')
+        f'R = {pr.R:g} m, L = 40 D, t = 53 mm, {pr.tension:g} MT')
 
 
-@figure(12, 'shroud_regions')
+@figure(14, 'shroud_regions')
 def fig12():
     """X1-X5 and how many elements each one actually holds."""
     import collections
@@ -613,10 +723,10 @@ def fig12():
         if h:
             ax.legend(loc='upper right', fontsize=6.8, framealpha=0.92)
     fig.align_ylabels(axs)
-    return save(fig, 12, 'shroud_regions')
+    return save(fig, 14, 'shroud_regions')
 
 
-@figure(13, 'shroud_offset_depth')
+@figure(15, 'shroud_offset_depth')
 def fig13():
     """The offset-depth trend, and the two deformed shapes behind it."""
     fig = plt.figure(figsize=(7.0, 4.6))
@@ -628,38 +738,25 @@ def fig13():
                                      ('fig13b_shroud_V300', 3.00))):
         pr = Profile(DATA / 'profiles' / stem)
         ax = fig.add_subplot(gs[0, j])
-        _deformed_panel(ax, pr, label_rollers=False)
+        # The close-up, at true scale: over the whole 100 m stinger a 1 m
+        # lift is a line width, and the lift is the subject of the panel.
+        _closeup_panel(ax, pr, window=7.0)
         ax.set_xlabel('')
         es, _ms = pr.peak()
         # Zoomed onto the offset body. Over the full 100 m stinger a 1 m
         # lift is a line width, and the lift is the whole subject here.
-        body = [r for r in pr.at(pr.geom) if r['contact_owner'] != 'pipe']
-        if body:
-            xs = [-float(r['x']) for r in body]
-            ys = [float(r['y']) for r in body]
-            cx, cy = 0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys))
-            ax.set_xlim(cx - 9, cx + 9)
-            ax.set_ylim(cy - 1.9, cy + 1.9)
-            # NOT the contact surface's own outline -- the artifact does
-            # not carry one, and a drawn surface would be this script's
-            # guess at a geometry rather than a reading of the file. What
-            # is shaded is the gap the two columns DO state: where the
-            # offset body is, the pipe centreline sits below the roller
-            # line by V - OD/2, and that gap is the whole mechanism.
-            idx = sorted(range(len(body)),
-                         key=lambda i: float(body[i]['s_station']))
-            bx = [-float(body[i]['x']) for i in idx]
-            ax.fill_between(bx, [float(body[i]['arc_y']) for i in idx],
-                            [float(body[i]['y']) for i in idx],
-                            color='#d1762a', alpha=0.33, lw=0, zorder=2,
-                            label='pipe held off the roller line')
         lift = V_D * pr.OD - pr.OD / 2.0
         ax.set_title(f'$V$ = {V_D:.2f} D  --  lift = $V - $OD/2 = '
                      f'{1e3 * lift:.0f} mm\n'
                      f'peak {100 * abs(num(es["strain"])):.4f}% '
                      f'in {es["region"] or "the pipe beyond the body"}',
                      fontsize=8.0)
-        ax.legend().remove()
+        if j == 0:
+            ax.legend(loc='lower left', fontsize=5.8, framealpha=0.92)
+        else:
+            lg = ax.get_legend()
+            if lg:
+                lg.remove()
 
     ax = fig.add_subplot(gs[1, :])
     for tag, mk, lab in (('XXXI-A', 'o', 'config A: $L_1$ 10 D, $L_2$ 2.5 D, '
@@ -681,30 +778,25 @@ def fig13():
     ax.set_title('X2 rises monotonically with offset depth in all three '
                  'configurations -- the amplification RATE does not match '
                  'in config A', fontsize=8.2)
-    return save(fig, 13, 'shroud_offset_depth')
+    return save(fig, 15, 'shroud_offset_depth')
 
 
-@figure(14, 'east_deformed')
+@figure(16, 'east_deformed')
 def fig14():
     pr = Profile(DATA / 'profiles' / 'fig14_east_f2c1')
     return _profile_figure(
-        14, 'east_deformed', 'fig14_east_f2c1',
+        16, 'east_deformed', 'fig14_east_f2c1',
         'EA-ST F2 Case 1: top structure, $P_{c1}$ = 10 D, $k_T$ = 2.22, '
-        f'R = {pr.R:g} m, {pr.tension:g} MT',
-        'the frame bears on the rollers and reaches the pipe only at its '
-        'two connectors -- strain concentrates there and the span between '
-        'them goes quiet')
+        f'R = {pr.R:g} m, {pr.tension:g} MT')
 
 
-@figure(15, 'easb_deformed')
+@figure(17, 'easb_deformed')
 def fig15():
     pr = Profile(DATA / 'profiles' / 'fig15_easb_f2c2')
     return _profile_figure(
-        15, 'easb_deformed', 'fig15_easb_f2c2',
+        17, 'easb_deformed', 'fig15_easb_f2c2',
         'EA-SB F2 Case 2: base structure, $P_{l1}$ = 10 D, $P_v$ = 2 D, '
-        f'$k_B$ = 3.1, R = {pr.R:g} m, {pr.tension:g} MT',
-        'the base holds the pipe off the arc as well as stiffening it; '
-        'this is the family whose connector-region strain reads low')
+        f'$k_B$ = 3.1, R = {pr.R:g} m, {pr.tension:g} MT')
 
 
 # ------------------------------------------------------ benchmark figures
@@ -727,7 +819,7 @@ TAB_LABEL = {
 TAB_ORDER = list(TAB_LABEL)
 
 
-@figure(7, 'benchmark_dashboard')
+@figure(9, 'benchmark_dashboard')
 def fig07():
     """Every published case, as a distance from its published value."""
     rs = bench()
@@ -798,10 +890,10 @@ def fig07():
     ax.set_title(f'median |$\\Delta$|: moment {bm[len(bm) // 2]:.1f}%, '
                  f'strain {st[len(st) // 2]:.1f}%', fontsize=8.6)
     fig.tight_layout(w_pad=1.4)
-    return save(fig, 7, 'benchmark_dashboard')
+    return save(fig, 9, 'benchmark_dashboard')
 
 
-@figure(8, 'plain_pipe_validation')
+@figure(10, 'plain_pipe_validation')
 def fig08():
     """The baseline: three radii, three diameters, and an exact reference."""
     fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.5))
@@ -859,10 +951,10 @@ def fig08():
     ax.set_title('both rise with diameter;\nours is about twice as steep',
                  fontsize=8.4)
     fig.tight_layout(w_pad=1.3)
-    return save(fig, 8, 'plain_pipe_validation')
+    return save(fig, 10, 'plain_pipe_validation')
 
 
-@figure(9, 'thick_moment_vs_strain')
+@figure(11, 'thick_moment_vs_strain')
 def fig09():
     """Where moment and strain are published for the same case."""
     rs = [r for r in bench() if r['ledger_d_bm_pct']]
@@ -908,10 +1000,10 @@ def fig09():
     ax.set_title('TABLE XXIII / XXIV -- the published saturation\n'
                  'beyond 20 D is not reproduced', fontsize=8.4)
     fig.tight_layout(w_pad=1.6)
-    return save(fig, 9, 'thick_moment_vs_strain')
+    return save(fig, 11, 'thick_moment_vs_strain')
 
 
-@figure(16, 'defect_discovery_loop')
+@figure(18, 'defect_discovery_loop')
 def fig16():
     """The five defects of Section 7, and the one loop that found them."""
     fig, ax = _blank(7.0, 3.0)
@@ -938,10 +1030,10 @@ def fig16():
     for i, f in enumerate(found):
         ax.text(0.055, 0.245 - i * 0.052, f'-  {f}', fontsize=7.1,
                 color='#444444')
-    return save(fig, 16, 'defect_discovery_loop')
+    return save(fig, 18, 'defect_discovery_loop')
 
 
-@figure(17, 'detail_to_simplified')
+@figure(19, 'detail_to_simplified')
 def fig17():
     """What the reduction keeps, and what it throws away."""
     fig, ax = _blank(7.0, 2.4)
@@ -963,10 +1055,10 @@ def fig17():
     ax.text(0.5, 0.925, 'for conceptual design and for surrogate features, '
             'not as a substitute for the detailed model',
             ha='center', fontsize=7.2, style='italic', color='#555555')
-    return save(fig, 17, 'detail_to_simplified')
+    return save(fig, 19, 'detail_to_simplified')
 
 
-@figure(18, 'simplified_accuracy')
+@figure(20, 'simplified_accuracy')
 def fig18():
     """Fifteen cases, three families, three different signatures."""
     rs = read_csv(DATA / 'simplified.csv')
@@ -1024,7 +1116,7 @@ def fig18():
                  f'({min(bm):+.1f} to {max(bm):+.1f}%), the strain is '
                  f'an offset', fontsize=7.8)
     fig.tight_layout(w_pad=1.6)
-    return save(fig, 18, 'simplified_accuracy')
+    return save(fig, 20, 'simplified_accuracy')
 
 
 # ------------------------------------------------- the ML surrogate dataset
@@ -1083,10 +1175,13 @@ def spearman(xs, ys):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb)
 
 
-@figure(19, 'ml_pipeline')
+@figure(21, 'ml_pipeline')
 def fig19():
     """The dataset pipeline, with the status fields that make it usable."""
-    _rs, fac, ok = v4_rows()
+    # NO OUTCOMES IN THIS FIGURE. The pilot's results are a separate study
+    # and are not reported in this paper, so what is drawn is the PIPELINE
+    # and the size of the run that is under way -- not what came out of it.
+    _rs, fac, _ok = v4_rows()
     fig, ax = _blank(7.0, 2.9)
     chain = [('parameter\nsampler',
               'nested factorial:\nR, spacing, OD,\nschedule, tension'),
@@ -1106,17 +1201,18 @@ def fig19():
         _box(ax, x, 0.20, w, 0.355, b, fc='#eef3f8', ec='#9bb3c7', fs=6.8)
         if i < len(chain) - 1:
             _arrow(ax, (x + w, 0.73), (x + 0.166, 0.73))
-    ax.text(0.5, 0.955, f'{len(fac)} factorial cases run; {len(ok)} usable; '
-            f'{len(fac) - len(ok)} refused and kept, because a refusal '
-            'defines the valid domain',
+    ax.text(0.5, 0.955, f'a {len(fac)}-case plain-pipe pilot is running on '
+            'this pipeline; a case that refuses to converge is kept, with '
+            'its reason, because a refusal defines the valid domain',
             ha='center', fontsize=7.4, style='italic', color='#444444')
     ax.text(0.5, 0.055, 'the anchors are the control: the same build that '
-            'writes the dataset reproduces the ledger in the same batch',
-            ha='center', fontsize=7.2, style='italic', color='#2e6b43')
-    return save(fig, 19, 'ml_pipeline')
+            'writes the dataset reproduces the validation ledger in the '
+            'same batch', ha='center', fontsize=7.2, style='italic',
+            color='#2e6b43')
+    return save(fig, 21, 'ml_pipeline')
 
 
-@figure(20, 'design_space')
+@figure(80, 'design_space')
 def fig20():
     """Coverage, and where the published anchors sit inside it."""
     rs, fac, ok = v4_rows()
@@ -1188,10 +1284,10 @@ def fig20():
     ax.set_ylabel('SR2 total strain, %')
     ax.set_title('the target, by tension', fontsize=8.2)
     fig.tight_layout(w_pad=1.4)
-    return save(fig, 20, 'design_space')
+    return save(fig, 80, 'design_space')
 
 
-@figure(24, 'generalised_pattern')
+@figure(22, 'generalised_pattern')
 def fig21():
     """The reusable shape of the method."""
     fig, ax = _blank(7.0, 2.9)
@@ -1221,10 +1317,10 @@ def fig21():
     ax.text(0.5, 0.325, 'solid = demonstrated here      '
             'dashed = the same pattern, not yet done',
             ha='center', fontsize=6.9, color='#777777')
-    return save(fig, 24, 'generalised_pattern')
+    return save(fig, 22, 'generalised_pattern')
 
 
-@figure(23, 'feature_importance')
+@figure(83, 'feature_importance')
 def fig22():
     """What a surrogate would find, and the two traps in reading it."""
     _rs, _fac, ok = v4_rows()
@@ -1266,10 +1362,10 @@ def fig22():
     ax.set_title('the two strongest features are COMBINATIONS of the raw '
                  'axes, not the axes themselves', fontsize=8.4)
     ax.grid(axis='y', alpha=0.0)
-    return save(fig, 23, 'feature_importance')
+    return save(fig, 83, 'feature_importance')
 
 
-@figure(22, 'mesh_sensitivity')
+@figure(82, 'mesh_sensitivity')
 def fig23():
     """The dataset's own worst limitation, measured rather than assumed."""
     rows = [json.loads(ln) for ln in
@@ -1335,10 +1431,10 @@ def fig23():
     ax.set_title('after the NPS 6 re-run: NPS 10 is the\n'
                  'coarsest left, at 2.98 x OD', fontsize=8.0)
     fig.tight_layout(w_pad=1.5)
-    return save(fig, 22, 'mesh_sensitivity')
+    return save(fig, 82, 'mesh_sensitivity')
 
 
-@figure(21, 'targets')
+@figure(81, 'targets')
 def fig24():
     """The nine targets: which station governs, and what closes the sum."""
     _rs, _fac, ok = v4_rows()
@@ -1392,7 +1488,157 @@ def fig24():
     ax.set_title(f'the split runs {min(sh):.1f}% to {max(sh):.1f}%,\n'
                  'so the two terms cannot be collapsed', fontsize=8.0)
     fig.tight_layout(w_pad=1.5)
-    return save(fig, 21, 'targets')
+    return save(fig, 81, 'targets')
+
+
+# ------------------------------------------------------- the ILS layout
+#
+# These read `data/layouts/*.csv`, written by `emit_ils_layout.py`, which is
+# the generator half for the design layer exactly as `emit_paper_profiles.sh`
+# is for the solved passages. The assembly was asked, at 601 positions, the
+# only two questions the analysis will ever ask it -- what section is here,
+# and what does a roller touch here -- and the answers ARE the layout.
+
+LAYOUTS = DATA / 'layouts'
+
+
+def layout(arch):
+    rs = read_csv(LAYOUTS / f'{arch}.layout.csv')
+    meta = json.loads((LAYOUTS / f'{arch}.meta.json').read_text())
+    sl = LAYOUTS / f'{arch}.slots.csv'
+    slots = read_csv(sl) if sl.exists() and sl.stat().st_size else []
+    return rs, meta, slots
+
+
+def _layout_panel(ax, arch, title):
+    """Section band and contact surface in ILS-local x, positive-DOWN."""
+    rs, meta, slots = layout(arch)
+    x = [float(r['x']) for r in rs]
+    OD = meta['OD_pipe']
+
+    # The SECTION, as a band about the pipeline axis. Where a body steps it,
+    # the band gets thicker; where a body does not, it does not -- and that
+    # is half the point of the figure.
+    hi = [0.5 * float(r['OD_section']) for r in rs]
+    ax.fill_between(x, [-h for h in hi], hi, color='#dff1f5',
+                    edgecolor=PIPE, lw=0.8, zorder=3, label='section')
+    bore = [0.5 * float(r['OD_section']) - float(r['t_section']) for r in rs]
+    ax.fill_between(x, [-b for b in bore], bore, color='white',
+                    edgecolor='#9fc8d3', lw=0.5, zorder=4)
+
+    # The CONTACT SURFACE: how far below the pipeline axis a roller meets
+    # the assembly. Coloured by LOAD PATH, because a surface that reaches
+    # the pipe through a connector is a different thing from one that is
+    # the pipe's own wall, and the assembly says which.
+    cy = [float(r['contact_y']) for r in rs]
+    ax.plot(x, cy, color='#111111', lw=1.0, zorder=6)
+    seg, prev = [], None
+    for xi, yi, r in zip(x, cy, rs):
+        key = (r['contact_owner'], r['load_path'])
+        if key != prev and seg:
+            _seg(ax, seg, prev, OD)
+            seg = []
+        seg.append((xi, yi))
+        prev = key
+    if seg:
+        _seg(ax, seg, prev, OD)
+
+    for s in slots:
+        ax.axvline(float(s['x']), color=BODY, lw=1.2, ls=(0, (5, 2)),
+                   zorder=7)
+        ax.annotate(f'slot {s["slot"]}\n{s["type"]}', (float(s['x']), 0),
+                    textcoords='offset points', xytext=(0, 4), ha='center',
+                    fontsize=5.8, color=BODY, zorder=8)
+    for b in read_csv(LAYOUTS / f'{arch}.bodies.csv'):
+        ax.axvspan(float(b['x_lo']), float(b['x_hi']), color='#f6efe2',
+                   zorder=0)
+    ax.axhline(0.0, color='#999999', lw=0.6, zorder=1)
+    ax.set_xlim(min(x), max(x))
+    ax.invert_yaxis()
+    ax.set_aspect('equal', adjustable='datalim')
+    ax.set_ylabel('$y$, m, DOWN')
+    ax.set_title(title, fontsize=8.0, loc='left')
+    return meta
+
+
+_SEG_STYLE = {
+    ('pipe', 'pipe_element'): ('#9fc8d3', "pipe's own wall"),
+    ('GD-TP', 'pipe_element'): ('#e0b062', 'body IS the section'),
+    ('GD-SH', 'pipe_element'): ('#7fb069', 'offset surface, borne by the '
+                                'pipe element'),
+    ('GD-SB', 'connector'): ('#c1121f', 'offset surface, borne through a '
+                             'CONNECTOR'),
+}
+_SEEN = set()
+
+
+def _seg(ax, seg, key, OD):
+    col, lab = _SEG_STYLE.get(key, ('#888888', str(key)))
+    show = lab if lab not in _SEEN else None
+    _SEEN.add(lab)
+    ax.plot([p[0] for p in seg], [p[1] for p in seg], color=col, lw=3.0,
+            solid_capstyle='butt', zorder=7, label=show)
+
+
+@figure(5, 'ils_layout')
+def fig_ils_layout():
+    """Three archetypes, three different answers to the same two questions."""
+    _SEEN.clear()
+    fig, axs = plt.subplots(3, 1, figsize=(7.0, 5.4),
+                            gridspec_kw={'hspace': 0.75})
+    specs = [
+        ('ILS-TP', 'ILS-TP, a thickened pipe body: the section STEPS '
+         '(OD 406.4 -> 448.4 mm) and the contact surface follows it'),
+        ('ILS-SH', 'ILS-SH, an offset shroud: the section does NOT step; '
+         'only the contact surface moves, and it is tapered'),
+        ('ILS-EASB', 'ILS-EASB, a base structure: the section does not '
+         'step, the surface drops much further, and the load path changes'),
+    ]
+    for ax, (arch, title) in zip(axs, specs):
+        m = _layout_panel(ax, arch, title)
+        ax.set_xlabel('')
+        ax.annotate(f'header {m["header_lo"]:+.2f} .. {m["header_hi"]:+.2f} m'
+                    f'   |   body {m["extent_lo"]:+.2f} .. '
+                    f'{m["extent_hi"]:+.2f} m', (0.995, 1.04),
+                    xycoords='axes fraction', ha='right', va='bottom',
+                    fontsize=6.0, color='#666666')
+    axs[-1].set_xlabel('ILS-local $x$, m  (origin at the ILS reference '
+                       'point, $+x$ toward the vessel)')
+    h, l = [], []
+    for ax in axs:
+        for hh, ll in zip(*ax.get_legend_handles_labels()):
+            if ll not in l:
+                h.append(hh)
+                l.append(ll)
+    fig.legend(h, l, loc='lower center', ncol=3, fontsize=6.6,
+               framealpha=0.95, bbox_to_anchor=(0.5, -0.10))
+    fig.align_ylabels(axs)
+    return save(fig, 5, 'ils_layout')
+
+
+@figure(6, 'ils_placement')
+def fig_ils_placement():
+    """The same body, before and after it is placed on the stinger."""
+    _SEEN.clear()
+    fig, axs = plt.subplots(2, 1, figsize=(7.0, 4.8),
+                            gridspec_kw={'height_ratios': [1.0, 1.25],
+                                         'hspace': 0.52})
+    m = _layout_panel(axs[0], 'ILS-EASB',
+                      'BUILT: validated 2D layout, ILS-local frame, no '
+                      'stinger and no mesh in it yet')
+    axs[0].set_xlabel('ILS-local $x$, m')
+    axs[0].legend(loc='upper left', fontsize=6.2, framealpha=0.92, ncol=3,
+                  bbox_to_anchor=(0.0, 1.0))
+
+    pr = Profile(DATA / 'profiles' / 'fig15_easb_f2c2')
+    _closeup_panel(axs[1], pr, window=13.0)
+    axs[1].legend(loc='upper left', fontsize=6.2, framealpha=0.92, ncol=2)
+    axs[1].set_title('PLACED: the same body at $s = s_{centre} - x_{local}$, '
+                     'pipeline extended both ways to the scene extent, '
+                     'meshed, contact slots resolved', fontsize=8.0,
+                     loc='left')
+    fig.align_ylabels(axs)
+    return save(fig, 6, 'ils_placement')
 
 
 # ------------------------------------------------------------------- driver
