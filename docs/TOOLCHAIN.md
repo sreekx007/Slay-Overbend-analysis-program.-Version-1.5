@@ -252,7 +252,7 @@ non-yielding body at the pipeline's modulus must vanish, and does: Xb
 
 ### Machine-learning datasets — `surrogate/` and `docs/dataset/`
 
-Two, and they are not versions of each other.
+**Three, and none is a version of another.**
 
 `docs/dataset/` is the 30 September 2026 matrix from `tools/dataset.py`:
 plain pipe, GD-TP and components, OFAT plus Latin hypercube, 200 cases. **It
@@ -263,41 +263,85 @@ rows carry `status = partial 1/2`, which is an L101 truncation recorded as a
 status. It is kept unedited as the artifact it is and nothing is scored by
 it.
 
-`surrogate/` is the later, narrower one: **plain pipelay only**, over five
-INDEPENDENT axes — stinger radius, roller spacing, pipe OD, pipe wall and
-lay tension. The old design tied OD to wall in seven fixed pairs, so it
-holds no information about wall thickness at fixed diameter; decoupling the
-two is the substantive difference, not the re-run. 525 cases in four blocks,
-with the held-out block reserved before any case ran rather than split off
-afterwards.
+`surrogate/plain_dataset.csv` is the 10 October **525-case** set: plain pipe
+over five INDEPENDENT axes, where the 30 September design had tied OD to wall
+in seven fixed pairs and so held no information about wall at fixed diameter.
+Targets are whole-zone `peak_strain` and `peak_moment` plus twelve station
+strains.
+
+`surrogate/plain_dataset_v4.csv` is the 11 October **1518-case** set and the
+one to use. The axes are the user's own and the sections are NESTED — five
+NPS with three real schedules each — so every cell of the factorial is a
+real pipe, there is no feasibility window and no rejection, and no train/test
+split is baked in. Its targets are **nine**: total strain, bending moment and
+roller reaction at SR1, SR2 and SR3.
 
 | File | What |
 |---|---|
-| `surrogate/PLAN_plain_surrogate_dataset.md` | the design, written before any case ran |
-| `surrogate/RESULTS_plain_surrogate_dataset.md` | what the run produced, and the source the CSV is generated from |
-| `surrogate/make_plain_dataset.py` | the runner; appends one JSON object per case |
-| `surrogate/plain_runs.jsonl` | the checkpoint, 68 fields per row |
-| `surrogate/make_csv.py` | the tabulator; **parses the results document's own column section** and emits the CSV from it |
-| `surrogate/plain_dataset.csv` | 525 rows x 72 columns |
-| `surrogate/plain_dataset.csv.schema.json` | one description per column: unit, quantity, role, and whether the run wrote it or the CSV step computed it |
+| `PLAN_plain_surrogate_v4.md` | the design, written and reviewed before any case ran |
+| `RESULTS_plain_surrogate_v4.md` | what the run produced, its limits, and the source the CSV is generated from |
+| `CASES_plain_v4.txt` | all 1518 cases, generated from the runner's own `case_list()` |
+| `make_plain_dataset_v4.py` | the runner. `--shard I/N`, `--budget`, `--mesh-od`, `--only-nps`; append-only and resumable |
+| `merge_shards.py` | gathers the shards, and **refuses** on a missing, extra or duplicated case |
+| `mesh_sensitivity.py` | the per-diameter mesh ladder behind §7 |
+| `plain_runs_v4.jsonl` | the canonical rows |
+| `archive_meshdefault_v4.jsonl` | the superseded NPS 6 rows, kept for the before/after |
+| `make_csv_v4.py` | the tabulator; parses §12 of the results document |
+| `plain_dataset_v4.csv` + `.schema.json` | the deliverable |
 
-**The CSV is generated from the document, not beside it.** `make_csv.py`
-carries no column list of its own: it reads section 10 of
-`RESULTS_plain_surrogate_dataset.md` and refuses to write anything if the
-document and the data disagree in either direction -- a name the document
-lists that no row carries, a key the run wrote that the document does not
-name, or a computed column the script does not implement. Two lists drift;
-one list and a parser cannot.
+The older set keeps `PLAN_plain_surrogate_dataset.md`,
+`RESULTS_plain_surrogate_dataset.md`, `make_plain_dataset.py`,
+`plain_runs.jsonl` and `make_csv.py`. `PLAN_plain_surrogate_v3.md` is the
+review draft of v4 and is marked superseded.
 
-**The step rule is the opposite of the one a component case gets, and that is
-deliberate.** A component passage refines the step because the envelope sits
-at an edge crossing and a whole-element step walks over it (worth 16%). Plain
-pipe has no edge, and a half-element step instead buys the slot-interpolation
-jitter that `slide.py --verify` measures at 4.40% on SR1 — numerical, with no
-trend, and a surrogate would learn it as noise. So plain pipe runs at
-**2 × OD**, which is also what the published §1 tables use.
+**The CSV is generated from the document, not beside it** (L122). Neither
+tabulator carries a column list: each reads its results document's own column
+section and refuses to write anything if the document and the data disagree
+in either direction — a name the document lists that no row carries, a key
+the run wrote that the document does not name, or a computed column the
+script does not implement. Two lists drift; one list and a parser cannot.
 
----
+**Strain is a FRACTION in the JSONL and PERCENT in the v4 CSV.** Every
+`eps_*` column is multiplied by 100 and suffixed `_pct`, so 0.0004 reads as
+0.04. `kappa_*` is not converted — it is a curvature in 1/m, not a strain.
+That distinction has cost this project three separate corrections.
+
+#### The step is 2 × OD. The mesh is not, and the two get confused
+
+**The sweep step** is `2 × OD` for plain pipe, and that is the opposite of a
+component case's rule, deliberately. A component passage refines the step
+because the envelope sits at an edge crossing and a whole-element step walks
+over it (worth 16%). Plain pipe has no edge, and a half-element step instead
+buys the slot-interpolation jitter that `slide.py --verify` measures at 4.40%
+on SR1 — numerical, with no trend, and a surrogate would learn it as noise.
+
+**The mesh element length is a fixed 0.8128 m**, and is NOT two times the
+case's diameter. `model/assemble.py:280` resolves the default as
+`config.OD_MULTIPLE * config.OD_PIPE_DEF` — two times the **default** 16 in
+OD — and `slide.passage` passed no `target_len` until 11 Oct 2026. So
+refinement relative to the pipe ran 4.83 × OD at NPS 6 down to 1.00 × at
+NPS 32, across an axis that is also a feature. Measured on a per-diameter
+ladder (`mesh_sensitivity.py`): **NPS 6 under-reads SR2 strain by 20.6%
+against a 2 × OD mesh and 36.2% against 0.5 × OD, while NPS 32 is converged
+to within 0.2%.**
+
+Consequences, all of them live:
+
+* every row carries `target_len_m` and `mesh_rule`, because two mesh rules
+  now coexist — the NPS 6 factorial was re-run at 2 × OD on 11 Oct and the
+  other sections keep the library default;
+* `elem_over_OD` in the CSV is derived from `target_len_m`, never from the
+  0.8128 constant;
+* `station_window`'s ±2-element rule was built on the false premise that an
+  element is 2 × OD, so `n_elems_SR2` correlated with OD at ρ = +0.954 —
+  the very bias it was introduced to remove. The column is recorded so this
+  is auditable rather than hidden, and it is what found it;
+* **refining is not a free fix.** At NPS 6, R 85, 12 m, 180 MT the coarse
+  mesh converges and all three refined meshes diverge. A blanket re-mesh
+  trades a known bias for unknown failures, and would break the block-A gate:
+  every validated §1 number, the 6 in and 20 in TABLE XI anchors included,
+  was produced at 0.8128 m. The default is therefore untouched and
+  `target_len` is an explicit opt-in.
 
 ## 4. Registers — the project's memory
 
