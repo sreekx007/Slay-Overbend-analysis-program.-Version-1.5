@@ -85,16 +85,21 @@ def main() -> int:
           'three configurations), TABLE XXXII/XXXIII (deep-section and taper '
           'length) and TABLE XXXIX/XLI (a thick pipe inside the shroud). '
           'Strain is the X2 deep-section region except where the note says '
-          'the peak fell elsewhere.',
+          'the peak fell elsewhere. **The source study publishes a bending '
+          'moment only for TABLE XXXIX and XLI**; the rebuild moment is '
+          'given for every case, as a prediction where there is nothing to '
+          'compare it against.',
           by('XXXI-A', 'XXXI-B', 'XXXI-C', 'XXXII-XXXIII', 'XXXIX', 'XLI'),
           [('Table', lambda r: r['table']),
            ('Case', lambda r: r['case_id']),
            ('Varied', lambda r: f'{r["param_name"]} = '
                                 f'{float(r["param_value"]):g}'),
-           ('Published, %', lambda r: f(r['pub_strain_pct'], 3)),
+           ('Published strain, %', lambda r: f(r['pub_strain_pct'], 3)),
            ('Rebuild, %', lambda r: f(r['our_strain_pct'])),
            ('Δ', lambda r: d(r['ledger_d_strain_pct'])),
-           ('Rebuild moment, kN·m', lambda r: f(r['our_bm_knm'], 1)),
+           ('Published moment, kN·m', lambda r: f(r['pub_bm_knm'], 0)),
+           ('Rebuild, kN·m', lambda r: f(r['our_bm_knm'], 1)),
+           ('Δ', lambda r: d(r['ledger_d_bm_pct'])),
            ('Note', lambda r: r['note'] or '')])
 
     # The headline split, computed here so that the abstract and Section 6

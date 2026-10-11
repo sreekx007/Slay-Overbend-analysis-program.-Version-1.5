@@ -103,7 +103,7 @@ def num(v):
         return None
 
 
-def bench(table=None, family=None):
+def bench_rows(table=None, family=None):
     rs = read_csv(DATA / 'benchmarks.csv')
     if table:
         ts = {table} if isinstance(table, str) else set(table)
@@ -112,6 +112,9 @@ def bench(table=None, family=None):
         fs = {family} if isinstance(family, str) else set(family)
         rs = [r for r in rs if r['family'] in fs]
     return rs
+
+
+bench = bench_rows          # the older name, kept for existing callers
 
 
 # ---------------------------------------------------------------- schematics
@@ -365,16 +368,76 @@ def _assert_down(rs):
         f'y = {float(hi["y"]):.3f} at x = {float(hi["x"]):.2f}')
 
 
-def _stinger_panel(ax, pr, step=None, label_rollers=True):
+def strain_at(pr, step=None):
+    """|strain| as a function of world x, from the sections table.
+
+    One interpolator used by every panel of a figure, so the colour of a
+    point on the stinger panel and the colour of the same point in the
+    close-up are the same number and not two separate reconstructions.
+    """
+    import numpy as np
+    rows = pr.at(pr.sect, step)
+    xm = np.array([0.5 * (float(r['x_0']) + float(r['x_1'])) for r in rows])
+    em = np.array([100.0 * abs(num(r['strain']) or 0.0) for r in rows])
+    o = np.argsort(xm)
+    xm, em = xm[o], em[o]
+    return lambda x: np.interp(x, xm, em), float(em.max())
+
+
+def _wall_contour(ax, pr, qx, qy, half, step=None, vmax=None):
+    """The pipe wall drawn as one quad per sample, coloured by strain.
+
+    `half` is the half-depth at each sample, so a component drawn here is
+    as thick as the assembly says it is and takes the same colour scale as
+    the pipe it interrupts -- which is the point of colouring at all.
+    """
+    import numpy as np
+    from matplotlib.collections import PolyCollection
+    f, _hi = strain_at(pr, step)
+    tx, ty = pfs.offset_polyline(qx, qy, -np.asarray(half))
+    bx, by = pfs.offset_polyline(qx, qy, np.asarray(half))
+    polys, vals = [], []
+    for i in range(len(qx) - 1):
+        polys.append([(tx[i], ty[i]), (tx[i + 1], ty[i + 1]),
+                      (bx[i + 1], by[i + 1]), (bx[i], by[i])])
+        vals.append(f(0.5 * (qx[i] + qx[i + 1])))
+    pc = PolyCollection(polys, array=np.array(vals), cmap=STRAIN_CMAP,
+                        edgecolors='none', zorder=3)
+    pc.set_clim(0.0, vmax if vmax else max(vals))
+    ax.add_collection(pc)
+    return pc
+
+
+STRAIN_CMAP = 'inferno_r'
+
+
+def _stinger_panel(ax, pr, step=None, label_rollers=True,
+                   contour=False, vmax=None):
     """The whole stinger, in the plotter's conventions."""
     rs = pr.line(step)
     _assert_down(rs)
     px = [float(r['x']) for r in rs]
     py = [float(r['y']) for r in rs]
     ax.plot(pfs.col(rs, 'arc_x'), pfs.col(rs, 'arc_y'), color=ARC, lw=1.0,
-            ls='--', zorder=1, label=f'roller-centre locus, R = {pr.R:g} m')
-    ax.plot(px, py, color=PIPE, lw=1.8, zorder=5,
-            label='pipe centreline, solved')
+            ls='--', zorder=1, label=f'roller-centre locus, R {pr.R:g} m')
+    if contour:
+        import numpy as np
+        from matplotlib.collections import LineCollection
+        f, _hi = strain_at(pr, step)
+        pts = np.array([px, py]).T.reshape(-1, 1, 2)
+        segs = np.concatenate([pts[:-1], pts[1:]], axis=1)
+        mid = 0.5 * (np.array(px[:-1]) + np.array(px[1:]))
+        lc = LineCollection(segs, cmap=STRAIN_CMAP, linewidths=2.6,
+                            zorder=5)
+        lc.set_array(f(mid))
+        lc.set_clim(0.0, vmax if vmax else float(f(mid).max()))
+        ax.add_collection(lc)
+        ax.plot([], [], color='#555555', lw=2.6,
+                label='pipe, coloured by strain')
+        pr._lc = lc
+    else:
+        ax.plot(px, py, color=PIPE, lw=1.8, zorder=5,
+                label='pipe centreline, solved')
 
     # The component, found from the assembly's own answer sampled into the
     # file rather than from anything this script knows about the case.
@@ -415,7 +478,8 @@ def _stinger_panel(ax, pr, step=None, label_rollers=True):
     return ax
 
 
-def _closeup_panel(ax, pr, step=None, window=None):
+def _closeup_panel(ax, pr, step=None, window=None, contour=False,
+                   vmax=None):
     """The component riding over a roller, at TRUE SCALE.
 
     Equal aspect throughout, which is the point: a roller is a circle of
@@ -455,21 +519,39 @@ def _closeup_panel(ax, pr, step=None, window=None):
     qx, qy = px[lo:hi + 1], py[lo:hi + 1]
 
     OD, tw = pr.OD, pr.t_wall
-    ax.fill(*pfs.ring(qx, qy, -OD / 2.0, OD / 2.0), facecolor='#dff1f5',
-            edgecolor=PIPE, lw=0.9, zorder=3, label='pipeline wall')
-    ax.fill(*pfs.ring(qx, qy, -(OD / 2.0 - tw), OD / 2.0 - tw),
-            facecolor='white', edgecolor='#9fc8d3', lw=0.6, zorder=4)
-    ax.plot(qx, qy, color=PIPE, lw=0.9, ls='--', zorder=5)
+    if contour:
+        import numpy as np
+        # The half-depth per sample, so a section-stepping body is drawn at
+        # its own thickness and shares the pipe's colour scale.
+        half = np.array(pfs.col(rs, 'OD_section')[lo:hi + 1]) / 2.0
+        pc = _wall_contour(ax, pr, qx, qy, half, step=step, vmax=vmax)
+        pr._lc = pc
+        ax.plot(qx, qy, color='#ffffff', lw=0.5, ls=(0, (4, 3)), zorder=5,
+                alpha=0.8)
+        ax.plot([], [], color='#777777', lw=6,
+                label='coloured by strain')
+    else:
+        ax.fill(*pfs.ring(qx, qy, -OD / 2.0, OD / 2.0), facecolor='#dff1f5',
+                edgecolor=PIPE, lw=0.9, zorder=3, label='pipeline wall')
+        ax.fill(*pfs.ring(qx, qy, -(OD / 2.0 - tw), OD / 2.0 - tw),
+                facecolor='white', edgecolor='#9fc8d3', lw=0.6, zorder=4)
+        ax.plot(qx, qy, color=PIPE, lw=0.9, ls='--', zorder=5)
     ax.plot(pfs.col(rs, 'arc_x')[lo:hi + 1], pfs.col(rs, 'arc_y')[lo:hi + 1],
             color=ARC, lw=1.0, ls='--', zorder=1,
-            label='roller-centre locus (axles, NOT where the pipe sits)')
+            label='roller-centre locus (axles)')
 
-    if sp_sec:
+    if sp_sec and not contour:
         a, b = sp_sec
         half_s = np.array(pfs.col(rs, 'OD_section')[a:b + 1]) / 2.0
         ax.fill(*pfs.ring(px[a:b + 1], py[a:b + 1], -half_s, half_s),
                 facecolor='#e0b062', edgecolor=BODY, lw=1.1, zorder=6,
                 alpha=0.95, label='component (thicker section)')
+    elif sp_sec and contour:
+        a, b = sp_sec
+        half_s = np.array(pfs.col(rs, 'OD_section')[a:b + 1]) / 2.0
+        ax.plot(*pfs.ring(px[a:b + 1], py[a:b + 1], -half_s, half_s),
+                color=BODY, lw=1.2, zorder=7)
+        ax.plot([], [], color=BODY, lw=1.2, label='component extent')
     elif sp_con:
         a, b = sp_con
         deep = np.array(pfs.col(rs, 'y_contact')[a:b + 1])
@@ -532,34 +614,52 @@ def _strain_panel(ax, pr, step=None, regions=False, xlim=None):
 
 
 def _profile_figure(n, name, stem, title, *, regions=False,
-                    window=None):
-    """Three panels: the stinger, the close-up at true scale, the strain."""
+                    window=None, contour=True):
+    """Three panels: the stinger, the close-up at true scale, the strain.
+
+    LEGENDS SIT ABOVE THEIR PANEL, not inside it. A legend placed inside
+    has to be told which corner is free, and the free corner depends on the
+    case -- on a 40 D component it was over the deck, on an EA-ST case over
+    the frame. Outside, nothing can be covered by construction.
+    """
     pr = Profile(DATA / 'profiles' / stem)
     if not pr.complete:
         return None
-    fig, axs = plt.subplots(3, 1, figsize=(7.0, 7.2),
-                            gridspec_kw={'height_ratios': [1.15, 1.0, 0.85],
-                                         'hspace': 0.40})
-    _stinger_panel(axs[0], pr)
+    _f, vmax = strain_at(pr)
+    fig, axs = plt.subplots(3, 1, figsize=(7.0, 7.6),
+                            gridspec_kw={'height_ratios': [1.5, 1.05, 0.8],
+                                         'hspace': 0.62})
+    _stinger_panel(axs[0], pr, contour=contour, vmax=vmax)
     axs[0].set_xlabel('')
-    axs[0].legend(loc='lower right', ncol=2, framealpha=0.92, borderpad=0.3,
-                  handlelength=1.6, columnspacing=1.0, fontsize=6.8)
-    axs[0].set_title(title, fontsize=9.0)
-    _closeup_panel(axs[1], pr, window=window)
+    axs[0].legend(loc='lower center', bbox_to_anchor=(0.5, 1.005), ncol=5,
+                  borderpad=0.2, handlelength=1.4, columnspacing=0.9,
+                  handletextpad=0.4, fontsize=5.9, frameon=False)
+    axs[0].set_title(title, fontsize=9.0, pad=20)
+    _closeup_panel(axs[1], pr, window=window, contour=contour, vmax=vmax)
     axs[1].set_xlabel('')
-    axs[1].legend(loc='upper left', fontsize=6.4, framealpha=0.92, ncol=2)
+    axs[1].legend(loc='lower center', bbox_to_anchor=(0.5, 1.005), ncol=3,
+                  fontsize=6.2, frameon=False, columnspacing=1.0,
+                  handlelength=1.4, handletextpad=0.4)
     axs[1].set_title('CLOSE-UP, TRUE SCALE -- a roller is a circle of its '
                      'real radius and the pipe rests on top of it',
-                     fontsize=8.0, loc='left')
-    _strain_panel(axs[2], pr, regions=regions,
-                  xlim=axs[0].get_xlim())
+                     fontsize=8.0, pad=18)
+    _strain_panel(axs[2], pr, regions=regions, xlim=axs[0].get_xlim())
     h, _l = axs[2].get_legend_handles_labels()
     if h:
         axs[2].legend(loc='upper left', framealpha=0.92, fontsize=7.0)
     axs[2].set_title(f'strain at the envelope position -- step {pr.env_step} '
                      f'of {len(pr.steps())} solved  [{pr.case_id}]',
                      fontsize=8.0)
-    fig.align_ylabels(axs)
+    if contour and getattr(pr, '_lc', None) is not None:
+        # Spanning ALL THREE axes, so every panel keeps the same width
+        # and the strain axis of the bottom panel lines up with the two
+        # above it.
+        cb = fig.colorbar(pr._lc, ax=axs, location='right',
+                          fraction=0.024, pad=0.015, aspect=46)
+        cb.set_label('extreme-fibre strain, %', fontsize=7.0)
+        cb.ax.tick_params(labelsize=6.5)
+    else:
+        fig.align_ylabels(axs)
     return save(fig, n, name)
 
 
@@ -611,7 +711,7 @@ def fig06():
     rs0 = pr.line(steps[0])
     _assert_down(rs0)
     ax.plot(pfs.col(rs0, 'arc_x'), pfs.col(rs0, 'arc_y'), color=ARC, lw=1.0,
-            ls='--', zorder=1, label=f'roller-centre locus, R = {pr.R:g} m')
+            ls='--', zorder=1, label=f'roller-centre locus, R {pr.R:g} m')
     cmap = plt.get_cmap('viridis')
     for i, st in enumerate(steps):
         c = cmap(i / max(1, len(steps) - 1))
@@ -676,25 +776,25 @@ def fig06():
     return save(fig, 8, 'passage_sweep')
 
 
-@figure(12, 'thick_short_deformed')
+@figure(13, 'thick_short_deformed')
 def fig10():
     pr = Profile(DATA / 'profiles' / 'fig10_thick_short')
     return _profile_figure(
-        12, 'thick_short_deformed', 'fig10_thick_short',
+        13, 'thick_short_deformed', 'fig10_thick_short',
         'Short thick-pipe component, TABLE XXIII: '
         f'R = {pr.R:g} m, L = 2.5 D, t = 65 mm, {pr.tension:g} MT')
 
 
-@figure(13, 'thick_long_deformed')
+@figure(14, 'thick_long_deformed')
 def fig11():
     pr = Profile(DATA / 'profiles' / 'fig11_thick_long')
     return _profile_figure(
-        13, 'thick_long_deformed', 'fig11_thick_long',
+        14, 'thick_long_deformed', 'fig11_thick_long',
         'Long thick-pipe component, TABLE XXIV: '
         f'R = {pr.R:g} m, L = 40 D, t = 53 mm, {pr.tension:g} MT')
 
 
-@figure(14, 'shroud_regions')
+@figure(15, 'shroud_regions')
 def fig12():
     """X1-X5 and how many elements each one actually holds."""
     import collections
@@ -723,10 +823,10 @@ def fig12():
         if h:
             ax.legend(loc='upper right', fontsize=6.8, framealpha=0.92)
     fig.align_ylabels(axs)
-    return save(fig, 14, 'shroud_regions')
+    return save(fig, 15, 'shroud_regions')
 
 
-@figure(15, 'shroud_offset_depth')
+@figure(16, 'shroud_offset_depth')
 def fig13():
     """The offset-depth trend, and the two deformed shapes behind it."""
     fig = plt.figure(figsize=(7.0, 4.6))
@@ -778,23 +878,23 @@ def fig13():
     ax.set_title('X2 rises monotonically with offset depth in all three '
                  'configurations -- the amplification RATE does not match '
                  'in config A', fontsize=8.2)
-    return save(fig, 15, 'shroud_offset_depth')
+    return save(fig, 16, 'shroud_offset_depth')
 
 
-@figure(16, 'east_deformed')
+@figure(17, 'east_deformed')
 def fig14():
     pr = Profile(DATA / 'profiles' / 'fig14_east_f2c1')
     return _profile_figure(
-        16, 'east_deformed', 'fig14_east_f2c1',
+        17, 'east_deformed', 'fig14_east_f2c1',
         'EA-ST F2 Case 1: top structure, $P_{c1}$ = 10 D, $k_T$ = 2.22, '
         f'R = {pr.R:g} m, {pr.tension:g} MT')
 
 
-@figure(17, 'easb_deformed')
+@figure(18, 'easb_deformed')
 def fig15():
     pr = Profile(DATA / 'profiles' / 'fig15_easb_f2c2')
     return _profile_figure(
-        17, 'easb_deformed', 'fig15_easb_f2c2',
+        18, 'easb_deformed', 'fig15_easb_f2c2',
         'EA-SB F2 Case 2: base structure, $P_{l1}$ = 10 D, $P_v$ = 2 D, '
         f'$k_B$ = 3.1, R = {pr.R:g} m, {pr.tension:g} MT')
 
@@ -819,7 +919,64 @@ TAB_LABEL = {
 TAB_ORDER = list(TAB_LABEL)
 
 
-@figure(9, 'benchmark_dashboard')
+@figure(9, 'moment_vs_strain_sensitivity')
+def fig_sensitivity():
+    """Why a moment comparison and a strain comparison are not equivalent."""
+    rs = read_csv(DATA / 'moment_strain.csv')
+    e = [float(r['eps_pct']) for r in rs]
+    M = [float(r['M_knm']) for r in rs]
+    A = [float(r['amplification']) for r in rs]
+    ry = [float(r['eps_over_eps_yield']) for r in rs]
+    eps_y = e[min(range(len(ry)), key=lambda i: abs(ry[i] - 1.0))]
+
+    bench = [float(r['our_strain_pct']) for r in bench_rows()]
+    blo, bhi = min(bench), max(bench)
+    st = sorted(abs(float(r['ledger_d_strain_pct'])) for r in bench_rows())
+    bm = sorted(abs(float(r['ledger_d_bm_pct'])) for r in bench_rows()
+                if r['ledger_d_bm_pct'])
+    med_s, med_m = st[len(st) // 2], bm[len(bm) // 2]
+
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.9))
+    ax = axs[0]
+    ax.axvspan(blo, bhi, color=OKBAND, alpha=0.10, zorder=0,
+               label='strain range of the benchmark set')
+    ax.plot(e, M, color=OURS, lw=1.6)
+    ax.axvline(eps_y, color='#c1121f', lw=0.9, ls=(0, (4, 2)))
+    ax.annotate('yield', (eps_y, 0.06), xycoords=('data', 'axes fraction'),
+                textcoords='offset points', xytext=(4, 0), fontsize=6.8,
+                color='#c1121f')
+    ax.set_xlabel('extreme-fibre strain, %')
+    ax.set_ylabel('section bending moment, kN$\\cdot$m')
+    ax.legend(loc='lower right', fontsize=6.8, framealpha=0.95)
+    ax.set_title('the section\'s own moment-curvature curve\n'
+                 '406.4 $\\times$ 21 mm, j2', fontsize=8.2)
+
+    ax = axs[1]
+    ax.axvspan(blo, bhi, color=OKBAND, alpha=0.10, zorder=0)
+    ax.plot(e, A, color='#6a3d9a', lw=1.6)
+    ax.axhline(1.0, color='#777777', lw=0.8, ls=(0, (4, 2)))
+    ax.annotate('elastic: the two carry the same information', (0.98, 1.0),
+                xycoords=('axes fraction', 'data'), ha='right',
+                textcoords='offset points', xytext=(0, 4), fontsize=6.4,
+                color='#777777')
+    ratio = med_s / med_m
+    ax.axhline(ratio, color='#c1121f', lw=1.1)
+    ax.annotate(f'observed: median strain {med_s:.1f}% over\n'
+                f'median moment {med_m:.1f}% = {ratio:.1f}$\\times$',
+                (0.03, ratio), xycoords=('axes fraction', 'data'),
+                textcoords='offset points', xytext=(0, 5), fontsize=6.6,
+                color='#c1121f')
+    ax.set_xlabel('extreme-fibre strain, %')
+    ax.set_ylabel('$(\\delta\\varepsilon/\\varepsilon)\\,/\\,'
+                  '(\\delta M/M)$')
+    ax.set_ylim(0, max(A) * 1.08)
+    ax.set_title('a 1% moment difference IS a 1-13%\nstrain difference '
+                 'over that range', fontsize=8.2)
+    fig.tight_layout(w_pad=1.6)
+    return save(fig, 9, 'moment_vs_strain_sensitivity')
+
+
+@figure(10, 'benchmark_dashboard')
 def fig07():
     """Every published case, as a distance from its published value."""
     rs = bench()
@@ -890,10 +1047,10 @@ def fig07():
     ax.set_title(f'median |$\\Delta$|: moment {bm[len(bm) // 2]:.1f}%, '
                  f'strain {st[len(st) // 2]:.1f}%', fontsize=8.6)
     fig.tight_layout(w_pad=1.4)
-    return save(fig, 9, 'benchmark_dashboard')
+    return save(fig, 10, 'benchmark_dashboard')
 
 
-@figure(10, 'plain_pipe_validation')
+@figure(11, 'plain_pipe_validation')
 def fig08():
     """The baseline: three radii, three diameters, and an exact reference."""
     fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.5))
@@ -951,10 +1108,10 @@ def fig08():
     ax.set_title('both rise with diameter;\nours is about twice as steep',
                  fontsize=8.4)
     fig.tight_layout(w_pad=1.3)
-    return save(fig, 10, 'plain_pipe_validation')
+    return save(fig, 11, 'plain_pipe_validation')
 
 
-@figure(11, 'thick_moment_vs_strain')
+@figure(12, 'thick_moment_vs_strain')
 def fig09():
     """Where moment and strain are published for the same case."""
     rs = [r for r in bench() if r['ledger_d_bm_pct']]
@@ -1000,10 +1157,10 @@ def fig09():
     ax.set_title('TABLE XXIII / XXIV -- the published saturation\n'
                  'beyond 20 D is not reproduced', fontsize=8.4)
     fig.tight_layout(w_pad=1.6)
-    return save(fig, 11, 'thick_moment_vs_strain')
+    return save(fig, 12, 'thick_moment_vs_strain')
 
 
-@figure(18, 'defect_discovery_loop')
+@figure(19, 'defect_discovery_loop')
 def fig16():
     """The five defects of Section 7, and the one loop that found them."""
     fig, ax = _blank(7.0, 3.0)
@@ -1030,10 +1187,10 @@ def fig16():
     for i, f in enumerate(found):
         ax.text(0.055, 0.245 - i * 0.052, f'-  {f}', fontsize=7.1,
                 color='#444444')
-    return save(fig, 18, 'defect_discovery_loop')
+    return save(fig, 19, 'defect_discovery_loop')
 
 
-@figure(19, 'detail_to_simplified')
+@figure(20, 'detail_to_simplified')
 def fig17():
     """What the reduction keeps, and what it throws away."""
     fig, ax = _blank(7.0, 2.4)
@@ -1055,10 +1212,10 @@ def fig17():
     ax.text(0.5, 0.925, 'for conceptual design and for surrogate features, '
             'not as a substitute for the detailed model',
             ha='center', fontsize=7.2, style='italic', color='#555555')
-    return save(fig, 19, 'detail_to_simplified')
+    return save(fig, 20, 'detail_to_simplified')
 
 
-@figure(20, 'simplified_accuracy')
+@figure(21, 'simplified_accuracy')
 def fig18():
     """Fifteen cases, three families, three different signatures."""
     rs = read_csv(DATA / 'simplified.csv')
@@ -1116,7 +1273,7 @@ def fig18():
                  f'({min(bm):+.1f} to {max(bm):+.1f}%), the strain is '
                  f'an offset', fontsize=7.8)
     fig.tight_layout(w_pad=1.6)
-    return save(fig, 20, 'simplified_accuracy')
+    return save(fig, 21, 'simplified_accuracy')
 
 
 # ------------------------------------------------- the ML surrogate dataset
@@ -1175,7 +1332,7 @@ def spearman(xs, ys):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb)
 
 
-@figure(21, 'ml_pipeline')
+@figure(22, 'ml_pipeline')
 def fig19():
     """The dataset pipeline, with the status fields that make it usable."""
     # NO OUTCOMES IN THIS FIGURE. The pilot's results are a separate study
@@ -1209,7 +1366,7 @@ def fig19():
             'writes the dataset reproduces the validation ledger in the '
             'same batch', ha='center', fontsize=7.2, style='italic',
             color='#2e6b43')
-    return save(fig, 21, 'ml_pipeline')
+    return save(fig, 22, 'ml_pipeline')
 
 
 @figure(80, 'design_space')
@@ -1287,7 +1444,7 @@ def fig20():
     return save(fig, 80, 'design_space')
 
 
-@figure(22, 'generalised_pattern')
+@figure(23, 'generalised_pattern')
 def fig21():
     """The reusable shape of the method."""
     fig, ax = _blank(7.0, 2.9)
@@ -1317,7 +1474,7 @@ def fig21():
     ax.text(0.5, 0.325, 'solid = demonstrated here      '
             'dashed = the same pattern, not yet done',
             ha='center', fontsize=6.9, color='#777777')
-    return save(fig, 22, 'generalised_pattern')
+    return save(fig, 23, 'generalised_pattern')
 
 
 @figure(83, 'feature_importance')

@@ -4,19 +4,22 @@ Research-paper drafts about this program.
 
 | File | What |
 |---|---|
-| `SLAY_Overbend_LLM_Paper_Draft_v0_4.docx` | **current draft**, 11 Oct 2026. 44 pages, 22 figures, 12 tables, no placeholders |
-| `SLAY_Overbend_LLM_Paper_Draft_v0_4.md` | the source the `.docx` is built from. **Edit this, not the `.docx`** |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_5.docx` | **current draft**, 11 Oct 2026. 47 pages, 23 figures, 12 tables, no placeholders |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_5.md` | the source the `.docx` is built from. **Edit this, not the `.docx`** |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_4.*` | draft v0.4. Superseded; kept unchanged |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_3.docx` | draft v0.3, added 11 Oct 2026. Superseded; kept unchanged |
 | `make_figures.py` | every figure, drawn from committed artifacts. Imports nothing from `slay` |
 | `make_tables.py` | the three per-case comparison tables, from `data/benchmarks.csv` |
 | `check_benchmarks.py` | re-derives every delta in `data/benchmarks.csv` from the two values it compares |
 | `emit_paper_profiles.sh` | solves the six deformed-case passages and writes them down. The generator half |
-| `emit_ils_layout.py` | builds four ILS archetypes and samples each one's section and contact surface. The generator half for Section 5.1 |
+| `emit_ils_layout.py` | builds the ILS archetypes and samples each one's section and contact surface. The generator half for Section 5.1 |
+| `emit_moment_strain.py` | integrates the benchmark section under the project's own `j2` curve and writes the moment–curvature and the strain/moment amplification. The generator half for Section 6.0.1 |
 | `data/benchmarks.csv` | the 57 published comparisons, transcribed once from the validation ledger |
 | `data/simplified.csv` | the 15 detailed-vs-simplified comparisons, from ledger section 6 |
 | `data/profiles/` | the six solved passages. The geometry table is `.gitignore`d at 67 MB and is regenerated |
+| `data/moment_strain.csv` | the section's moment–curvature curve and the amplification A = (δε/ε)/(δM/M), 164 points |
 | `data/layouts/` | four ILS archetypes as built: section and contact surface sampled at 601 positions, bodies, connector slots, and the builder's own findings |
-| `figures/` | 26 PNGs at 300 dpi, all regenerable. Figures 1-22 are the paper's; 80-83 are the pilot-dataset results, generated and kept but deliberately NOT in this draft |
+| `figures/` | 27 PNGs at 300 dpi, all regenerable. Figures 1-23 are the paper's; 80-83 are the pilot-dataset results, generated and kept but deliberately NOT in this draft |
 | `tables.md` | generated; spliced into the paper source |
 
 ## Rebuilding the draft
@@ -24,11 +27,12 @@ Research-paper drafts about this program.
 ```sh
 sh  rebuild/Papers/emit_paper_profiles.sh     # ~15 min, only if profiles are missing
 python3 rebuild/Papers/emit_ils_layout.py     # seconds
+python3 rebuild/Papers/emit_moment_strain.py  # seconds
 python3 rebuild/Papers/check_benchmarks.py    # must pass before anything below
 python3 rebuild/Papers/make_figures.py
 python3 rebuild/Papers/make_tables.py > rebuild/Papers/tables.md
-cd rebuild/Papers && pandoc SLAY_Overbend_LLM_Paper_Draft_v0_4.md \
-    -o SLAY_Overbend_LLM_Paper_Draft_v0_4.docx --toc --toc-depth=2 --resource-path=.
+cd rebuild/Papers && pandoc SLAY_Overbend_LLM_Paper_Draft_v0_5.md \
+    -o SLAY_Overbend_LLM_Paper_Draft_v0_5.docx --toc --toc-depth=2 --resource-path=.
 ```
 
 **Do not pass `--reference-doc=...v0_3.docx`.** That draft carries no usable
@@ -90,3 +94,15 @@ now imports its drawing helpers from `tools/plot_from_schema.py` — the
 repository's own stinger plotter, which owns these conventions — and
 `_assert_down()` fails the build if the stinger end is ever drawn
 shallower than the deck.
+
+## Figure conventions worth not relearning
+
+**Legends sit ABOVE their panel, never inside it.** Placed inside, the free
+corner depends on the case: on a 40 D component it fell over the deck, on
+an EA-ST case over the frame. Outside, nothing can be covered.
+
+**The strain contour is one scale per figure.** `strain_at()` builds a
+single interpolator from the sections table and every panel of that figure
+colours from it, so a point on the whole-stinger panel and the same point
+in the close-up are the same number. It is the strain AT THE ENVELOPE
+POSITION, not an envelope over the traverse.
