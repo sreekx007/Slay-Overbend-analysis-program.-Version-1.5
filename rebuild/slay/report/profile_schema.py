@@ -61,7 +61,13 @@ import re
 
 from slay.report.schema import IDX, M, NM, NONE, Field
 
-PROFILE_SCHEMA_VERSION = '1.6.0'
+PROFILE_SCHEMA_VERSION = '1.7.0'
+# 1.7.0  the MEMBERS table carries the same contact lift as the
+#        geometry table. Until 11 Oct it did not, so an attached
+#        structure was written `r_roller + OD/2` = 0.5032 m below
+#        the pipe it is bolted to and every EA figure drew its
+#        frame and its connectors in the wrong place (L131). No
+#        solved quantity moves: this table is reporting only.
 # 1.6.0  `x` and `y` carry the contact lift as a VERTICAL translation, not
 #        a lift along the local normal. Same magnitude, and identical on the
 #        deck, but on the arc the normal swings with theta and the old form

@@ -1,5 +1,5 @@
 {
-  "profile_schema_version": "1.6.0",
+  "profile_schema_version": "1.7.0",
   "table": "stations",
   "grain": "one row per roller; fixed for the case",
   "fields": [

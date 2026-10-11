@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 130
+# entries: 131
 
 - id: L001
   area: kernel
@@ -3970,4 +3970,57 @@
     test_an_offset_body_is_deeper_than_the_pipe_it_holds
   refs: [rebuild/Papers/emit_ils_layout.py, rebuild/Papers/make_figures.py,
          rebuild/tests/test_ils_contact_datum.py]
+  date: 2026-10-11
+
+- id: L131
+  area: measure
+  class: defect
+  symptom: >-
+    An attached structure was drawn TWICE in every EA figure -- once as its
+    contact surface and once as its frame -- with the two a constant
+    distance apart, the frame hanging below the pipe it is bolted to. The
+    tell is the connectors: a GD-Con is ZERO-LENGTH, so it must land ON the
+    pipe, and it landed **+0.5032 m** off it in both EA-ST and EA-SB. A
+    base structure's bottom chord passed 0.53 m below the SR2 roller
+    instead of resting on it. Reported by a reader looking at the paper's
+    stinger plots, not by anything in the repository.
+  cause: >-
+    TWO TABLES OF ONE ARTIFACT WRITTEN IN TWO FRAMES. `LayPath.R` is
+    measured to the roller CENTRELINE, so the pipe actually rides
+    `r_roller + OD/2` = 0.5032 m above the axle locus.
+    `report/profile.geometry_rows` has subtracted that since 6 Oct 2026 --
+    its own comment records drawing the pipe THROUGH the rollers before
+    then. `member_rows` was added afterwards, computed its world
+    coordinates straight from `_world(n.s + shift, n.y, us, uy)`, and never
+    got the same correction. The constant was computed inside
+    `geometry_rows` and nowhere else, so there was nothing for the second
+    writer to be inconsistent WITH except by reading the first one's body.
+  rule: >-
+    A CONSTANT THAT DEFINES A FRAME GETS ITS OWN FUNCTION, and every table
+    in the artifact is written through it. `contact_offset_of(scene, OD)`
+    is now that function; `geometry_rows` calls it and `member_rows` takes
+    its result as an argument. The profile schema goes to 1.7.0 because
+    the members table's numbers change.
+  rule_detail: >-
+    NOTHING SOLVED MOVED AND THAT WAS CHECKED, NOT ASSUMED. Contact targets
+    are built in `physics/contact.py` from `effective_radius`, which has
+    always had the offset; this defect is in the reporting transform alone.
+    Both EA cases were re-emitted and returned their ledger values
+    unchanged -- 2.0534% against 2.053% and 0.8866% against 0.887% -- which
+    is the evidence that this was a drawing fault and not a modelling one.
+  rule_detail_2: >-
+    THE TEST RUNS WITHOUT A SOLVE. `test_profile_frames_agree.py` builds
+    the model and problem for both EA archetypes, passes a ZERO
+    displacement vector, and asserts a zero-length connector lands on the
+    pipe centreline. In the reference configuration both are wherever the
+    frame says they are, which is exactly what is under test, so it costs
+    under a second. Reverted against the unfixed writer it fails at
+    +0.5032 m on both families -- the predicted value -- which is how the
+    test was shown to have teeth rather than merely to pass.
+  detect: test_a_zero_length_connector_lands_on_the_pipe,
+    test_the_members_table_moves_with_the_contact_offset,
+    test_the_contact_offset_is_r_roller_plus_half_a_diameter
+  refs: [rebuild/slay/report/profile.py,
+         rebuild/slay/report/profile_schema.py,
+         rebuild/tests/test_profile_frames_agree.py]
   date: 2026-10-11

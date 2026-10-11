@@ -292,7 +292,7 @@ with more than it does.
 | Frozen solver kernel | A defect being "fixed" where it would invalidate Stage I and II | — |
 | Mirrored component definitions, hashed | The component specification drifting from its source | — |
 | Versioned validation ledger | A number whose build or date is unknown | A number that is wrong in a way no benchmark covers |
-| Defect and lesson register, 130 entries | The same mistake twice | The first instance |
+| Defect and lesson register, 131 entries | The same mistake twice | The first instance |
 | Explicit completion status on every passage | A truncated traverse compared against a complete published one | — |
 | A regression test for every defect found | That specific defect returning | A defect of a kind not yet seen |
 
@@ -316,7 +316,7 @@ mechanically rather than by convention: a checker walks every module in the
 application package on every run and fails on any violation. At the time of
 writing the package holds **40 modules** inside those nine layers — the number the checker
 reports, which excludes the package's two un-layered files — with
-**44 test modules** beside them and **31 command-line tools** above them.
+**45 test modules** beside them and **31 command-line tools** above them.
 The solver kernel sits below the whole stack and is not part of it.
 
 **Table 3 — Program layers and responsibilities**
@@ -1202,10 +1202,10 @@ repository. This appendix says how.
 | Branch | `claude/program-rebuild-status-bya72s` |
 | Python | 3.11.17 |
 | NumPy / SciPy | 2.4.6 / 1.17.1 |
-| Layered application modules / test modules / command-line tools | 40 / 44 / 31 |
-| Regression tests, all passing | **818** |
+| Layered application modules / test modules / command-line tools | 40 / 45 / 31 |
+| Regression tests, all passing | **823** |
 | Validation ledger of record | `docs/validation/VALIDATION_v3.0_2026-10-06.md` |
-| Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 130 entries |
+| Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 131 entries |
 | Component and assembly layer | `rebuild/component_spec.py`, `rebuild/ils_builder.py` and `rebuild/fixtures/standard_ils_layouts.json` — mirrored from the upstream toolchain, hashed against a provenance file, never edited here |
 | Pilot dataset (reported separately) | `surrogate/plain_dataset_v4.1.csv`, 1518 × 96, with a field-by-field schema and a results document beside it |
 
@@ -1266,6 +1266,7 @@ here quotes.
 | **Figures** | All 21 proposed figures generated or superseded; 22 appear, every one drawn from a committed artifact. No figure placeholder remains anywhere in the paper. |
 | **Stinger figures corrected** | v0.3's stinger plots were **inverted**. The model's `+y` is DOWN and its `+x` points toward the vessel, so a correct figure inverts the vertical axis and negates nothing; v0.3 did the opposite of both. They are now drawn with the repository's own stinger plotter and its helpers, and a check in the figure script fails the build if the convention is lost again. |
 | **Close-up views added** | Every deformed-case figure now carries a true-scale close-up of the component riding over a roller: equal aspect, the roller a circle of its stated radius, the pipe wall a ring, the component the body the assembly says it is. |
+| **Attached-structure figures corrected** | The profile artifact's members table was written `r_roller + OD/2` = 0.5032 m below the frame the geometry table is in, so every EA figure drew the structure twice — once as its contact surface and once as a frame hanging half a metre below the pipe it is bolted to. Fixed at source in the reporting layer; no solved quantity moved, and both EA cases re-emitted to their unchanged ledger values. |
 | **EA-SB figures corrected** | v0.4's "built versus placed" figure paired the SHIPPED archetype ($P_v$ = 4 D) with the SOLVED published case ($P_v$ = 2 D) and captioned them the same body. Both panels now carry the published F2 Case 2 dimensions. The layout panels also draw the pipe centreline as a labelled datum and mark $V$ and the lift $V-$OD/2 as measured quantities, so neither has to be inferred. |
 | **New §5.1 and §5.2** | The component and assembly layer — how component definitions plus assembly rules become a validated 2D structural layout, how that layout is meshed and used to define the contact surface, and how it is placed in the lay model with the pipeline extended either side. Two new figures, both from the real builder. |
 | **§9 cut back** | v0.3 reported the machine-learning dataset and its results. Those belong to a separate paper and are removed. §9 is now about the *capability*: why manually modelled FEA cannot supply training data at the needed volume, what a program must record for generated data to be trainable, and the statement that a ~1500-case plain-pipelay pilot has been initiated with results to follow. Four result figures and two result tables were removed with it. |

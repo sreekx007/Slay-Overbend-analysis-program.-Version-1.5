@@ -62,6 +62,29 @@ def _ctx(table: str, context: dict) -> dict:
     return {k: v for k, v in context.items() if k in want}
 
 
+def contact_offset_of(scene, OD: float) -> float:
+    """`r_roller + OD/2` -- the lift from the axle locus to the pipe axis.
+
+    THE ONE PLACE THIS IS COMPUTED, because it is the frame every table in
+    a profile artifact must be written in. `geometry_rows` applied it from
+    6 Oct and `member_rows`, added later, did not -- so an attached
+    structure was written 0.5032 m below the pipe it is bolted to, and a
+    zero-length connector landed half a metre off the pipe in every EA
+    figure (L131).
+
+    IT STOPS BEING A TRANSLATION IF THE RADII DIFFER, so that is checked
+    rather than assumed.
+    """
+    radii = {st.radius for st in scene.stations
+             if getattr(st, 'radius', None)}
+    if len(radii) > 1:
+        raise ValueError(
+            f'stations have different roller radii {sorted(radii)}, so the '
+            f'contact offset is not uniform and lifting the reported pipe by '
+            f'a single value would bend it. Report per station instead.')
+    return (radii.pop() if radii else 0.0) + OD / 2.0
+
+
 def _world(s_station, y, us, uy):
     """(x, y) in the world frame. The minus sign is the frame gate."""
     return (-(s_station + us), y + uy)
@@ -147,15 +170,7 @@ def geometry_rows(scene, model, ms, U, ils, s_centre, OD, shift, step,
     #
     # IT STOPS BEING A TRANSLATION IF THE RADII DIFFER, so that is checked
     # rather than assumed.
-    radii = {st.radius for st in scene.stations
-             if getattr(st, 'radius', None)}
-    if len(radii) > 1:
-        raise ValueError(
-            f'stations have different roller radii {sorted(radii)}, so the '
-            f'contact offset is not uniform and lifting the reported pipe by '
-            f'a single value would bend it. Report per station instead.')
-    r_roller = radii.pop() if radii else 0.0
-    contact_offset = r_roller + OD / 2.0
+    contact_offset = contact_offset_of(scene, OD)
 
     nodes = _pipe_nodes(model, ms, U, shift)
     s_nodes = np.array([r[0] for r in nodes])
@@ -265,13 +280,21 @@ def section_rows(problem, result, shift, step, converged, zone_s_max,
 # table 3 -- stations
 # ---------------------------------------------------------------------------
 
-def member_rows(problem, model, ms, U, shift, step, converged, context) -> list:
+def member_rows(problem, model, ms, U, shift, step, converged, context,
+                contact_offset: float = 0.0) -> list:
     """One row per NON-PIPELINE element, for ONE position.
 
     The attached structure and the connectors that fasten it. Both ends are
     given in world coordinates on the SOLVED structure, because that is what
     a drawing needs and re-deriving it from node ids would make the figure
     depend on the kernel's numbering.
+
+    `contact_offset` IS NOT OPTIONAL IN PRACTICE and defaults to zero only
+    so that a caller drawing a model with no rollers in it is not forced to
+    invent one. It is the same `r_roller + OD/2` the geometry table is
+    written in; omit it and the structure is drawn half a metre below the
+    pipe it is bolted to, with its zero-length connectors hanging in
+    space (L131).
 
     Empty for every model without an EA structure, which is why adding this
     table costs nothing where there is nothing to say.
@@ -283,7 +306,8 @@ def member_rows(problem, model, ms, U, shift, step, converged, context) -> list:
 
     def world_of(i):
         n = at[i]
-        return _world(n.s + shift, n.y, U[dof(ms, i, 0)], U[dof(ms, i, 1)])
+        x, y = _world(n.s + shift, n.y, U[dof(ms, i, 0)], U[dof(ms, i, 1)])
+        return x, y - contact_offset
 
     rows = []
 
@@ -433,7 +457,8 @@ def write(stem, scene, positions, model_of, ils, s_centre, OD, context,
                             zone_s_max, context, geom=geom,
                             fx=s_to_x(model, ms, U, pos.shift))
         mem += member_rows(problem, model, ms, U, pos.shift, step, conv,
-                           context)
+                           context,
+                           contact_offset=contact_offset_of(scene, OD))
     out = {}
     for table, rows in (('geometry', geo), ('sections', sec),
                         ('stations', station_rows(scene, context)),
