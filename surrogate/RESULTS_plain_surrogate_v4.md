@@ -403,40 +403,52 @@ context; the nine targets are named rollers and are indifferent to it.
 
 ## 12. Columns, for the CSV step
 
-Fields per row in `plain_runs_v4.jsonl`, grouped. `make_csv.py`'s contract
-parsing applies: the CSV is generated from this section and refuses in both
-directions (L122).
+`make_csv_v4.py` parses the table below and emits exactly what it says,
+refusing in both directions — a name here that no row carries, or a key in
+`plain_runs_v4.jsonl` that is not named here, stops the CSV being written
+(L122). Every name is spelled out rather than abbreviated, because a contract
+with `eps_total_SR1/2/3` in it needs a parser clever enough to be wrong.
 
-| group | fields |
+### STRAIN IS EMITTED AS PERCENT
+
+`plain_runs_v4.jsonl` stores strain as a **fraction** — 0.0004 is 0.04%. The
+CSV multiplies every strain by 100 and suffixes the column `_pct`, so the
+file carries **percent throughout** and the fraction-versus-percent trap that
+has bitten this project three times cannot survive into a model fit.
+
+Converted and renamed: `eps_total_SR1/2/3`, `eps_membrane_SR1/2/3`,
+`eps_pure_bend`, `eps_axial_nominal`, `eps_yield`, `peak_strain`,
+`start_strain`. **`kappa_SR1/2/3` is NOT converted** — it is a curvature in
+1/m, not a strain. `ref_strain_pct` is already percent and keeps its name.
+
+| group | fields in `plain_runs_v4.jsonl` |
 |---|---|
 | identity | `schema_version`, `case_id`, `family`, `block`, `design`, `git_sha`, `produced_at` |
-| **inputs (5)** | `R`, `spacing`, `OD`, `t_wall`, `tension_mt` |
-| section labels | `NPS`, `schedule` |
+| inputs | `R`, `spacing`, `OD`, `t_wall`, `tension_mt` |
+| section | `NPS`, `schedule` |
 | settings | `travel_OD`, `step_OD`, `spacing_vr`, `mode`, `material`, `zone_label`, `n_sr_built`, `window_half_m` |
 | geometry features | `curvature`, `pitch_angle`, `theta_stinger`, `arc_stinger`, `n_sr_used`, `eps_pure_bend` |
 | section features | `D_over_t`, `I`, `A`, `EI`, `EA`, `spacing_over_OD`, `w_per_m`, `sag_over_OD` |
 | loading features | `sigma_axial`, `axial_over_yield`, `eps_axial_nominal`, `eps_yield`, `bend_over_yield` |
-| reference | `ref_table`, `ref_strain_pct`, `within_paper_box` |
-| **targets (9)** | `eps_total_SR1/2/3`, `M_SR1/2/3`, `react_SR1/2/3` |
-| target detail | `eps_membrane_SR1/2/3`, `kappa_SR1/2/3`, `n_elems_SR1/2/3`, `shift_eps_*`, `shift_M_*`, `shift_react_*`, `active_SR1/2/3`, `n_released_SR1/2/3`, `yielded_SR1/2/3` |
+| reference | `ref_table`, `ref_strain_pct` |
+| targets — strain | `eps_total_SR1`, `eps_total_SR2`, `eps_total_SR3` |
+| targets — moment | `M_SR1`, `M_SR2`, `M_SR3` |
+| targets — reaction | `react_SR1`, `react_SR2`, `react_SR3` |
+| target detail — split | `eps_membrane_SR1`, `eps_membrane_SR2`, `eps_membrane_SR3`, `kappa_SR1`, `kappa_SR2`, `kappa_SR3` |
+| target detail — window | `n_elems_SR1`, `n_elems_SR2`, `n_elems_SR3` |
+| target detail — where | `shift_eps_SR1`, `shift_eps_SR2`, `shift_eps_SR3`, `shift_M_SR1`, `shift_M_SR2`, `shift_M_SR3`, `shift_react_SR1`, `shift_react_SR2`, `shift_react_SR3` |
+| target detail — state | `active_SR1`, `active_SR2`, `active_SR3`, `n_released_SR1`, `n_released_SR2`, `n_released_SR3`, `yielded_SR1`, `yielded_SR2`, `yielded_SR3` |
 | context | `peak_strain`, `peak_moment`, `peak_strain_station`, `start_strain` |
 | diagnostics | `status`, `error`, `n_positions`, `n_converged`, `complete`, `seconds`, `equil_resid_frac`, `equil_at_shift` |
 
-**Two columns to be added in the CSV step**, both arithmetic on fields
-already present:
+**Three columns are added in the CSV step**, all arithmetic on fields already
+present, and all three because this document found a reason for them:
 
 | column | definition | why |
 |---|---|---|
-| `over_table` | worst target strain > 0.0543 | §9: three rows are extrapolated material |
-| `elem_over_OD` | 0.8128 / `OD` | §7: the mesh coarseness relative to the pipe, the single most useful number for weighting a fit |
-
-### The unit trap, again
-
-`eps_total_*`, `eps_membrane_*`, `eps_pure_bend`, `eps_axial_nominal` and
-`eps_yield` are **fractions**. `ref_strain_pct` is a **percent**. Flagged in
-the schema sidecar with the word FRACTION or PERCENT in `quantity`.
-
----
+| `elem_over_OD` | `0.8128 / OD` | §7: the mesh element length relative to the pipe — 4.8 at NPS 6, 1.0 at NPS 32. The single most useful number for weighting a fit. |
+| `mesh_suspect` | `elem_over_OD > 2.5` | §7: true for NPS 6 and NPS 10, the sections that under-read. NPS 6 is to be re-run at 2 × OD; until then this marks what to exclude. |
+| `over_table` | worst target strain > 5.43% | §9: three rows sit past where `j2`'s hardening curve is defined. |
 
 ## Action log
 
