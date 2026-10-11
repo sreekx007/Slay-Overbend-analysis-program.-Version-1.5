@@ -1,0 +1,108 @@
+{
+  "profile_schema_version": "1.6.0",
+  "table": "stations",
+  "grain": "one row per roller; fixed for the case",
+  "fields": [
+    {
+      "name": "profile_schema_version",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "version of THIS contract. Separate from the case schema: the two artifacts move for different reasons",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "case_id",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "the case this profile belongs to. JOINS TO THE CASE ROW of the same name in a dataset written to `slay.report.schema`, which is where the peaks and their locations live -- a profile deliberately does not repeat them",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "table",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "always 'stations'; present so a file separated from its name still says what grain it is",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "station",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "roller name, e.g. 'SR2' or 'VR1'",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "role",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "the station role the Scene gives it",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_station",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "ARC POSITION along the stinger. Fixed: rollers do not move when the pipe does, which is why this table has no `step`",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "x",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD x of the roller",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "y",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD y of the roller",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "radius",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "roller radius, so a figure draws the roller at its true size rather than as a marker",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "one_sided",
+      "dtype": "bool",
+      "unit": "-",
+      "quantity": "flag",
+      "role": "status",
+      "about": "the contact here is one-sided, so the pipe may LIFT OFF. A figure draws an uplift arrow on these",
+      "pattern": false,
+      "per": "sample"
+    }
+  ],
+  "patterns": []
+}

@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 127
+# entries: 129
 
 - id: L001
   area: kernel
@@ -3839,3 +3839,86 @@
   detect: '-'
   refs: [surrogate/make_plain_dataset_v4.py]
   date: 2026-10-10
+
+- id: L128
+  area: process
+  class: defect
+  symptom: >-
+    Two benchmark cases were re-emitted for the paper's figures at the right
+    archetype and the right tension, and both came back wrong: EA-SB F2
+    Case 2 peaked at 1.18% against the ledger's 2.053%, and EA-ST F2 Case 1
+    at 0.903% against 0.887%. Nothing errored. The cause was a dimension
+    the VALIDATION RUNNER passes and the general-purpose emitter does not
+    require -- `P_c1` for EA-SB (it lives in the runner's own CASES dict,
+    not in the archetype) and the assumed `L_top` of 22 D for EA-ST (a
+    runner default, documented there as an assumption). Omitted, each was
+    answered by the archetype's shipped default, silently, and the run
+    produced a plausible number for a geometry nobody asked for.
+  cause: >-
+    `emit_profile.emit` answers a dimension it was not given with the
+    archetype's shipped default, which is correct behaviour for a
+    general-purpose tool and wrong for a caller reproducing a specific
+    published case. The validated geometry of an EA case is not all in the
+    archetype: part of it lives in the runner that validated it, as a CASES
+    entry (`P_c1`) and as a documented assumption (`L_top = 22 D`). A
+    caller reading only the archetype cannot see what is missing.
+  rule: >-
+    A FIGURE OF A PUBLISHED CASE IS RE-EMITTED FROM THE RUNNER THAT
+    VALIDATED IT, not from the general-purpose emitter with the dimensions
+    one remembers. Where the emitter is used directly, every dimension the
+    runner passes is passed -- including its own defaults and its stated
+    assumptions, which are not in the archetype and will not be missed.
+  rule_detail: >-
+    THE CHECK THAT CAUGHT IT is cheap and should be routine: the emitted
+    envelope is compared against the ledger value for the same case before
+    the figure is drawn. All six paper profiles now reproduce their ledger
+    numbers -- 0.8470 against 0.8471, 1.6418 against 1.6413, 0.8866 against
+    0.887, 2.0534 against 2.053 -- and that agreement is what licenses the
+    figure, not the fact that the run completed. The sweep STEP matters too:
+    the thick-pipe and EA-SB runners sweep at 1 x OD where the emitter
+    defaults to 2 x OD, which alone moved the 40 D case by 1.7%.
+  rule_detail_2: >-
+    THIS IS L108 AGAIN IN A NEW PLACE. L108 was shroud flags silently not
+    reaching the model; this is EA dimensions silently not being asked for.
+    The shared shape is that `emit` answers a missing dimension with a
+    default instead of refusing, and that is still true -- it is a general
+    tool and a default is the right behaviour for it. What changed is the
+    caller's obligation.
+  detect: '-'
+  refs: [rebuild/Papers/emit_paper_profiles.sh, tools/emit_profile.py]
+  date: 2026-10-11
+
+- id: L129
+  area: measure
+  class: defect
+  symptom: >-
+    `make_csv_v4.py` computed `elem_over_OD` as `0.8128 / OD` from a module
+    constant. That was true of all 1518 rows when it was written, because
+    the library meshed every case at a fixed 0.8128 m. After the NPS 6 block
+    was re-run at a true 2 x OD it was false for 300 of them, and the column
+    would have reported 4.83 for rows that actually ran at 2.00 -- the exact
+    column a model is meant to weight against.
+  cause: >-
+    The element length was a property of the LIBRARY when the column was
+    written and became a property of the RUN. A module constant cannot
+    follow that change, and nothing in the CSV step was reading the mesh
+    the case actually used, because until the re-run there was only one.
+  rule: >-
+    A COLUMN THAT DESCRIBES HOW A ROW WAS PRODUCED IS DERIVED FROM THE ROW,
+    never from a constant that happened to be true of every row on the day
+    it was written. The run now carries `target_len_m` and `mesh_rule` on
+    each case and the CSV step divides the row's own value; a row with no
+    `target_len_m` is refused rather than defaulted, because a guessed
+    element length is indistinguishable in the file from a measured one.
+  rule_detail: >-
+    THE TELL IS A CONSTANT NAMED AFTER A FACT RATHER THAN A SETTING.
+    `DEFAULT_ELEM_M = 0.8128` reads as a property of the library; it was a
+    property of a particular run. Two meshes now coexist in one file and
+    `mesh_rule` is what stops them being averaged by accident.
+  detect: test_a_row_without_its_mesh_is_refused,
+    test_elem_over_OD_follows_the_row_not_a_constant,
+    test_every_run_row_carries_the_mesh_it_used,
+    test_the_two_meshes_are_distinguishable,
+    test_mesh_suspect_marks_the_coarse_section_and_not_the_rerun_one
+  refs: [surrogate/make_csv_v4.py, rebuild/tests/test_dataset_csv.py]
+  date: 2026-10-11

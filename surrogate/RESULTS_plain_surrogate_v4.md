@@ -19,6 +19,21 @@ step 2 × OD, stinger spacing per the axis with the vessel held at 9 m.
 
 ---
 
+> ## v4.1 — the NPS 6 block re-run at 2 × OD, 11 Oct 2026
+>
+> **Everything numbered §1 to §12 below describes v4 and has not been
+> rewritten.** It is kept as it was because §7 is the reason v4.1 exists,
+> and a section that predicted an effect reads differently once it has been
+> edited to agree with the measurement. **§13 carries the re-run**: what
+> moved, by how much, and which counts in §1–§12 are superseded.
+>
+> In one line: the 300 NPS 6 rows were re-run at an element length of
+> 2 × their own OD (0.3366 m instead of 0.8128 m), the median SR2 strain in
+> that block rose **+19.4%**, and the new artifact is
+> `plain_dataset_v4.1.csv`. `plain_dataset_v4.csv` is superseded and is
+> reproducible only from `archive_meshdefault_v4.jsonl`, which holds the
+> 1518 rows as they were.
+
 ## 1. Integrity and provenance
 
 `merge_shards.py` checked the merged set against the runner's own
@@ -426,7 +441,7 @@ Converted and renamed: `eps_total_SR1/2/3`, `eps_membrane_SR1/2/3`,
 | identity | `schema_version`, `case_id`, `family`, `block`, `design`, `git_sha`, `produced_at` |
 | inputs | `R`, `spacing`, `OD`, `t_wall`, `tension_mt` |
 | section | `NPS`, `schedule` |
-| settings | `travel_OD`, `step_OD`, `spacing_vr`, `mode`, `material`, `zone_label`, `n_sr_built`, `window_half_m` |
+| settings | `travel_OD`, `step_OD`, `spacing_vr`, `mode`, `material`, `zone_label`, `n_sr_built`, `window_half_m`, `target_len_m`, `mesh_rule` |
 | geometry features | `curvature`, `pitch_angle`, `theta_stinger`, `arc_stinger`, `n_sr_used`, `eps_pure_bend` |
 | section features | `D_over_t`, `I`, `A`, `EI`, `EA`, `spacing_over_OD`, `w_per_m`, `sag_over_OD` |
 | loading features | `sigma_axial`, `axial_over_yield`, `eps_axial_nominal`, `eps_yield`, `bend_over_yield` |
@@ -441,14 +456,140 @@ Converted and renamed: `eps_total_SR1/2/3`, `eps_membrane_SR1/2/3`,
 | context | `peak_strain`, `peak_moment`, `peak_strain_station`, `start_strain` |
 | diagnostics | `status`, `error`, `n_positions`, `n_converged`, `complete`, `seconds`, `equil_resid_frac`, `equil_at_shift` |
 
+**Two columns record the mesh each case ran at**, and they exist because
+§7 found that the mesh was not what the plan said it was:
+
+| column | what it carries |
+|---|---|
+| `target_len_m` | the element length handed to the mesher, in metres. 0.3366 m for the 300 NPS 6 rows (2 × their own OD) and 0.8128 m for the other 1218. |
+| `mesh_rule` | which rule produced it — `2 x OD` or `library default 0.8128 m`. A row says for itself which of the two meshes it belongs to, so the two can never be averaged by accident. |
+
 **Three columns are added in the CSV step**, all arithmetic on fields already
 present, and all three because this document found a reason for them:
 
 | column | definition | why |
 |---|---|---|
-| `elem_over_OD` | `0.8128 / OD` | §7: the mesh element length relative to the pipe — 4.8 at NPS 6, 1.0 at NPS 32. The single most useful number for weighting a fit. |
-| `mesh_suspect` | `elem_over_OD > 2.5` | §7: true for NPS 6 and NPS 10, the sections that under-read. NPS 6 is to be re-run at 2 × OD; until then this marks what to exclude. |
+| `elem_over_OD` | `target_len_m / OD` | §7: the mesh element length relative to the pipe — **2.00 at NPS 6 after the re-run**, 2.98 at NPS 10, 1.00 at NPS 32. The single most useful number for weighting a fit. Divided a hard-coded 0.8128 m through v4, which is now false for 300 rows; it is read from the row. |
+| `mesh_suspect` | `elem_over_OD > 2.5` | §7: **NPS 10 alone in v4.1**, where the under-read is a few percent. It was NPS 6 and NPS 10 in v4, and NPS 6 was the one costing 20–36%. |
 | `over_table` | worst target strain > 5.43% | §9: three rows sit past where `j2`'s hardening curve is defined. |
+
+---
+
+## 13. The NPS 6 re-run — what a mesh worth 20% actually did
+
+§7 measured, on three cases, that the library's fixed 0.8128 m element was
+costing NPS 6 between **+20.6% and +36.2%** and had not converged. The whole
+block was re-run on that finding: 300 cases, element length `2 × OD` =
+**0.3366 m**, every other input identical, same build, same seed, same
+runner. `target_len_m` and `mesh_rule` are carried on every row of both
+meshes so the two can never be averaged by accident.
+
+### The size of it, and that it is not a constant
+
+Over the **271 cases that converged on both meshes**:
+
+| | SR2 total strain, v4.1 against v4 |
+|---|---|
+| median | **+19.4%** |
+| 5th / 95th percentile | **−19.6% / +56.2%** |
+| range | −55.6% to +260.2% |
+| moved more than 50% of itself | **27 of 271** |
+| moved more than 100% | 1 (F00153, R 100 m, 10 m, 240 MT, Sch 80/XS) |
+
+**The median lands almost exactly where §7 said it would** — +19.4% against
+a predicted +20.6% on the one case §7 could afford to refine — which is the
+closest thing in this file to a prediction being tested rather than
+described. **What §7 could not see from three cases is the spread.** A fifth
+of the block moves the other way.
+
+### And the move is ordered, which says it is the mesh and not noise
+
+| axis | median change, low end → high end |
+|---|---|
+| roller spacing 4 → 12 m | **+10% → +35%** |
+| lay tension 60 → 240 MT | **+7% → +31%** |
+| stinger radius 85 → 145 m | **+29% → +15%** |
+| schedule 40/STD, 80/XS, 120 | +18%, +22%, +18% |
+
+Every one of those runs the way a discretisation error should. The coarse
+element under-reads worst where the curvature it has to represent is
+sharpest — wide roller spacing, high tension, tight radius — and the
+schedule, which barely changes the OD the element is measured against, barely
+moves it. A mesh artefact that ordered itself by *schedule* instead would
+have meant something else was wrong.
+
+### Four cases that converged at 0.8128 m no longer converge
+
+| | v4 | v4.1 |
+|---|---|---|
+| NPS 6 failures | 25 | **29** |
+
+The four are **F00032, F00036, F00056 and F00136**; none went the other way.
+The original 25 are the Sch 40/STD at 240 MT cell, intact and still
+25 of 25 — that boundary has not moved. The additions are at **180 MT**:
+three more in Sch 40/STD and one in Sch 80/XS. This is §7's "refining is not
+a free fix" showing up at scale: a finer mesh resolves a curvature
+concentration the coarse one smoothed away, and at 180 MT in the thinnest
+wall that concentration is past what the solve can carry.
+
+**They are failures, not refusals, and they are kept.** `status = failed`
+with the reason on the row is the boundary of the valid domain, which is
+what a surrogate needs in order not to be asked questions outside it.
+
+### What this supersedes in §1–§12
+
+| stated in §1–§12 (v4) | v4.1 |
+|---|---|
+| 25 failures | **29** |
+| 1475 usable of 1500 factorial rows | **1471 usable of 1500** |
+| 3 rows past the material table (`over_table`) | **0** — all three were NPS 6 at the coarse mesh |
+| `elem_over_OD` 4.83 at NPS 6 | **2.00** at NPS 6; 2.98 at NPS 10 is now the coarsest |
+| `mesh_suspect` true for NPS 6 and NPS 10 | **NPS 10 only** |
+| §5's per-section table, NPS 6 row | superseded; the strain range widens |
+| §6's correlations | the **top five are unchanged** and still lead by a wide margin, but the tail moves in the SECOND decimal and re-orders — see below |
+
+### §6's feature ranking: the top is stable, the tail is not
+
+Re-computed on v4.1's 1471 usable rows against v4's 1472 (Spearman against
+`eps_total_SR2_pct`):
+
+| feature | v4 | v4.1 | move |
+|---|---|---|---|
+| `theta_stinger` | +0.635 | **+0.621** | −0.014 |
+| `pitch_angle` | +0.622 | **+0.609** | −0.013 |
+| `curvature` | +0.461 | +0.450 | −0.012 |
+| `spacing` | +0.460 | +0.450 | −0.010 |
+| `tension_mt` | +0.452 | +0.440 | −0.012 |
+| `n_sr_used` | −0.434 | −0.428 | +0.006 |
+| `eps_pure_bend` | +0.294 | **+0.227** | **−0.066** |
+| `D_over_t` | +0.239 | **+0.187** | **−0.053** |
+| `sag_over_OD` | +0.184 | **+0.229** | **+0.044** |
+| `eps_axial_nominal` | +0.157 | **+0.208** | **+0.051** |
+| `OD` | +0.157 | **+0.091** | **−0.065** |
+| `EI` | +0.110 | **+0.047** | **−0.063** |
+| `w_per_m` | +0.073 | **+0.011** | **−0.062** |
+| `t_wall` | −0.027 | −0.062 | −0.035 |
+
+**The five geometry-and-load features at the top do not move and do not
+re-order.** Below them the list does: `sag_over_OD` and
+`eps_axial_nominal` overtake `eps_pure_bend` and `D_over_t`, and every
+feature that is a *property of the section* — `eps_pure_bend`, `D_over_t`,
+`OD`, `EI`, `w_per_m` — weakens by 0.05 to 0.07 at once.
+
+**That is the mesh leaving the statistic, and it reads as physics.** At the
+coarse mesh the small-diameter rows were reading low, which manufactured a
+"bigger pipe, more strain" signal across the five sections; correcting NPS 6
+upward removes most of it. `OD` falling from +0.157 to +0.091 and `EI` from
++0.110 to +0.047 are the same fact twice. **Any ranking of section
+properties taken from v4 was partly reading the discretisation**, which is
+a sharper statement of §6's own warning about `t_wall` than §6 could make.
+
+
+**NPS 10 is now the coarsest section at 2.98 × OD and has not been re-run.**
+§7's measurement there was a few percent, not NPS 6's twenty to thirty-six,
+so it is flagged by `mesh_suspect` rather than re-run — but it is flagged,
+and this sentence is the reason a reader should not treat v4.1 as
+mesh-converged throughout.
 
 ## Action log
 

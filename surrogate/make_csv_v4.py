@@ -33,8 +33,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MD = HERE / 'RESULTS_plain_surrogate_v4.md'
 JSONL = HERE / 'plain_runs_v4.jsonl'
-CSV_OUT = HERE / 'plain_dataset_v4.csv'
-SCHEMA_OUT = HERE / 'plain_dataset_v4.csv.schema.json'
+# v4.1 IS A NEW FILE, NOT AN OVERWRITE. The NPS 6 block was re-run at a
+# 2 x OD mesh after Section 7 measured what the library default was costing
+# it, so v4.1 and v4 disagree on 300 of their 1518 rows. Writing over v4
+# would leave every statement already made about those rows pointing at
+# numbers that no longer exist; v4 stays, reproducible from
+# `archive_meshdefault_v4.jsonl`, and is marked superseded in the document.
+CSV_OUT = HERE / 'plain_dataset_v4.1.csv'
+SCHEMA_OUT = HERE / 'plain_dataset_v4.1.csv.schema.json'
 SECTION = '## 12. Columns, for the CSV step'
 
 # Fractions in the raw file that are STRAINS and become percent. `kappa_*`
@@ -45,7 +51,6 @@ TO_PCT = ('eps_total_SR1', 'eps_total_SR2', 'eps_total_SR3',
           'eps_pure_bend', 'eps_axial_nominal', 'eps_yield',
           'peak_strain', 'start_strain')
 
-DEFAULT_ELEM_M = 0.8128      # config.OD_MULTIPLE * config.OD_PIPE_DEF
 MESH_SUSPECT_AT = 2.5        # elem/OD above which the section under-reads
 TABLE_TOP_PCT = 5.43         # j2 hardening curve ends here, in PERCENT
 
@@ -91,17 +96,27 @@ def contract(md_text: str):
 def _elem_over_OD(r):
     """Mesh element length relative to the pipe it meshes.
 
-    Section 7: the element is a fixed 0.8128 m for every case, so this runs
-    4.83 at NPS 6 down to 1.00 at NPS 32. It is the number a fit should
-    weight against, because the under-read it measures is +20.6% at NPS 6
-    and +0.2% at NPS 32."""
-    return DEFAULT_ELEM_M / r['OD']
+    READ FROM THE ROW, not from a constant. Through v4 this divided a
+    hard-coded 0.8128 m, which was true of every row then and is false of
+    300 of them now: the NPS 6 block was re-run at 2 x OD. A constant that
+    was right when it was written is exactly the kind that goes on being
+    read long after the run it described, so the mesh each case actually
+    used is carried on the case and the column is derived from it. In v4.1
+    this is 2.00 at NPS 6, 2.98 at NPS 10, down to 1.00 at NPS 32."""
+    if r.get('target_len_m') is None:
+        raise SystemExit(f'{r["case_id"]} carries no target_len_m: the mesh '
+                         f'it ran at is unknown, and a guessed element '
+                         f'length would be indistinguishable in the CSV '
+                         f'from a measured one')
+    return r['target_len_m'] / r['OD']
 
 
 def _mesh_suspect(r):
-    """True where the mesh is coarser than 2.5 x the pipe's own diameter --
-    NPS 6 and NPS 10. NPS 6 is to be re-run at 2 x OD; until then this is
-    the column that says which rows to leave out of a fit."""
+    """True where the mesh is coarser than 2.5 x the pipe's own diameter.
+
+    In v4 that was NPS 6 and NPS 10. In v4.1, with NPS 6 re-run at its own
+    2 x OD, only NPS 10 is left -- and Section 7's measurement there is an
+    under-read of a few percent, not NPS 6's 20 to 36."""
     return _elem_over_OD(r) > MESH_SUSPECT_AT
 
 
@@ -148,9 +163,11 @@ UNITS = {
 ABOUT = {
     'eps_total_SR2_pct': 'the primary target. PERCENT. Total strain -- '
                          'membrane AND bending -- enveloped over the passage.',
-    'elem_over_OD': 'mesh element / OD. 4.83 at NPS 6, 1.00 at NPS 32. See '
+    'elem_over_OD': 'mesh element / OD, from the row\'s own '
+    'target_len_m. 2.00 at NPS 6 (re-run), 2.98 at NPS 10, 1.00 at NPS 32. '
+    'See '
                     'results section 7: NPS 6 under-reads strain by 20-36%.',
-    'mesh_suspect': 'True for NPS 6 and NPS 10. Those rows under-read; NPS 6 '
+    'mesh_suspect': 'True for NPS 10 only in v4.1. Those rows under-read; '
                     'is to be re-run at a 2 x OD mesh.',
     'over_table': 'worst target strain past the end of the j2 hardening '
                   'curve (5.43%). True for 3 rows; extrapolated material.',
@@ -251,7 +268,7 @@ def main() -> int:
     print(f'{CSV_OUT.name}: {len(rows)} rows x {len(header)} columns')
     print(f'  {ok} ok, {len(rows)-ok} failed')
     print(f'  strain columns in PERCENT, suffixed _pct: {len(TO_PCT)}')
-    print(f'  mesh_suspect (NPS 6 and 10): {sus} rows')
+    print(f'  mesh_suspect (elem/OD > 2.5): {sus} rows')
     print(f'  over_table: {sum(1 for r in rows if _over_table(r))} rows')
     print(f'{SCHEMA_OUT.name}: {len(fields)} field descriptions')
     return 0

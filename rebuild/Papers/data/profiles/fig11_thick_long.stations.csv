@@ -1,0 +1,13 @@
+profile_schema_version,case_id,table,station,role,s_station,x,y,radius,one_sided
+1.6.0,fig11_thick_long,stations,VR5,FIXED,-45.0,45.0,0.0,0.3,false
+1.6.0,fig11_thick_long,stations,VR4,CONTACT,-36.0,36.0,0.0,0.3,false
+1.6.0,fig11_thick_long,stations,VR3,CONTACT,-27.0,27.0,0.0,0.3,false
+1.6.0,fig11_thick_long,stations,VR2,CONTACT,-18.0,18.0,0.0,0.3,true
+1.6.0,fig11_thick_long,stations,VR1,CONTACT,-9.0,9.0,0.0,0.3,true
+1.6.0,fig11_thick_long,stations,SR1,CONTACT,0.0,-0.0,0.0,0.3,true
+1.6.0,fig11_thick_long,stations,SR2,CONTACT,9.0,-8.983192815098876,0.47602560902170077,0.3,true
+1.6.0,fig11_thick_long,stations,SR3,CONTACT,18.0,-17.86576845770912,1.8987706624292688,0.3,true
+1.6.0,fig11_thick_long,stations,SR4,CONTACT,27.0,-26.548236728302385,4.252299558327878,0.3,true
+1.6.0,fig11_thick_long,stations,SR5,CONTACT,36.0,-34.93334875049466,7.510251354928805,0.3,true
+1.6.0,fig11_thick_long,stations,SR6,CONTACT,45.0,-42.92718621706054,11.636135028981684,0.3,true
+1.6.0,fig11_thick_long,stations,SR7,CONTACT,54.0,-50.440213331566085,16.58373819722315,0.3,false

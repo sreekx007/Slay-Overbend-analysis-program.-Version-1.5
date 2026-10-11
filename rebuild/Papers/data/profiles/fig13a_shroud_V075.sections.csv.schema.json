@@ -1,0 +1,208 @@
+{
+  "profile_schema_version": "1.6.0",
+  "table": "sections",
+  "grain": "one row per element per passage position",
+  "fields": [
+    {
+      "name": "profile_schema_version",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "version of THIS contract. Separate from the case schema: the two artifacts move for different reasons",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "case_id",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "the case this profile belongs to. JOINS TO THE CASE ROW of the same name in a dataset written to `slay.report.schema`, which is where the peaks and their locations live -- a profile deliberately does not repeat them",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "table",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "always 'sections'; present so a file separated from its name still says what grain it is",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "step",
+      "dtype": "int",
+      "unit": "index",
+      "quantity": "count",
+      "role": "step",
+      "about": "passage position index, 0-based in schedule order",
+      "pattern": false,
+      "per": "position"
+    },
+    {
+      "name": "shift",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "step",
+      "about": "travel along the passage at this position. THE PLOTTER NEEDS IT: the solver omits the rigid-body translation of a pipe advancing down the stinger (sliding along its own axis strains nothing), so world x is `-(s_material + shift + u_s)` and a figure that drops the shift draws the pipe a whole shift short of its rollers (L070)",
+      "pattern": false,
+      "per": "position"
+    },
+    {
+      "name": "converged",
+      "dtype": "bool",
+      "unit": "-",
+      "quantity": "flag",
+      "role": "status",
+      "about": "this position converged. A position that did not is WRITTEN, not dropped, so a reader can see the hole",
+      "pattern": false,
+      "per": "position"
+    },
+    {
+      "name": "element",
+      "dtype": "int",
+      "unit": "index",
+      "quantity": "count",
+      "role": "identifier",
+      "about": "element index in the solved problem",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_material_0",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "material coordinate of the element end nearer the VESSEL",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_material_1",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "material coordinate of the end nearer the STINGER",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_station_0",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "station coordinate of the vessel-side end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_station_1",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "station coordinate of the stinger-side end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "x_0",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD x of the vessel-side end, on the solved pipe, so the staircase can be drawn against the same axis as the geometry without re-deriving the mapping",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "x_1",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD x of the stinger-side end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "strain",
+      "dtype": "float",
+      "unit": "-",
+      "quantity": "strain",
+      "role": "value",
+      "about": "extreme-fibre strain in this element, a FRACTION: 0.0074 is 0.74%",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "moment",
+      "dtype": "float",
+      "unit": "N.m",
+      "quantity": "moment",
+      "role": "value",
+      "about": "SIGNED bending moment. The case schema records peak |M| because a passage envelope is about how hard the pipe is bent, but a profile keeps the sign: sagging between rollers puts the moment through zero, and a trace of magnitudes shows a cusp where the pipe is simply straight",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "OD_section",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "outside diameter of this element's section. A CHANGE in it between consecutive elements is a junction, and the trace must BREAK there rather than be drawn through",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "section_owner",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "location",
+      "about": "'pipe' or the component id",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "owner",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "location",
+      "about": "which BODY this element belongs to -- 'pipeline', or an attached structure such as 'ST'. NOT the same as `section_owner`, which says whose SECTION it carries: an EA frame member carries the pipe's section and is not the pipe. A strain trace must filter on THIS, or it draws two structures as one line",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "region",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "location",
+      "about": "the offset body's strain region this element belongs to, by its MIDPOINT -- X1..X5 from the catenary side, or empty. An element straddling a boundary is assigned whole, because strain is piecewise constant per element and splitting it would invent two values where the model has one",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "in_band",
+      "dtype": "bool",
+      "unit": "-",
+      "quantity": "flag",
+      "role": "status",
+      "about": "this element is inside the reporting band (s_station < zone_s_max). Elements outside are WRITTEN, so a figure can shade them rather than silently omit them",
+      "pattern": false,
+      "per": "sample"
+    }
+  ],
+  "patterns": []
+}
