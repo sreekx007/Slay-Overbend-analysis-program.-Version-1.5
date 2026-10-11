@@ -89,6 +89,16 @@ TRAVEL_OD = 5.0             # the dataset's sweep travel, in diameters
 STEP_OD = 2.0               # whole elements; see the plan on why not 1
 LEDGER_TRAVEL_OD = 4.0      # `slide.PLAIN_TRAVEL_OD`, for block A4
 
+# THE MESH, AND WHY IT IS NOW RECORDED PER ROW. The library's default element
+# length is `config.OD_MULTIPLE * config.OD_PIPE_DEF` -- two times the
+# DEFAULT 16 in diameter, a fixed 0.8128 m whatever the pipe -- so refinement
+# relative to the pipe ran 4.83 x OD at NPS 6 down to 1.00 x at NPS 32, and
+# the measured cost at NPS 6 was a 20.6% under-read against a 2 x OD mesh
+# (results v4 section 7). `target_len` is now carried on the case and written
+# into the row, because a dataset whose rows were meshed by different rules
+# has to say which rule each row got.
+LIB_DEFAULT_LEN = config.OD_MULTIPLE * config.OD_PIPE_DEF    # 0.8128 m
+
 G = 9.81                    # config.G, named here for the features
 TON = 9806.65
 E_STEEL = config.MATERIAL_J2_E
@@ -128,8 +138,15 @@ def n_sr_for(spacing: float) -> int:
 # the case list
 # ---------------------------------------------------------------------------
 
-def case_list() -> list:
-    """Block A at both travels, then the factorial. Order is the plan's."""
+def case_list(mesh_od=None, only_nps=None) -> list:
+    """Block A at both travels, then the factorial. Order is the plan's.
+
+    `mesh_od` sets the element length as a multiple of each case's OWN OD,
+    for the factorial only -- block A keeps the library default, because it
+    is the ledger's own call and a different mesh there would stop it being
+    a gate. `only_nps` restricts the factorial to one nominal size, which is
+    how a single section gets re-run without disturbing the rest.
+    """
     cases = []
     for travel, block in ((LEDGER_TRAVEL_OD, 'A4'), (TRAVEL_OD, 'A5')):
         for tab, R, OD, t, T, ref in ANCHORS:
@@ -140,8 +157,11 @@ def case_list() -> list:
                 # NOTHING ELSE. The ledger's numbers came from a call with no
                 # roller-count and no vessel-pitch argument, so block A makes
                 # that call and the defaults stand.
-                n_sr=None, spacing_vr=None, NPS=None, schedule='paper'))
+                n_sr=None, spacing_vr=None, NPS=None, schedule='paper',
+                target_len=None))
     for nps, OD, walls in SECTIONS:
+        if only_nps is not None and nps != only_nps:
+            continue
         for sch, t in walls:
             for R in R_VALUES:
                 for spacing in SPACING_VALUES:
@@ -151,7 +171,9 @@ def case_list() -> list:
                             ref_strain_pct=None, R=R, spacing=spacing, OD=OD,
                             t_wall=t, tension_mt=T, travel_OD=TRAVEL_OD,
                             n_sr=n_sr_for(spacing), spacing_vr=SPACING_VR,
-                            NPS=nps, schedule=sch))
+                            NPS=nps, schedule=sch,
+                            target_len=(None if mesh_od is None
+                                        else mesh_od * OD)))
     for i, c in enumerate(cases):
         c['case_id'] = f'{c["block"]}{i:05d}'
     return cases
@@ -223,7 +245,12 @@ def run_case(c: dict, git_sha: str) -> dict:
                travel_OD=c['travel_OD'], step_OD=STEP_OD,
                spacing_vr=c['spacing_vr'] if c['spacing_vr'] is not None
                else c['spacing'],
-               mode='A', material='j2', error=None)
+               mode='A', material='j2', error=None,
+               target_len_m=(LIB_DEFAULT_LEN if c.get('target_len') is None
+                             else c['target_len']),
+               mesh_rule=('library default 0.8128 m'
+                          if c.get('target_len') is None
+                          else f'{c["target_len"] / c["OD"]:.3g} x OD'))
     row.update(features(c))
     t0 = time.time()
     try:
@@ -237,6 +264,7 @@ def run_case(c: dict, git_sha: str) -> dict:
                 tension_mt=c['tension_mt'], OD=c['OD'], t_wall=c['t_wall'],
                 step=STEP_OD * c['OD'],
                 clear_after=c['travel_OD'] * c['OD'],
+                target_len=c.get('target_len'),
                 mode='A', verbose=False, **kw)
 
         ok_pos = [p for p in pos if p.converged]
@@ -370,17 +398,34 @@ def shard_of(spec):
     return i, n
 
 
+# The ONLY files a worker treats as "already run". Deliberately a closed
+# list and not a glob: `plain_runs_v4*.jsonl` also matched an ARCHIVE of
+# superseded rows, so a re-run of 300 cases reported "1518 done, 0 to run"
+# and exited in 0.0 min having done nothing. A loose pattern that silently
+# includes a file nobody meant is the same class of mistake as a `pgrep -f`
+# that matches its own command line (L127).
+def _siblings(mine: Path):
+    # `resolve()` on both sides: a caller passing a RELATIVE path would
+    # otherwise compare unequal to these absolute ones and a worker would
+    # read its own output as somebody else's.
+    me = Path(mine).resolve()
+    cand = [HERE / 'plain_runs_v4.jsonl']
+    cand += sorted(HERE.glob('plain_runs_v4.shard[0-9].jsonl'))
+    return [p for p in cand if p.resolve() != me and p.exists()]
+
+
 def _done_elsewhere(mine: Path) -> set:
-    """`case_id`s already written by the OTHER shards, or by a sequential run.
+    """`case_id`s already written by the canonical file or another shard.
 
     Read so a worker never redoes a case another one has finished -- which
     matters when sharding is switched on partway through, as it was here with
     48 rows already in `plain_runs_v4.jsonl`.
+
+    An archive, a comparison run or anything else beside them is NOT read:
+    see `_siblings`.
     """
     out = set()
-    for p in sorted(HERE.glob('plain_runs_v4*.jsonl')):
-        if p == mine:
-            continue
+    for p in _siblings(mine):
         out |= done_ids(p)
     return out
 
@@ -426,6 +471,12 @@ def main() -> int:
     ap.add_argument('--budget', type=float, default=None,
                     help='seconds; stop cleanly when exceeded')
     ap.add_argument('--out', type=Path, default=None)
+    ap.add_argument('--mesh-od', type=float, default=None, metavar='M',
+                    help='element length as M x the case OWN OD, factorial '
+                         'only. Omitted leaves the library default, a fixed '
+                         '0.8128 m whatever the pipe.')
+    ap.add_argument('--only-nps', type=int, default=None,
+                    help='restrict the factorial to one nominal size')
     ap.add_argument('--shard', default=None, metavar='I/N',
                     help='run only cases where index %% N == I, writing to '
                          'plain_runs_v4.shardI.jsonl. The cases are '
@@ -433,7 +484,7 @@ def main() -> int:
                          'clock -- see `shard_of`.')
     a = ap.parse_args()
 
-    cases = case_list()
+    cases = case_list(mesh_od=a.mesh_od, only_nps=a.only_nps)
     if a.anchors_only:
         cases = [c for c in cases if c['block'].startswith('A')]
     shard = shard_of(a.shard)

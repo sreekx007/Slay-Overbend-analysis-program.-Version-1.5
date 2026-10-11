@@ -35,7 +35,12 @@ MERGED = HERE / 'plain_runs_v4.jsonl'
 def gather():
     """`(rows, {case_id: [files]})` over the merged file and every shard."""
     rows, seen = [], collections.defaultdict(list)
-    for p in sorted(HERE.glob('plain_runs_v4*.jsonl')):
+    # A CLOSED LIST, not a glob. `plain_runs_v4*.jsonl` also matched an
+    # archive of superseded rows, which would have merged two meshes of the
+    # same case and been caught only by the duplicate check -- if at all.
+    files = [HERE / 'plain_runs_v4.jsonl']
+    files += sorted(HERE.glob('plain_runs_v4.shard[0-9].jsonl'))
+    for p in [f for f in files if f.exists()]:
         for line in p.read_text().splitlines():
             if not line.strip():
                 continue
