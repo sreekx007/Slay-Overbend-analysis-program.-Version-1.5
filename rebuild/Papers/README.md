@@ -4,8 +4,10 @@ Research-paper drafts about this program.
 
 | File | What |
 |---|---|
-| `SLAY_Overbend_LLM_Paper_Draft_v0_5.docx` | **current draft**, 11 Oct 2026. 48 pages, 23 figures, 12 tables, no placeholders |
-| `SLAY_Overbend_LLM_Paper_Draft_v0_5.md` | the source the `.docx` is built from. **Edit this, not the `.docx`** |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_6.docx` | **current draft**, 14 Oct 2026. 51 pages, 23 figures, 12 tables. Carries the EA-SB contact load-path correction (tracker item 29, L135) |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_6.md` | the source the current `.docx` is built from. **Edit this, not the `.docx`** |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_5.docx` | draft v0.5, 11 Oct 2026. Superseded; kept unchanged |
+| `SLAY_Overbend_LLM_Paper_Draft_v0_5.md` | the source v0.5 was built from. Superseded by v0.6 |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_4.*` | draft v0.4. Superseded; kept unchanged |
 | `SLAY_Overbend_LLM_Paper_Draft_v0_3.docx` | draft v0.3, added 11 Oct 2026. Superseded; kept unchanged |
 | `make_figures.py` | every figure, drawn from committed artifacts. Imports nothing from `slay` |
@@ -31,8 +33,8 @@ python3 rebuild/Papers/emit_moment_strain.py  # seconds
 python3 rebuild/Papers/check_benchmarks.py    # must pass before anything below
 python3 rebuild/Papers/make_figures.py
 python3 rebuild/Papers/make_tables.py > rebuild/Papers/tables.md
-cd rebuild/Papers && pandoc SLAY_Overbend_LLM_Paper_Draft_v0_5.md \
-    -o SLAY_Overbend_LLM_Paper_Draft_v0_5.docx --toc --toc-depth=2 --resource-path=.
+cd rebuild/Papers && pandoc SLAY_Overbend_LLM_Paper_Draft_v0_6.md \
+    -o SLAY_Overbend_LLM_Paper_Draft_v0_6.docx --toc --toc-depth=2 --resource-path=.
 ```
 
 **Do not pass `--reference-doc=...v0_3.docx`.** That draft carries no usable

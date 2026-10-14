@@ -1,5 +1,54 @@
 # SLAY Overbend — Validation ledger v3.0
 
+> ## 14 Oct 2026 — a roller bearing on an attached structure pushed the PIPE
+>
+> `contact_targets` bracketed every contact station in the PIPELINE's nodes,
+> and an attached structure's depth entered the solve only as a scalar
+> `lift` added to the arc target. The structure's own nodes appeared in no
+> contact constraint, so a roller bearing on an EA-SB frame put its
+> reaction on the pipe directly underneath itself: the lever arm from the
+> bearing point to the connector had no path, and the frame carried nothing
+> but its own weight. Measured on F1 Case 1 — SR2 at 394 kN with a 1.000 m
+> arm, R × arm = 394 kN·m, and the frame's own moment 7.1 kN·m at every one
+> of the 18 swept positions. `kB` had no effect whatever: X_c identical to
+> four decimals from kB 0.05 to 10.
+>
+> **L135 / tracker item 29.** A station whose contact surface a structure
+> owns now bears on that structure's nodes, selected by geometry — the
+> nodes that LIE ON the surface the assembly reports — so the load crosses
+> the frame as bending and enters the pipe at the connectors.
+>
+> | | X_c before | X_c after | published |
+> |---|---|---|---|
+> | EA-SB F1 Case 1 | 0.889% −61.3% | **1.812% −21.2%** | 2.30% |
+> | EA-SB F2 Case 1 | 1.222% −45.4% | **2.014% −10.1%** | 2.24% |
+> | EA-SB F2 Case 2 | 2.053% −14.4% | **2.224% −7.3%** | 2.40% |
+> | EA-SB F2 Case 3 | 1.447% −42.8% | **2.251% −11.0%** | 2.53% |
+> | EA-ST F2 Case 1 | 0.887% −5.3% | unchanged | 0.936% |
+> | EA-ST F2 Case 2 | 1.534% +8.8% | unchanged | 1.410% |
+>
+> **The campaign split moves with it**: strain median 14.1% → **13.1%**,
+> 39% → **40%** inside 10%, over the same 57 comparisons. Moment is
+> untouched at a median 2.3% with 91% inside 10%, because Reference Study 2
+> publishes no moment for this family.
+>
+> **What did NOT move, which is the gate.** Plain pipe, thick pipe and
+> shroud are bit-identical — they take no contact on a structure — and
+> EA-ST is untouched because a top structure is never contacted at all.
+> That is 53 of the 57 comparisons unchanged, and the full suite passes at
+> 845. The regression tests were written BEFORE the change and pass on both
+> sides of it.
+>
+> **X_e moved the wrong way**, from −16.7%…−45.5% to a uniform
+> −54.9%…−57.5%. See §5: a disagreement the same size on four geometries
+> is a boundary definition, not a physics error.
+>
+> **EVERY OTHER EA-SB NUMBER IN THIS FILE PREDATES THIS CHANGE** — the
+> 7 Oct tension study, the simplified-model comparison and the kB
+> sensitivity table all quote the old values as their inputs and have not
+> been re-run. They are history and are left as measured; §5 is the
+> current statement.
+
 > ## 7 Oct 2026 — four sweep defects fixed, a wrong lay tension found, and the whole ledger re-run
 >
 > Between them, L101, L105, L106 and the strain guard changed what a passage
@@ -780,10 +829,10 @@ was §8 item 2 and was the candidate it named first.
 |---|---|---|---|---|---|---|---|---|---|
 | EA-ST F2 Case 1 | 0.936% | 0.887% | **−5.3%** | 0.043% | 0.074% | +73.2% | 0.732% | 0.519% | −29.2% |
 | EA-ST F2 Case 2 | 1.410% | 1.534% | **+8.8%** | 0.075% | 0.118% | +57.6% | 1.021% | 0.669% | −34.5% |
-| EA-SB F1 Case 1 | 2.30% | 0.889% | −61.3% | — | — | — | 1.41% | 1.053% | −25.3% |
-| EA-SB F2 Case 1 | 2.24% | 1.222% | −45.4% | 0.086% | 0.133% | +55.1% | 1.45% | 1.208% | −16.7% |
-| EA-SB F2 Case 2 | 2.40% | 2.053% | **−14.4%** | 0.086% | 0.117% | +35.7% | 1.52% | 0.828% | −45.5% |
-| EA-SB F2 Case 3 | 2.53% | 1.447% | −42.8% | 0.085% | 0.121% | +42.9% | 1.60% | 1.321% | −17.5% |
+| EA-SB F1 Case 1 | 2.30% | 1.812% | **−21.2%** | — | — | — | 1.41% | 0.633% | −55.1% |
+| EA-SB F2 Case 1 | 2.24% | 2.014% | **−10.1%** | 0.086% | 0.109% | +27.2% | 1.45% | 0.654% | −54.9% |
+| EA-SB F2 Case 2 | 2.40% | 2.224% | **−7.3%** | 0.086% | 0.082% | −4.8% | 1.52% | 0.682% | −55.1% |
+| EA-SB F2 Case 3 | 2.53% | 2.251% | **−11.0%** | 0.085% | 0.081% | −5.2% | 1.60% | 0.680% | −57.5% |
 
 **Reproduced: the ordering X_c > X_e ≫ X_i, in five of the six cases.** That
 is Paper 2's actual finding and the reason the scheme exists — a frame bolted
@@ -804,29 +853,39 @@ has one attachment point, which is a sharper statement of §8 item 1 than
 "connector placement" and the reason the placement sweep should start with
 F1.
 
-**Not reproduced: the magnitudes.** EA-ST agrees on X_c to −5.3% and +8.8%,
-both inside 10%. **EA-SB reads low**, −14.4% to −61.3%, and an envelope
-cannot be below a single position of the same case — so the envelope offset
-is *eliminated* as the explanation rather than left open. X_c is the quantity
-most sensitive to connector placement, which is the thread to pull. X_i is
-high by 36–73% everywhere; it is an order of magnitude below X_c so it moves
-no design conclusion, but the sign is consistent across all five cases that
-have one, which says one cause and not five.
+**The magnitudes, after the 14 Oct correction.** EA-ST agrees on X_c to
+−5.3% and +8.8% and is untouched by it. **EA-SB now reads −7.3% to −21.2%**,
+where it read −14.4% to −61.3% before, and the SCATTER is what moved: 47
+points of spread across the four cases became 14. X_i, high by 36–73% on
+every case that has one, is now −5.2% to +27.2%. Both are what a single
+mechanism being wrong by a geometry-dependent amount looks like once it is
+corrected, and neither is a tuning: nothing in the model was fitted to these
+numbers.
 
-**Three candidate causes for EA-SB are now eliminated**, which is the whole
-value of the two re-runs: it is not truncation (L105/L106 — all six sweep
-their full travel), not the lay tension (L107 — correcting it left the
-scatter intact), and not transcription (audited against the PDF above). What
-remains is connector placement, and the paper's own caveat that its EA
-strains are "for relative comparison (pattern recognition), not absolute code
-compliance" — it does not claim the magnitudes are absolute.
+**Four candidate causes for EA-SB were eliminated and the fifth was the
+cause.** Not truncation (L105/L106 — all six sweep their full travel), not
+the lay tension (L107 — correcting it left the scatter intact), not
+transcription (audited against the PDF above), and not the frame's stiffness
+`kB` (X_c identical to four decimals across kB 0.05 to 10 on F1 Case 1,
+because a frame carrying no load cannot have a stiffness that matters). The
+cause was the LOAD PATH: a roller bearing on the structure pushed the pipe
+directly under itself instead of pushing the structure, so the lever arm to
+the connector had no path and the frame carried nothing but its own weight —
+7.1 kN·m at every one of 18 swept positions, against an R × arm of 394 kN·m.
+L135, tracker item 29, fixed 14 Oct 2026.
 
-**X_e is parked by instruction.** Its boundary follows Paper 2's *figures*,
-not its prose: the text says "pipeline outside the structures" while Figs 27
-and 38 draw X_e running up to where X_c begins. Implementing the prose moved
-X_e from −10% to −45%. *That comparison was measured at 120 MT and has not
-been re-run; it is a comparison between two boundary definitions on the same
-model, so L107 moves both sides of it.*
+**X_e is parked by instruction, and the 14 Oct correction sharpened the
+question.** Its boundary follows Paper 2's *figures*, not its prose: the text
+says "pipeline outside the structures" while Figs 27 and 38 draw X_e running
+up to where X_c begins. Implementing the prose moved X_e from −10% to −45%.
+*That comparison was measured at 120 MT and has not been re-run; it is a
+comparison between two boundary definitions on the same model, so L107 moves
+both sides of it.* **What changed on 14 Oct is that EA-SB's X_e went from
+scattering, −16.7% to −45.5%, to sitting at a uniform −54.9% to −57.5% on
+all four cases.** A disagreement that is the same size on four different
+geometries is a definition, not a physics error, which is the strongest
+evidence yet that the boundary — not the model — is what is wrong here. It
+is the next thread.
 
 **F1D and F2D are refused, not approximated.** A `D` connector is a deadband
 and needs an active set as well as a co-rotating frame; with the frame alone

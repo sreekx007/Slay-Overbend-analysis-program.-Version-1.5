@@ -65,4 +65,4 @@
 | XLI | loc-X3 | TP_location = 3 | 0.744 | 0.6714 | **-9.8%** | 1310 | 1302.9 | **-0.5%** | midspan |
 | XLI | loc-X4 | TP_location = 4 | 0.744 | 0.6811 | **-8.4%** | 1271 | 1287.5 | **+1.3%** | vessel third |
 
-<!-- headline: 57 comparisons; strain median 14.1%, 39% within 10%; moment n=23, median 2.3%, 91% within 10% -->
+<!-- headline: 57 comparisons; strain median 13.1%, 40% within 10%; moment n=23, median 2.3%, 91% within 10% -->
