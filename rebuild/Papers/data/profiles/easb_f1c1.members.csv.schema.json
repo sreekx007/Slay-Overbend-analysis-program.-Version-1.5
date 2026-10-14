@@ -1,0 +1,188 @@
+{
+  "profile_schema_version": "1.7.0",
+  "table": "members",
+  "grain": "one row per non-pipeline element per passage position",
+  "fields": [
+    {
+      "name": "profile_schema_version",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "version of THIS contract. Separate from the case schema: the two artifacts move for different reasons",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "case_id",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "the case this profile belongs to. JOINS TO THE CASE ROW of the same name in a dataset written to `slay.report.schema`, which is where the peaks and their locations live -- a profile deliberately does not repeat them",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "table",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "always 'members'; present so a file separated from its name still says what grain it is",
+      "pattern": false,
+      "per": "case"
+    },
+    {
+      "name": "step",
+      "dtype": "int",
+      "unit": "index",
+      "quantity": "count",
+      "role": "step",
+      "about": "passage position index, 0-based in schedule order",
+      "pattern": false,
+      "per": "position"
+    },
+    {
+      "name": "shift",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "step",
+      "about": "travel along the passage at this position. THE PLOTTER NEEDS IT: the solver omits the rigid-body translation of a pipe advancing down the stinger (sliding along its own axis strains nothing), so world x is `-(s_material + shift + u_s)` and a figure that drops the shift draws the pipe a whole shift short of its rollers (L070)",
+      "pattern": false,
+      "per": "position"
+    },
+    {
+      "name": "converged",
+      "dtype": "bool",
+      "unit": "-",
+      "quantity": "flag",
+      "role": "status",
+      "about": "this position converged. A position that did not is WRITTEN, not dropped, so a reader can see the hole",
+      "pattern": false,
+      "per": "position"
+    },
+    {
+      "name": "element",
+      "dtype": "int",
+      "unit": "index",
+      "quantity": "count",
+      "role": "identifier",
+      "about": "element index in the solved problem, or the connector index",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "kind",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "'structure' for a member of the attached structure, 'connector' for a tie down to the pipe",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "owner",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "location",
+      "about": "which body it belongs to -- 'ST', 'SB', 'GD-Con'",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "x_0",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD x of one end, on the SOLVED structure",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "y_0",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD y of that end, +y down",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "x_1",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD x of the other end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "y_1",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "value",
+      "about": "WORLD y of the other end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_material_0",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "material coordinate of the first end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "s_material_1",
+      "dtype": "float",
+      "unit": "m",
+      "quantity": "length",
+      "role": "location",
+      "about": "material coordinate of the second end",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "stiffness_ratio",
+      "dtype": "float",
+      "unit": "-",
+      "quantity": "ratio",
+      "role": "value",
+      "about": "the member's modulus over the pipeline's -- EA-ST's kT. 1.0 where nothing scales it",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "conn_type",
+      "dtype": "str",
+      "unit": "-",
+      "quantity": "name",
+      "role": "identifier",
+      "about": "joint type for a connector ('F'), empty for a structural member. The solver implements F only and refuses the rest (G9)",
+      "pattern": false,
+      "per": "sample"
+    },
+    {
+      "name": "slot",
+      "dtype": "int",
+      "unit": "index",
+      "quantity": "count",
+      "role": "identifier",
+      "about": "connector slot number, or -1 for a structural member",
+      "pattern": false,
+      "per": "sample"
+    }
+  ],
+  "patterns": []
+}
