@@ -244,6 +244,58 @@ def header_nodes(model):
     return sorted(((i, at[i].s) for i in ids), key=lambda p: p[1])
 
 
+def surface_nodes(model, assembly, s_centre: float,
+                  tol: float = 1e-6) -> list:
+    """(index, s) for the nodes that LIE ON an attached structure's contact
+    surface, ascending in s. Empty when nothing is attached.
+
+    ITEM 29. A roller bearing on an ATTACHED STRUCTURE must push the
+    STRUCTURE, which carries the load as bending to its connectors and
+    hands it to the pipe there. Bracketing such a station in the pipeline's
+    nodes instead -- which is what this module did until now -- puts the
+    reaction on the pipe directly under the roller, so the lever arm from
+    the bearing point to the connector has no path and the structure never
+    carries anything. Measured on EA-SB F1 Case 1: SR2 carrying 394 kN at a
+    1.000 m arm while the frame's own moment stayed at 7.1 kN.m, its
+    self-weight, at every one of the 18 swept positions.
+
+    SELECTED BY GEOMETRY, NOT BY A CODE. A node qualifies when it is not on
+    the pipeline run AND it sits at the depth the assembly itself reports
+    for the contact surface at that node's own position. That is the
+    assembly's answer, not a guess from a component code, and it picks the
+    right chord without being told: GD-SB's frame is a CLOSED trapezoid
+    whose TOP chord lies on the pipe axis, and the depth test excludes it
+    exactly as it excludes the connectors and the pipe.
+
+    WHICH BODIES THIS REACHES, and the three cases are not the same:
+
+      * GD-TP replaces a length of pipe. Its elements carry `line_id`
+        'pipeline' because the run is continuous through them (L100), so
+        they are already excluded here and bear as the pipeline does.
+      * GD-SH is a SURFACE and nothing else -- no member, no connector, so
+        no load path to model. It declares no structural line, contributes
+        no node here, and keeps the `lift` treatment.
+      * GD-ST and GD-SB have members and connectors. They are what this is
+        for.
+    """
+    if assembly is None:
+        return []
+    at = {n.index: n for n in model.nodes}
+    ids = {i for e in model.elements
+           if getattr(e, 'connector', None) is None
+           and getattr(e, 'line_id', e.owner) != 'pipeline'
+           for i in (e.n1, e.n2)}
+    out = []
+    for i in ids:
+        n = at[i]
+        c = assembly.contact_at(s_centre - n.s)
+        if c is None or c.owner in ('pipe', ''):
+            continue
+        if abs(n.y - c.y) <= tol:
+            out.append((i, n.s))
+    return sorted(out, key=lambda p: p[1])
+
+
 def station_material(scene, contact_surface: str = DEFAULT_SURFACE,
                      OD: float = None) -> dict:
     """{station name: pipe-arc position of the material under it at shift 0}.
@@ -316,6 +368,11 @@ def contact_targets(model, scene, assembly=None, shift: float = 0.0,
     nodes_s = header_nodes(model)
     if not nodes_s:
         raise ValueError('no pipeline nodes to bear on')
+    # ITEM 29. The nodes an attached structure offers to a roller, read
+    # once: a station whose surface that structure owns bears on THESE
+    # rather than on the pipeline's, so the load goes through the frame
+    # and into the pipe at its connectors.
+    surf_s = surface_nodes(model, assembly, s_centre)
     s_ref_of = station_material(scene, contact_surface, OD)
 
     out = []
@@ -367,7 +424,19 @@ def contact_targets(model, scene, assembly=None, shift: float = 0.0,
                 f'of its station, so the scene needs that much extra margin '
                 f'at the stinger end: see `material_margin`.')
 
-        i_lo, i_hi, w_lo, w_hi = _bracket(nodes_s, s_mat)
+        # WHICH CHAIN THIS STATION BEARS ON (item 29). The structure's own
+        # nodes when it owns the surface here AND it offers nodes across
+        # this position; the pipeline's otherwise. The span test is not
+        # decoration: `_bracket` CLAMPS at the ends, so a station just past
+        # the structure's last node would otherwise be tied to that node
+        # and drag the whole frame -- the L048 class of error, and it
+        # converges just as happily.
+        chain = nodes_s
+        if owner not in ('pipe', '') and surf_s:
+            lo_s, hi_s = surf_s[0][1], surf_s[-1][1]
+            if lo_s - _SLOT_TOL <= s_mat <= hi_s + _SLOT_TOL:
+                chain = surf_s
+        i_lo, i_hi, w_lo, w_hi = _bracket(chain, s_mat)
         out.append(ContactTarget(
             station=st.name, s_material=s_mat, theta=theta,
             normal=to_model_frame(st.normal), dn=dn_arc + lift,

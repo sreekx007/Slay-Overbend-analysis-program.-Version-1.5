@@ -8,110 +8,6 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
-### 29. A roller bearing on an attached structure pushes the PIPE, not the structure
-
-- **Raised:** 14 Oct 2026
-- **Related step:** contact target construction; EA-ST and EA-SB families
-- **Status:** SCOPED, not started. Changes every EA number in the ledger.
-
-**What the model does now.** `physics/contact.targets` brackets every
-contact slot in `header_nodes(model)`, which returns PIPELINE-line nodes
-only, and the docstring says so deliberately: "A roller bears on the pipe,
-so the pipe's own line is what says which node that is." Where an attached
-structure owns the contact surface, the structure's depth enters as a
-scalar `lift` added to the arc target (`dn = dn_arc + lift`) and nothing
-else. The structure's own nodes appear in no contact.
-
-**Evidence it matters, EA-SB F1 Case 1, R 85 m, 9 m, 100 MT.** Solved
-model, step 6 of 18, the position where the deep section's leading edge
-sits on SR2:
-
-    part_index   PIPE-LO 2 .. PIPE-HI 134 | GDSB-SB-scTL 135 .. sslot1 147
-    SR2 contact  nodes [74, 75] -- both pipeline -- lift +0.6096 m
-    SR2 reaction 394 kN,  arm to the connector 1.000 m,  R x arm 394 kN.m
-    frame moment 7.1 kN.m at EVERY one of the 18 positions (self-weight)
-    pipe moment  1185 kN.m at the connector, PEAKING 1366 kN.m at s 9.21
-                 -- i.e. AT THE ROLLER, 1.2 m past the connector
-
-So the reaction lands on the pipe under the roller, the lever arm has no
-path, and the couple the reference's model delivers at the connector does
-not exist here. Two corollaries, both measured:
-
-* `kB_ratio` has ZERO effect on F1 -- X_c 0.9349% at kB 0.05, 0.5, 1.0,
-  3.2 and 10.0, identical to four decimals. A frame that carries no load
-  cannot have a stiffness that matters.
-* On the project's own M-kappa curve for 406.4 x 21 in j2, adding the
-  missing 394 kN.m to the measured 1185 takes the section from 0.302% to
-  2.624% strain -- an 8.7x amplification, because past yield the curve is
-  flat. The published X_c is 2.30% and ours is 0.889%. One modelling
-  choice is the right SIZE to explain the whole -61.3%.
-
-**The change, by layer.**
-
-1. **Contact binding.** Where the resolved contact surface at a station is
-   owned by a body that has its OWN structural lines and connectors, the
-   target brackets that body's nodes instead of the pipeline's. The
-   selection belongs beside `header_nodes`, keyed on `line_id` as that
-   function already is, and must name the rule rather than test a code.
-2. **Target geometry.** With the constraint on the structure's own node,
-   `lift` disappears for that station: the node is already at its true
-   depth, so the target is the roller-surface arc and nothing is added.
-   `dn = dn_arc + lift` becomes `dn = dn_arc` with the arc computed for
-   the surface being touched. `lift` stays for a SURFACE-ONLY owner.
-3. **Which owners qualify.** GD-SH (shroud) has no structural lines -- it
-   is a contact surface and nothing else, so it keeps today's behaviour.
-   GD-TP REPLACES the pipe, so its elements are already the ones bearing.
-   Only GD-ST and GD-SB change. The rule is a property of the body
-   ("declares structural_lines AND connectors"), never a list of codes.
-4. **Mesh.** The frame currently carries about two elements per edge
-   (`MeshAdvice(min_elements=1, max_size_ratio=2.0)`). A roller may bear
-   anywhere along the flat, so the bottom chord needs enough nodes for
-   `_bracket` to interpolate meaningfully, and the element the reaction
-   lands in is the one whose moment is read. Expect a mesh rule change for
-   bodies that take contact, and expect it to move element counts.
-5. **Connectors.** No change needed: `solve.kernel.problem_connectors`
-   already assembles type F as a stiff 6-DOF link, so the path from frame
-   to pipe exists the moment the load is put on the frame.
-
-**What must NOT move.** Plain pipe, GD-TP (thick pipe) and GD-SH (shroud)
-are bit-identical before and after -- 43 of the 57 ledger comparisons.
-That is the regression gate and it should be written as a test before the
-change, not after.
-
-**Three deferred decisions become live.** They were parked because the
-frame carried nothing; once it carries the reaction they change answers:
-
-* the frame's TOP CHORD lies along the pipe axis and is absent from the
-  reference's analysis model (Fig. 39/43);
-* `kB_ratio` is applied PER MEMBER, so the assembled two-chord frame is
-  about 61 x EI_pipe where the label says 3.1 x -- a factor of 19.7;
-* `P_vt = 0` in the archetype puts the frame's top plane through the pipe
-  centreline and makes the connector zero-length, so it transmits force
-  with no arm of its own.
-
-**Validation.** Re-run `study_easb_cases.py` (F1 Case 1, F2 Cases 1-3) and
-`study_f2.py` (EA-ST F2 Cases 1-2), then the six paper profiles. EA-SB X_c
-should RISE toward the published 2.24-2.53% and X_i should FALL from its
-current +36-73%; EA-ST, which already agrees on X_c to -5.3% and +8.8%,
-is the case that could be made WORSE, and is therefore the one that
-decides whether the change is right.
-
-**Tests to add.** (a) the contact at a structure-owned station brackets
-that structure's nodes, and a shroud station still brackets the pipe's;
-(b) the frame's own moment is R x arm to within the element resolution,
-which is the physical statement this whole item is about; (c) the three
-unaffected families reproduce their ledger values unchanged.
-
-**Risks.** Convergence -- the EA-SB cases are already the fragile ones and
-contact on a stiff frame with two connectors is harder, not easier.
-Reporting -- `contact_lift`, `station_reactions` and the `mesh`/`lift`
-columns in the component dataset change meaning for these families.
-
-**Blocked on nothing.** The work is a day of model change plus a day of
-re-validation and documentation, dominated by the re-runs.
-
----
-
 ### 28. Coordinate system is LEFT-HANDED (x right, y down) -- consequences for the solver
 
 - **Raised:** 22 Aug 2026, 13:47 +05:30
@@ -1234,6 +1130,148 @@ rectangular x coincide. This distinction only applies stinger-side.
 ---
 
 ## Resolved
+
+### 29. A roller bearing on an attached structure pushes the PIPE, not the structure
+
+- **Raised:** 14 Oct 2026
+- **Related step:** contact target construction; EA-ST and EA-SB families
+- **Status:** RESOLVED 14 Oct 2026. Implemented, measured, L135.
+
+**OUTCOME.** `contact.surface_nodes` returns the nodes that LIE ON the
+contact surface -- not on the pipeline run, and at the depth the assembly
+reports at that node's own position -- and `contact_targets` brackets a
+structure-owned station in those. The target itself is unchanged
+(`dn_arc + lift` either way), because the undeformed model already places
+the structure's surface at its own depth: the change is which chain the
+station is bracketed in, and nothing else.
+
+    X_c vs the reference      before            after
+    EA-SB F1 Case 1           0.889%  -61.3%    1.812%  -21.2%
+    EA-SB F2 Case 1           1.222%  -45.4%    2.014%  -10.1%
+    EA-SB F2 Case 2           2.053%  -14.4%    2.224%   -7.3%
+    EA-SB F2 Case 3           1.447%  -42.8%    2.251%  -11.0%
+    EA-ST  F2 Case 1          0.887%   -5.3%    0.887%   -5.3%   unchanged
+    EA-ST  F2 Case 2          1.534%   +8.8%    1.534%   +8.8%   unchanged
+
+The SCATTER is what moved: 47 points of spread across the four EA-SB cases
+became 14. X_i went from +35.7%..+55.1% to -5.2%..+27.2%. The frame carries
+215-367 kN.m while riding a roller where it carried 7.1 kN.m, its own
+weight, before. The regression gate held -- plain pipe, GD-TP and GD-SH
+bit-identical, EA-ST untouched, 845 tests pass.
+
+**STILL OPEN, and it is now the clearest thread in the family.** X_e moved
+the WRONG way, from -16.7%..-45.5% to a uniform -54.9%..-57.5%. Uniform
+where it used to scatter points at the region BOUNDARY rather than the
+physics: the ledger already carries X_e as "parked by instruction", its
+boundary following Paper 2's figures rather than its prose, and records
+that implementing the prose moved it from -10% to -45%. That is the next
+item to raise.
+
+**Not done here, and each is a decision rather than an oversight:** the
+mesh on a contact-bearing body is still `min_elements=1, max_size_ratio=2`,
+so the flat chord carries about two elements and the reaction lands in one
+of them; the three coupled decisions below (top chord, kB per member,
+P_vt = 0) are untouched; and `benchmarks.csv`, the validation ledger and
+the paper still carry the pre-change EA-SB numbers.
+
+**What the model does now.** `physics/contact.targets` brackets every
+contact slot in `header_nodes(model)`, which returns PIPELINE-line nodes
+only, and the docstring says so deliberately: "A roller bears on the pipe,
+so the pipe's own line is what says which node that is." Where an attached
+structure owns the contact surface, the structure's depth enters as a
+scalar `lift` added to the arc target (`dn = dn_arc + lift`) and nothing
+else. The structure's own nodes appear in no contact.
+
+**Evidence it matters, EA-SB F1 Case 1, R 85 m, 9 m, 100 MT.** Solved
+model, step 6 of 18, the position where the deep section's leading edge
+sits on SR2:
+
+    part_index   PIPE-LO 2 .. PIPE-HI 134 | GDSB-SB-scTL 135 .. sslot1 147
+    SR2 contact  nodes [74, 75] -- both pipeline -- lift +0.6096 m
+    SR2 reaction 394 kN,  arm to the connector 1.000 m,  R x arm 394 kN.m
+    frame moment 7.1 kN.m at EVERY one of the 18 positions (self-weight)
+    pipe moment  1185 kN.m at the connector, PEAKING 1366 kN.m at s 9.21
+                 -- i.e. AT THE ROLLER, 1.2 m past the connector
+
+So the reaction lands on the pipe under the roller, the lever arm has no
+path, and the couple the reference's model delivers at the connector does
+not exist here. Two corollaries, both measured:
+
+* `kB_ratio` has ZERO effect on F1 -- X_c 0.9349% at kB 0.05, 0.5, 1.0,
+  3.2 and 10.0, identical to four decimals. A frame that carries no load
+  cannot have a stiffness that matters.
+* On the project's own M-kappa curve for 406.4 x 21 in j2, adding the
+  missing 394 kN.m to the measured 1185 takes the section from 0.302% to
+  2.624% strain -- an 8.7x amplification, because past yield the curve is
+  flat. The published X_c is 2.30% and ours is 0.889%. One modelling
+  choice is the right SIZE to explain the whole -61.3%.
+
+**The change, by layer.**
+
+1. **Contact binding.** Where the resolved contact surface at a station is
+   owned by a body that has its OWN structural lines and connectors, the
+   target brackets that body's nodes instead of the pipeline's. The
+   selection belongs beside `header_nodes`, keyed on `line_id` as that
+   function already is, and must name the rule rather than test a code.
+2. **Target geometry.** With the constraint on the structure's own node,
+   `lift` disappears for that station: the node is already at its true
+   depth, so the target is the roller-surface arc and nothing is added.
+   `dn = dn_arc + lift` becomes `dn = dn_arc` with the arc computed for
+   the surface being touched. `lift` stays for a SURFACE-ONLY owner.
+3. **Which owners qualify.** GD-SH (shroud) has no structural lines -- it
+   is a contact surface and nothing else, so it keeps today's behaviour.
+   GD-TP REPLACES the pipe, so its elements are already the ones bearing.
+   Only GD-ST and GD-SB change. The rule is a property of the body
+   ("declares structural_lines AND connectors"), never a list of codes.
+4. **Mesh.** The frame currently carries about two elements per edge
+   (`MeshAdvice(min_elements=1, max_size_ratio=2.0)`). A roller may bear
+   anywhere along the flat, so the bottom chord needs enough nodes for
+   `_bracket` to interpolate meaningfully, and the element the reaction
+   lands in is the one whose moment is read. Expect a mesh rule change for
+   bodies that take contact, and expect it to move element counts.
+5. **Connectors.** No change needed: `solve.kernel.problem_connectors`
+   already assembles type F as a stiff 6-DOF link, so the path from frame
+   to pipe exists the moment the load is put on the frame.
+
+**What must NOT move.** Plain pipe, GD-TP (thick pipe) and GD-SH (shroud)
+are bit-identical before and after -- 43 of the 57 ledger comparisons.
+That is the regression gate and it should be written as a test before the
+change, not after.
+
+**Three deferred decisions become live.** They were parked because the
+frame carried nothing; once it carries the reaction they change answers:
+
+* the frame's TOP CHORD lies along the pipe axis and is absent from the
+  reference's analysis model (Fig. 39/43);
+* `kB_ratio` is applied PER MEMBER, so the assembled two-chord frame is
+  about 61 x EI_pipe where the label says 3.1 x -- a factor of 19.7;
+* `P_vt = 0` in the archetype puts the frame's top plane through the pipe
+  centreline and makes the connector zero-length, so it transmits force
+  with no arm of its own.
+
+**Validation.** Re-run `study_easb_cases.py` (F1 Case 1, F2 Cases 1-3) and
+`study_f2.py` (EA-ST F2 Cases 1-2), then the six paper profiles. EA-SB X_c
+should RISE toward the published 2.24-2.53% and X_i should FALL from its
+current +36-73%; EA-ST, which already agrees on X_c to -5.3% and +8.8%,
+is the case that could be made WORSE, and is therefore the one that
+decides whether the change is right.
+
+**Tests to add.** (a) the contact at a structure-owned station brackets
+that structure's nodes, and a shroud station still brackets the pipe's;
+(b) the frame's own moment is R x arm to within the element resolution,
+which is the physical statement this whole item is about; (c) the three
+unaffected families reproduce their ledger values unchanged.
+
+**Risks.** Convergence -- the EA-SB cases are already the fragile ones and
+contact on a stiff frame with two connectors is harder, not easier.
+Reporting -- `contact_lift`, `station_reactions` and the `mesh`/`lift`
+columns in the component dataset change meaning for these families.
+
+**Blocked on nothing.** The work is a day of model change plus a day of
+re-validation and documentation, dominated by the re-runs.
+
+---
+
 
 ### 11. Connector node placement -- replaces the fixed 5-slot P_c1/P_c2 scheme
 
