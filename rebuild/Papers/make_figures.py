@@ -14,7 +14,7 @@ something else wrote and committed:
     data/simplified.csv       the detailed-vs-simplified rows, ledger S6
     data/profiles/*.csv       six solved passages, written by
                               emit_paper_profiles.sh (the generator half)
-    surrogate/plain_dataset_v4.1.csv   the 1518-row ML dataset, with its
+    surrogate/plain_dataset_v4.2.csv   the 1518-row ML dataset, with its
                               NPS 6 block at a 2 x OD mesh (v4 is the
                               superseded coarse-mesh artifact and is NOT
                               what these figures read)
@@ -1454,7 +1454,7 @@ def v4_rows(path=None):
     printed, because a figure of 1518 rows and a figure of 1493 rows are
     different claims about the design space.
     """
-    rs = read_csv(path or SURROGATE / 'plain_dataset_v4.1.csv')
+    rs = read_csv(path or SURROGATE / 'plain_dataset_v4.2.csv')
     # Block F is the factorial. A4 is the published-anchor control and A5 the
     # travel-and-mesh-phase probe; neither is a sample of the design space,
     # and both leave NPS blank, so a figure that counted them would be

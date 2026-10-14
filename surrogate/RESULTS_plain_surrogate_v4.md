@@ -27,12 +27,15 @@ step 2 × OD, stinger spacing per the axis with the vessel held at 9 m.
 > edited to agree with the measurement. **§13 carries the re-run**: what
 > moved, by how much, and which counts in §1–§12 are superseded.
 >
-> In one line: the 300 NPS 6 rows were re-run at an element length of
-> 2 × their own OD (0.3366 m instead of 0.8128 m), the median SR2 strain in
-> that block rose **+19.4%**, and the new artifact is
-> `plain_dataset_v4.1.csv`. `plain_dataset_v4.csv` is superseded and is
-> reproducible only from `archive_meshdefault_v4.jsonl`, which holds the
-> 1518 rows as they were.
+> In one line: the NPS 6 block (§13) and then the NPS 10 block (§14) were
+> re-run at an element length of 2 × their own OD — 0.3366 m and 0.5462 m
+> instead of the library's fixed 0.8128 m — raising the median SR2 strain
+> in those blocks by **+19.4%** and **+4.0%**. **The file to use is
+> `plain_dataset_v4.2.csv`**, the first version in which no factorial row
+> is meshed coarser than 2 × its own diameter. `plain_dataset_v4.1.csv`
+> (NPS 10 still coarse) and `plain_dataset_v4.csv` (both coarse) are
+> superseded and kept; v4 is reproducible only from
+> `archive_meshdefault_v4.jsonl`, which holds the 1518 rows as they were.
 
 ## 1. Integrity and provenance
 
@@ -469,8 +472,8 @@ present, and all three because this document found a reason for them:
 
 | column | definition | why |
 |---|---|---|
-| `elem_over_OD` | `target_len_m / OD` | §7: the mesh element length relative to the pipe — **2.00 at NPS 6 after the re-run**, 2.98 at NPS 10, 1.00 at NPS 32. The single most useful number for weighting a fit. Divided a hard-coded 0.8128 m through v4, which is now false for 300 rows; it is read from the row. |
-| `mesh_suspect` | `elem_over_OD > 2.5` | §7: **NPS 10 alone in v4.1**, where the under-read is a few percent. It was NPS 6 and NPS 10 in v4, and NPS 6 was the one costing 20–36%. |
+| `elem_over_OD` | `target_len_m / OD` | §7: the mesh element length relative to the pipe — in v4.2, **2.00 at NPS 6, 10 and 16**, 1.33 at NPS 24, 1.00 at NPS 32. The single most useful number for weighting a fit. Divided a hard-coded 0.8128 m through v4, which was false for 300 rows the moment NPS 6 was re-run and for 600 after NPS 10; it is read from the row. |
+| `mesh_suspect` | `elem_over_OD > 2.5` | §7: **no factorial row in v4.2** — both coarse blocks have been re-run (§13, §14). True for the four block-A anchors on 168.3 mm pipe, which deliberately keep the library call the ledger's own numbers came from. It was NPS 6 and NPS 10 in v4, NPS 10 alone in v4.1. |
 | `over_table` | worst target strain > 5.43% | §9: three rows sit past where `j2`'s hardening curve is defined. |
 
 ---
@@ -585,14 +588,135 @@ properties taken from v4 was partly reading the discretisation**, which is
 a sharper statement of §6's own warning about `t_wall` than §6 could make.
 
 
-**NPS 10 is now the coarsest section at 2.98 × OD and has not been re-run.**
-§7's measurement there was a few percent, not NPS 6's twenty to thirty-six,
-so it is flagged by `mesh_suspect` rather than re-run — but it is flagged,
-and this sentence is the reason a reader should not treat v4.1 as
-mesh-converged throughout.
+**NPS 10 was, at that point, the coarsest section at 2.98 × OD and had not
+been re-run.** §7's measurement there was a few percent, not NPS 6's twenty
+to thirty-six, so it was flagged by `mesh_suspect` rather than re-run — but
+it was flagged, and that is why v4.1 should not be treated as
+mesh-converged throughout. **§14 closes it: NPS 10 has now been re-run too,
+and v4.2 is the first version with no coarse factorial block left.**
+
+---
+
+## 14. The NPS 10 re-run — the small correction, measured rather than assumed
+
+§7 measured the mesh error at NPS 10 as "a few percent" from the same
+three-case ladder that gave NPS 6 its 20–36%, and §10 therefore filed NPS 10
+as *usable with the §7 correction in mind* — a judgement resting on three
+cases and an expectation that the rest of the block behaved like them. The
+block was re-run to find out: **300 cases, element length `2 × OD` =
+0.5462 m against the library's fixed 0.8128 m**, every other input identical,
+same runner, same gate.
+
+### It is a few percent, and §7's expectation holds
+
+| | SR2 total strain, v4.2 against v4.1 |
+|---|---|
+| cases converged on **both** meshes | **300 of 300** |
+| median | **+4.0%** |
+| 5th / 95th percentile | **+1.0% / +16.3%** |
+| range | **+0.3% to +50.6%** |
+| moved more than 50% of itself | 1 (`F00337`, R 85 m, 12 m, 240 MT, Sch 40/STD: 1.666% → 2.509%) |
+| moved more than 100% | **0** |
+
+**Every one of the 300 moved UP.** Not one case read lower on the finer
+mesh, where NPS 6 had a fifth of its block moving the other way. That is the
+cleaner result of the two: at 2.98 × OD the coarse element is a pure
+under-read, and the correction is a scaling rather than a reshuffle. The
+median, +4.0%, is what §7's three cases said it would be.
+
+### Ordered the same way, which is the same evidence
+
+| axis | median change, low end → high end |
+|---|---|
+| roller spacing 4 → 12 m | **+1.7% → +6.8%** |
+| lay tension 60 → 240 MT | **+1.5% → +7.1%** |
+| stinger radius 85 → 145 m | **+5.3% → +2.2%** |
+| schedule 40/STD, 60/XS, 100 | +5.2%, +3.9%, +2.2% |
+
+Every axis runs the way it ran at NPS 6 and the way a discretisation error
+should: worst where the curvature the element must represent is sharpest —
+wide spacing, high tension, tight radius — and mildest where the pipe is
+stiffest. Two independent sections ordering themselves identically is
+stronger evidence that this is the mesh than either section alone.
+
+### Nothing else moved
+
+| | v4.1 | v4.2 |
+|---|---|---|
+| NPS 10 failures | 0 | **0** |
+| rows past the material table | 0 | **0** |
+| usable factorial rows | 1471 | **1471** |
+| `mesh_suspect`, factorial | 300 (all NPS 10) | **0** |
+| `mesh_suspect`, block A | 4 | 4 — the 168.3 mm anchors, which keep the ledger's own call |
+
+The one diagnostic that did move is equilibrium, and it moved the way
+refinement should: the NPS 10 residual median rises from **0.00006% to
+0.053%** of applied load, p95 from 0.172% to 0.317%, max from 0.480% to
+0.691% — still an order of magnitude inside the gate, and the dataset-wide
+median rises from 0.076% to **0.092%** on that account alone. A finer mesh
+distributes the same reactions over more contact slots; a residual that
+stayed at zero to five decimals after re-meshing would be the surprising
+result.
+
+### §6's feature ranking: now stable in both decimals
+
+Re-computed on the same 1471 usable rows (Spearman against
+`eps_total_SR2_pct`):
+
+| feature | v4.1 | v4.2 | move |
+|---|---|---|---|
+| `theta_stinger` | +0.621 | **+0.624** | +0.003 |
+| `pitch_angle` | +0.609 | +0.612 | +0.003 |
+| `spacing` | +0.450 | +0.453 | +0.003 |
+| `curvature` | +0.450 | +0.451 | +0.001 |
+| `tension_mt` | +0.440 | +0.446 | +0.006 |
+| `n_sr_used` | −0.428 | −0.431 | −0.002 |
+| `sag_over_OD` | +0.229 | +0.243 | +0.014 |
+| `eps_axial_nominal` | +0.208 | +0.225 | +0.017 |
+| `eps_pure_bend` | +0.227 | +0.213 | −0.014 |
+| `D_over_t` | +0.187 | +0.178 | −0.008 |
+| `OD` | +0.091 | +0.076 | −0.015 |
+| `EI` | +0.047 | +0.032 | −0.015 |
+| `w_per_m` | +0.011 | −0.004 | −0.014 |
+| `t_wall` | −0.062 | −0.074 | −0.012 |
+
+**Nothing re-orders.** The largest move is 0.017 where the NPS 6 re-run
+moved features by up to 0.066, and the drift has one direction and one
+reading: every section-property feature (`OD`, `EI`, `w_per_m`, `t_wall`)
+loses a little more, and the two load-and-sag features gain it. **That is
+the same correction as §13's, continuing**: the apparent "bigger pipe, more
+strain" signal was partly the small-diameter sections reading low, and
+correcting the second of them removes a little more of it. `w_per_m`
+crossing zero is the clearest symptom — its correlation with strain was
+never physical, it was the diameter ladder in disguise.
+
+### What v4.2 supersedes
+
+| stated for v4.1 | v4.2 |
+|---|---|
+| `elem_over_OD` 2.98 at NPS 10, the coarsest | **2.00**; the coarsest factorial mesh is now 2.00 and the coarsest anywhere is NPS 24's 1.33 |
+| `mesh_suspect` true for NPS 10 | **false for every factorial row**; true only for the four 168.3 mm block-A anchors |
+| §5's per-section table, NPS 10 row | superseded: 0.118 / 0.282 / **2.509%**, moment max 438 kN·m, reaction max 367 kN |
+| §10's "usable with the §7 correction in mind" | **withdrawn** — NPS 10 moves to the strongest band |
+| equilibrium median 0.076% | **0.092%** |
+| §6's correlations | the v4.1 column above; no feature re-orders |
+
+### §10 restated, for v4.2
+
+| | |
+|---|---|
+| **Strongest** | **NPS 10–32**, any R, any spacing, tension to 240 MT. Every factorial row at or finer than 2 × its own diameter; equilibrium clean; no failures. |
+| **Usable, with §13 in mind** | NPS 6. Re-run at 2 × OD and no longer a 20–36% under-read, but it is the section where refining cost four convergences, and it holds all 29 failures and the widest strain range by a factor of two. |
+| **Absent** | 240 MT on NPS 6 Sch 40 (the 29 failures); zero tension anywhere; R below 85 m; spacing outside 4–12 m; `D/t` outside 11.8–46.5. |
+
+**What is no longer absent is a mesh caveat.** Both sections that carried
+one have been re-run at their own diameter, and the file to use is
+`plain_dataset_v4.2.csv`. v4 and v4.1 stay on disk, superseded, because
+statements already made about their rows have to keep pointing somewhere.
 
 ## Action log
 
 | | |
 |---|---|
+| 14 Oct 2026 | **NPS 10 re-run at 2 x OD** -- 300 cases, 81.6 min wall over three workers, 0 failures, A4 green 9/9 to four decimals on the current build before launch. Every one of the 300 reads HIGHER on the finer mesh: median +4.0%, 5th/95th +1.0%/+16.3%, one case past +50%. Ordered by spacing, tension and radius exactly as NPS 6 was. No feature re-orders; the section-property correlations lose a little more of the diameter-ladder artefact. **v4.2 is the first version with no coarse factorial block**: `mesh_suspect` is false for every factorial row. Equilibrium median 0.076% -> 0.092%, which is the refinement, not a defect. A defect WAS found in the runner on the way: `--only-nps` renumbered `case_id` from zero, so a restricted run named its cases after NPS 6's -- invisible at NPS 6, the only section it had ever been used on (L134). |
 | 11 Oct 2026 | 1518 cases run, 9.27 core-hours, three workers. A4 green 9/9 to four decimals, and again across a container restart on a fresh numpy. 25 failures, all one cell, boundary pinned between 1.21 × and 1.82 × membrane yield. Equilibrium median 0.046%. `theta_stinger` the strongest feature at ρ = +0.632. **Mesh found to be a fixed 0.8128 m, not 2 × OD**, costing NPS 6 between 20.6% and 36.2% and NPS 32 almost nothing; measured on a per-diameter ladder, nothing changed, `elem_over_OD` added so a fit can weight it. Plan §3's mesh statement corrected. |

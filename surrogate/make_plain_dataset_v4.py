@@ -160,8 +160,6 @@ def case_list(mesh_od=None, only_nps=None) -> list:
                 n_sr=None, spacing_vr=None, NPS=None, schedule='paper',
                 target_len=None))
     for nps, OD, walls in SECTIONS:
-        if only_nps is not None and nps != only_nps:
-            continue
         for sch, t in walls:
             for R in R_VALUES:
                 for spacing in SPACING_VALUES:
@@ -174,8 +172,23 @@ def case_list(mesh_od=None, only_nps=None) -> list:
                             NPS=nps, schedule=sch,
                             target_len=(None if mesh_od is None
                                         else mesh_od * OD)))
+    # NUMBERED OVER THE WHOLE DESIGN, THEN FILTERED, NEVER THE OTHER WAY.
+    # `case_id` is the identity a row is resumed by, merged by and compared
+    # across meshes by, so it has to mean the same case in every run. When
+    # `only_nps` filtered BEFORE this loop, a restricted list renumbered
+    # from zero: `--only-nps 10` produced F00018 upward, which are NPS 6's
+    # ids in the full design. The NPS 6 re-run survived it only because
+    # NPS 6 is the first section and the renumbering was the identity; the
+    # NPS 10 re-run read those ids as already done and ran nothing at all.
+    # Had the canonical file not held them, it would instead have written
+    # 300 NPS 10 rows under NPS 6's ids, and the merge check -- which looks
+    # for missing, unexpected and duplicate ids, all of which would have
+    # passed -- would not have caught it (L134).
     for i, c in enumerate(cases):
         c['case_id'] = f'{c["block"]}{i:05d}'
+    if only_nps is not None:
+        cases = [c for c in cases
+                 if c['block'] != 'F' or c['NPS'] == only_nps]
     return cases
 
 

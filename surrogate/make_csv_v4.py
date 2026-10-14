@@ -33,14 +33,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MD = HERE / 'RESULTS_plain_surrogate_v4.md'
 JSONL = HERE / 'plain_runs_v4.jsonl'
-# v4.1 IS A NEW FILE, NOT AN OVERWRITE. The NPS 6 block was re-run at a
-# 2 x OD mesh after Section 7 measured what the library default was costing
-# it, so v4.1 and v4 disagree on 300 of their 1518 rows. Writing over v4
-# would leave every statement already made about those rows pointing at
-# numbers that no longer exist; v4 stays, reproducible from
-# `archive_meshdefault_v4.jsonl`, and is marked superseded in the document.
-CSV_OUT = HERE / 'plain_dataset_v4.1.csv'
-SCHEMA_OUT = HERE / 'plain_dataset_v4.1.csv.schema.json'
+# EACH RE-MESHED BLOCK GETS A NEW FILE, NOT AN OVERWRITE. v4.1 re-ran the
+# NPS 6 block at a 2 x OD mesh after Section 7 measured what the library
+# default was costing it, and v4.2 does the same for NPS 10, the section
+# that was left flagged rather than re-run. Each file therefore disagrees
+# with the one before it on exactly 300 of its 1518 rows. Writing over the
+# earlier file would leave every statement already made about those rows
+# pointing at numbers that no longer exist; the earlier files stay, v4
+# reproducible from `archive_meshdefault_v4.jsonl`, and each is marked
+# superseded in the document.
+CSV_OUT = HERE / 'plain_dataset_v4.2.csv'
+SCHEMA_OUT = HERE / 'plain_dataset_v4.2.csv.schema.json'
 SECTION = '## 12. Columns, for the CSV step'
 
 # Fractions in the raw file that are STRAINS and become percent. `kappa_*`
@@ -101,8 +104,10 @@ def _elem_over_OD(r):
     300 of them now: the NPS 6 block was re-run at 2 x OD. A constant that
     was right when it was written is exactly the kind that goes on being
     read long after the run it described, so the mesh each case actually
-    used is carried on the case and the column is derived from it. In v4.1
-    this is 2.00 at NPS 6, 2.98 at NPS 10, down to 1.00 at NPS 32."""
+    used is carried on the case and the column is derived from it. In v4.2
+    it is 2.00 at NPS 6, 10 and 16, 1.33 at NPS 24 and 1.00 at NPS 32 --
+    every factorial row at or finer than 2 x its own diameter, which is
+    the first version of this dataset for which that is true."""
     if r.get('target_len_m') is None:
         raise SystemExit(f'{r["case_id"]} carries no target_len_m: the mesh '
                          f'it ran at is unknown, and a guessed element '
@@ -114,9 +119,12 @@ def _elem_over_OD(r):
 def _mesh_suspect(r):
     """True where the mesh is coarser than 2.5 x the pipe's own diameter.
 
-    In v4 that was NPS 6 and NPS 10. In v4.1, with NPS 6 re-run at its own
-    2 x OD, only NPS 10 is left -- and Section 7's measurement there is an
-    under-read of a few percent, not NPS 6's 20 to 36."""
+    In v4 that was NPS 6 and NPS 10; in v4.1, NPS 10 alone. In v4.2 NO
+    FACTORIAL ROW IS SUSPECT. What the flag still catches is block A, which
+    deliberately keeps the library's own call -- the ledger's numbers came
+    from it -- so the four anchors on 168.3 mm pipe sit at 4.83 x OD and
+    are flagged. An anchor is a gate, not training data, and the flag says
+    so rather than being special-cased away."""
     return _elem_over_OD(r) > MESH_SUSPECT_AT
 
 
@@ -164,11 +172,13 @@ ABOUT = {
     'eps_total_SR2_pct': 'the primary target. PERCENT. Total strain -- '
                          'membrane AND bending -- enveloped over the passage.',
     'elem_over_OD': 'mesh element / OD, from the row\'s own '
-    'target_len_m. 2.00 at NPS 6 (re-run), 2.98 at NPS 10, 1.00 at NPS 32. '
-    'See '
-                    'results section 7: NPS 6 under-reads strain by 20-36%.',
-    'mesh_suspect': 'True for NPS 10 only in v4.1. Those rows under-read; '
-                    'is to be re-run at a 2 x OD mesh.',
+                    'target_len_m. 2.00 at NPS 6, 10 and 16, 1.33 at '
+                    'NPS 24, 1.00 at NPS 32: every factorial row is now at '
+                    'or finer than 2 x its own diameter. Results section 7 '
+                    'measured what the coarser mesh cost.',
+    'mesh_suspect': 'False for every factorial row in v4.2. True only for '
+                    'the four block-A anchors on 168.3 mm pipe, which keep '
+                    'the library call the ledger was produced by.',
     'over_table': 'worst target strain past the end of the j2 hardening '
                   'curve (5.43%). True for 3 rows; extrapolated material.',
     'react_SR1': 'push positive. 0.0 is a MEASURED zero -- SR1 lifts off in '

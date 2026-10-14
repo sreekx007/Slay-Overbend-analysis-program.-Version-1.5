@@ -1311,7 +1311,7 @@ repository. This appendix says how.
 | Validation ledger of record | `docs/validation/VALIDATION_v3.0_2026-10-06.md` |
 | Defect and lesson register | `docs/BUILD_LESSONS.yaml`, 132 entries |
 | Component and assembly layer | `rebuild/component_spec.py`, `rebuild/ils_builder.py` and `rebuild/fixtures/standard_ils_layouts.json` — mirrored from the upstream toolchain, hashed against a provenance file, never edited here |
-| Pilot dataset (reported separately) | `surrogate/plain_dataset_v4.1.csv`, 1518 × 96, with a field-by-field schema and a results document beside it |
+| Pilot dataset (reported separately) | `surrogate/plain_dataset_v4.2.csv`, 1518 × 96, with a field-by-field schema and a results document beside it |
 
 **Commands.**
 

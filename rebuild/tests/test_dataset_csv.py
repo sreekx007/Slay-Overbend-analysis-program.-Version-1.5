@@ -61,20 +61,39 @@ def test_every_run_row_carries_the_mesh_it_used(rows):
 
 def test_the_two_meshes_are_distinguishable(rows):
     """Two meshes coexist in one file. `mesh_rule` is what stops them being
-    averaged by accident, so it must actually separate them."""
+    averaged by accident, so it must actually separate them.
+
+    A RULE IS NOT A LENGTH. The library default is a fixed 0.8128 m and has
+    exactly one length; `2 x OD` is a RATIO and has one length per diameter
+    -- 0.3366 m at NPS 6, 0.5462 m at NPS 10 -- which is the point of
+    re-running a block at its own diameter. The invariant is that the rule
+    predicts the length, not that it is the same number everywhere."""
     by_rule = {}
     for r in rows:
-        by_rule.setdefault(r['mesh_rule'], set()).add(
-            round(r['target_len_m'], 6))
-    assert len(by_rule) == 2, sorted(by_rule)
-    for rule, lens in by_rule.items():
-        assert len(lens) == 1, (rule, sorted(lens))
+        by_rule.setdefault(r['mesh_rule'], []).append(r)
+    assert set(by_rule) == {'2 x OD', 'library default 0.8128 m'}, \
+        sorted(by_rule)
+    fixed = {round(r['target_len_m'], 6)
+             for r in by_rule['library default 0.8128 m']}
+    assert fixed == {0.8128}, sorted(fixed)
+    for r in by_rule['2 x OD']:
+        assert abs(r['target_len_m'] - 2.0 * r['OD']) < 1e-9, r['case_id']
 
 
-def test_mesh_suspect_marks_the_coarse_section_and_not_the_rerun_one(rows):
-    """After the re-run, NPS 6 is at 2 x OD and NPS 10 is the coarsest
-    left. A flag still pointing at NPS 6 would send a fit to drop the rows
-    that were just corrected."""
-    flagged = {r.get('NPS') for r in rows if mk._mesh_suspect(r)}
-    assert 10 in flagged
-    assert 6 not in flagged
+def test_no_factorial_row_is_meshed_coarser_than_two_diameters(rows):
+    """Both coarse blocks have been re-run (results sections 13 and 14), so
+    a factorial row above 2 x its own OD means a block was missed."""
+    bad = [r['case_id'] for r in rows
+           if r['block'] == 'F' and mk._elem_over_OD(r) > 2.0 + 1e-9]
+    assert not bad, bad[:5]
+
+
+def test_mesh_suspect_is_clear_of_the_factorial_and_still_marks_block_A(rows):
+    """A flag pointing at a re-run section would send a fit to drop the rows
+    that were just corrected. Block A is the other way round: it keeps the
+    library's own call because the ledger's numbers came from it, so its
+    168.3 mm anchors stay coarse and stay flagged."""
+    flagged = [r for r in rows if mk._mesh_suspect(r)]
+    assert not [r for r in flagged if r['block'] == 'F']
+    assert {r['block'] for r in flagged} == {'A4', 'A5'}
+    assert {round(r['OD'], 4) for r in flagged} == {0.1683}

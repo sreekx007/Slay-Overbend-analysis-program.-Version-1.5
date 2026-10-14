@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 133
+# entries: 134
 
 - id: L001
   area: kernel
@@ -4150,3 +4150,58 @@
   refs: [rebuild/Papers/make_figures.py,
          rebuild/tests/test_paper_figure_selection.py]
   date: 2026-10-11
+
+- id: L134
+  area: process
+  class: defect
+  symptom: >-
+    The NPS 10 re-run was launched exactly as the NPS 6 re-run had been --
+    `--only-nps 10 --mesh-od 2 --shard i/3` -- and all three workers
+    printed "106 cases, 1218 done, 0 to run" and exited in 0.0 min having
+    solved nothing. The canonical file had just had its 300 NPS 10 rows
+    withdrawn, so there was no honest reading under which those cases
+    were done.
+  cause: >-
+    `case_list(only_nps=N)` FILTERED BEFORE IT NUMBERED. The section loop
+    skipped every section but N, and the `case_id` was then assigned from
+    the position in the SHORTENED list, so a restricted run numbered its
+    factorial from F00018 upward whatever section it was running. For
+    NPS 10 those are NPS 6's ids in the full design -- already present,
+    hence "0 to run". The NPS 6 re-run had not exposed it because NPS 6 is
+    the FIRST section in `SECTIONS`: its renumbering was the identity, and
+    it is the one section for which the defect cannot be seen.
+  cause_detail: >-
+    THE NEAR MISS IS WORSE THAN THE STOP. Doing nothing was luck: it
+    depended on the colliding ids happening to be present. Withdraw the
+    NPS 6 rows as well, or re-run a section into an empty shard file, and
+    the run would have written 300 NPS 10 rows under NPS 6's case_ids --
+    a file whose ids are all unique, none missing and none unexpected, so
+    `merge_shards.py`, which checks exactly those three things, would have
+    merged it without a word. The CSV would then carry 300 rows whose
+    inputs belong to one pipe and whose targets belong to another, and the
+    mesh comparison the re-run exists for would have compared a 273 mm
+    pipe against a 168 mm one.
+  rule: >-
+    NUMBER OVER THE WHOLE DESIGN, THEN FILTER. `case_list` builds every
+    case, assigns `case_id` from the position in the FULL list, and only
+    then drops the sections not asked for. A `case_id` therefore names the
+    same case in a restricted run as in a full one, which is what resuming
+    by id, merging by id and comparing two meshes by id all assume. The
+    NPS 6 ids are unchanged by the fix (F00018..F00317), so the data
+    already on disk stays valid; NPS 10 is F00318..F00617, which is what
+    the withdrawn rows carried.
+  rule_detail: >-
+    AND THE TEST COVERS EVERY SECTION, NOT THE FIRST. The defect was
+    invisible at NPS 6 and real at NPS 10, 16, 24 and 32, so a test that
+    exercised only the section that had been re-run would have passed. One
+    test walks all five, and another checks the ids ON DISK still name the
+    cases the runner builds today -- so a change to the design, the
+    section order or the numbering cannot orphan the dataset silently.
+  detect: test_every_section_keeps_its_ids_when_run_alone,
+    test_a_restricted_run_is_exactly_its_own_section,
+    test_the_ids_already_on_disk_are_the_ids_the_runner_still_builds,
+    test_block_A_is_unaffected_by_a_restriction,
+    test_the_mesh_override_does_not_touch_block_A
+  refs: [surrogate/make_plain_dataset_v4.py,
+         rebuild/tests/test_dataset_case_ids.py]
+  date: 2026-10-12
