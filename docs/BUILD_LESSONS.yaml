@@ -3914,12 +3914,18 @@
     THE TELL IS A CONSTANT NAMED AFTER A FACT RATHER THAN A SETTING.
     `DEFAULT_ELEM_M = 0.8128` reads as a property of the library; it was a
     property of a particular run. Two meshes now coexist in one file and
-    `mesh_rule` is what stops them being averaged by accident.
+    `mesh_rule` is what stops them being averaged by accident. L134's
+    re-run of NPS 10 took that further: `2 x OD` is a RATIO and now has two
+    LENGTHS in one file (0.3366 m and 0.5462 m), so the test asserts that
+    the rule PREDICTS each row's length rather than that the length is
+    constant, and `mesh_suspect` is asserted clear of the factorial
+    instead of pointing at the one block still left coarse.
   detect: test_a_row_without_its_mesh_is_refused,
     test_elem_over_OD_follows_the_row_not_a_constant,
     test_every_run_row_carries_the_mesh_it_used,
     test_the_two_meshes_are_distinguishable,
-    test_mesh_suspect_marks_the_coarse_section_and_not_the_rerun_one
+    test_no_factorial_row_is_meshed_coarser_than_two_diameters,
+    test_mesh_suspect_is_clear_of_the_factorial_and_still_marks_block_A
   refs: [surrogate/make_csv_v4.py, rebuild/tests/test_dataset_csv.py]
   date: 2026-10-11
 
