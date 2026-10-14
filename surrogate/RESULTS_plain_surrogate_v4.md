@@ -720,6 +720,16 @@ statements already made about their rows have to keep pointing somewhere.
 dataset with every row above **1.0% peak strain** removed, 1426 rows of
 1518 — for fitting a surrogate over the range a design is expected to use.
 
+**Why 1.0%, and the reason is engineering rather than statistical.** Peak
+strains during pipeline installation rarely exceed 1%; a configuration that
+does is outside normal lay practice rather than a case a concept-stage tool
+needs to predict accurately. The cut therefore bounds the surrogate's domain
+to the one it will be asked about. It is a statement about where the model
+will be USED — not about where the program is right, and not a claim that
+the dropped rows are wrong. They solved, they are kept in the dataset of
+record, and §13 and §14 are what establish that the program is sound above
+1% as well as below it.
+
 | | |
 |---|---|
 | dropped | **92 rows**, 6.1% of the file, all of them converged |
@@ -728,8 +738,8 @@ dataset with every row above **1.0% peak strain** removed, 1426 rows of
 | kept range | 0.1160% to 0.9925% |
 | refusals | the 29 non-converged rows are **kept**: they have no peak strain at all, so a cut on that column cannot speak to them |
 
-**What the cut costs, recorded here because the subset cannot say it
-itself.** It truncates the target distribution, so a fit on it interpolates
+**What it still costs, recorded here because the subset cannot say it
+itself and a bounded domain does not make these go away.** It truncates the target distribution, so a fit on it interpolates
 inside 0.116–0.993% and extrapolates above — across a boundary drawn by its
 own data. It is not uniform across the design: 78 of the 92 are NPS 6, so
 the small-diameter corner loses density the large-diameter corner keeps,

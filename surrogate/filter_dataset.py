@@ -14,8 +14,13 @@ later the file says 1397 rows and cannot say which 121 are missing or why.
 This script is the provenance, and the `# filter:` header line it writes
 into the CSV is the short version of it.
 
-WHAT A CUT ON THE TARGET DOES, stated because it is a real cost and the
-file should not pretend otherwise:
+WHY 1.0% IS THE DEFAULT. Peak strains during pipeline installation rarely
+exceed 1%, so a cut there bounds the surrogate's domain to the range it will
+actually be asked about. A configuration above it is outside normal lay
+practice rather than a case a concept-stage tool must predict well.
+
+WHAT A CUT ON THE TARGET STILL DOES, stated because a bounded domain does
+not make these go away and the file should not pretend otherwise:
 
   * It TRUNCATES the target distribution. A surrogate fitted to the subset
     is interpolating inside 0.116-0.993% and extrapolating above it, and
