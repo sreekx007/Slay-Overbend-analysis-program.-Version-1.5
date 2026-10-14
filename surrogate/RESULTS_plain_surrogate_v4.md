@@ -714,9 +714,41 @@ one have been re-run at their own diameter, and the file to use is
 `plain_dataset_v4.2.csv`. v4 and v4.1 stay on disk, superseded, because
 statements already made about their rows have to keep pointing somewhere.
 
+## 15. A bounded-target subset
+
+`filter_dataset.py` writes `plain_dataset_v4.2_peak_le_1pct.csv` — the
+dataset with every row above **1.0% peak strain** removed, 1426 rows of
+1518 — for fitting a surrogate over the range a design is expected to use.
+
+| | |
+|---|---|
+| dropped | **92 rows**, 6.1% of the file, all of them converged |
+| dropped range | 1.0011% to 5.3637% peak strain |
+| by section | NPS 6: **78**, NPS 10: 12, NPS 16: 1, NPS 32: 1 |
+| kept range | 0.1160% to 0.9925% |
+| refusals | the 29 non-converged rows are **kept**: they have no peak strain at all, so a cut on that column cannot speak to them |
+
+**What the cut costs, recorded here because the subset cannot say it
+itself.** It truncates the target distribution, so a fit on it interpolates
+inside 0.116–0.993% and extrapolates above — across a boundary drawn by its
+own data. It is not uniform across the design: 78 of the 92 are NPS 6, so
+the small-diameter corner loses density the large-diameter corner keeps,
+and any per-section comparison on the subset compares unequal samples. And
+it removes exactly the rows where §6.0.1's moment-to-strain amplification is
+largest, because past yield the M–κ curve flattens — the hard cases, whose
+absence makes the remaining fit look better than the method is.
+
+**The full dataset stays.** This is a derived file for one purpose, not a
+replacement: `plain_dataset_v4.2.csv` remains the dataset of record, and the
+subset carries a `# filter:` header line naming its source and what was
+removed, so it cannot be mistaken for a short run.
+
+---
+
 ## Action log
 
 | | |
 |---|---|
+| 14 Oct 2026 | **A bounded-target subset**, `filter_dataset.py` and `plain_dataset_v4.2_peak_le_1pct.csv`: every row above 1.0% peak strain removed, 1426 of 1518, for fitting over the range a design uses. 92 rows dropped, all converged, 78 of them NPS 6; the 29 refusals kept because they carry no peak strain for the cut to act on. §15 records what the truncation costs. |
 | 14 Oct 2026 | **NPS 10 re-run at 2 x OD** -- 300 cases, 81.6 min wall over three workers, 0 failures, A4 green 9/9 to four decimals on the current build before launch. Every one of the 300 reads HIGHER on the finer mesh: median +4.0%, 5th/95th +1.0%/+16.3%, one case past +50%. Ordered by spacing, tension and radius exactly as NPS 6 was. No feature re-orders; the section-property correlations lose a little more of the diameter-ladder artefact. **v4.2 is the first version with no coarse factorial block**: `mesh_suspect` is false for every factorial row. Equilibrium median 0.076% -> 0.092%, which is the refinement, not a defect. A defect WAS found in the runner on the way: `--only-nps` renumbered `case_id` from zero, so a restricted run named its cases after NPS 6's -- invisible at NPS 6, the only section it had ever been used on (L134). |
 | 11 Oct 2026 | 1518 cases run, 9.27 core-hours, three workers. A4 green 9/9 to four decimals, and again across a container restart on a fresh numpy. 25 failures, all one cell, boundary pinned between 1.21 × and 1.82 × membrane yield. Equilibrium median 0.046%. `theta_stinger` the strongest feature at ρ = +0.632. **Mesh found to be a fixed 0.8128 m, not 2 × OD**, costing NPS 6 between 20.6% and 36.2% and NPS 32 almost nothing; measured on a per-diameter ladder, nothing changed, `elem_over_OD` added so a fit can weight it. Plan §3's mesh statement corrected. |
