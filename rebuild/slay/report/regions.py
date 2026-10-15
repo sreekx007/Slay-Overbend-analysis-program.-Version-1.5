@@ -387,6 +387,137 @@ def region_of_element(s0, s1, geom) -> str:
     return classify(0.5 * (s0 + s1), geom)
 
 
+PIPELINE_LINE = 'pipeline'
+
+
+def on_pipeline(line_id) -> bool:
+    """Is this element part of the pipeline RUN?
+
+    L132/L133, as a predicate rather than a habit. A profile's element table
+    holds the pipeline AND every structure's elements at overlapping
+    stations, so a band taken on arc span alone reads a frame member as pipe
+    wherever the two overlap -- measured on EA-SB F2 Case 1, whose frame line
+    runs s 1.904 to 8.000 directly over the pipeline.
+
+    KEYED ON `line_id`, NOT `owner`. A neutral GD-TP body owns its span, so
+    its elements carry `owner = 'BODY'` while still being pipeline; a frame
+    member carries its own line. The line is what says which piece of steel
+    this is, and the owner says who is responsible for it.
+    """
+    return line_id == PIPELINE_LINE
+
+
+def _ends(problem) -> dict:
+    """{element index: (s_lo, s_hi)}, pipeline-line elements only.
+
+    A LOOKUP THAT RAISES. This replaces `ends.get(i, (0.0, 0.0))`, which
+    returned a zero PAIR for an unknown element -- placing it at s = 0 and
+    then classifying it by whatever region lives there. A strain reported
+    against an element the problem does not have is a broken pairing, not a
+    reading at the origin.
+    """
+    s_of = {i: sv for (i, sv, _y) in problem.nodes}
+    return {idx: tuple(sorted((s_of[n1], s_of[n2])))
+            for (idx, n1, n2, _owner, line_id) in problem.elements
+            if on_pipeline(line_id)}
+
+
+def located_peaks(positions, problem, *, body_owner, s_centre, OD,
+                  zone_s_max, centre_x=0.0, shift_of=None) -> dict:
+    """{'C': {...}, 'P': {...}} -- peak strain and peak moment on the
+    component body and on the pipeline, each WITH ITS LOCATION.
+
+    Item 31, and the ILS-SIMPLE target definition. Four things per region,
+    every one an envelope over the WHOLE passage -- max over positions,
+    never a sum (G3), taken in MATERIAL coordinates so a region is the same
+    piece of steel at every step.
+
+    THE LOCATION IS SIGNED, IN DIAMETERS, FROM THE COMPONENT CENTRE, as
+    ILS-local x: `x_local = s_centre - s`, positive toward the VESSEL. That
+    is the sense `assemble.s_of` and `simple.body_extent` already use, so
+    this column and the plotter agree about which way is which -- and it is
+    why there is no "which end" column. The sign IS the end.
+
+    THE MOMENT PEAK IS ITS OWN MAXIMUM, not the moment at the strain peak.
+    Past yield the M-kappa curve flattens, so the two are not co-located:
+    the campaign's medians are 13.1% in strain against 2.3% in moment for
+    the same cases. Reporting a co-located moment would hide exactly the
+    separation `strain_moment_gap_OD` is asked to predict.
+
+    REGIONS ARE OWNER-FILTERED, not geometric. `C` is the elements the body
+    owns, `P` is the rest of the pipeline run, and anything on another
+    structural line is NEITHER -- see `on_pipeline`.
+    """
+    ends = _ends(problem)
+    owner_of = {idx: owner for (idx, _n1, _n2, owner, _l) in problem.elements}
+    line_of = {idx: line for (idx, _n1, _n2, _o, line) in problem.elements}
+
+    def side(idx):
+        if not on_pipeline(line_of[idx]):
+            return None
+        return 'C' if owner_of[idx] == body_owner else 'P'
+
+    def x_OD(s_mid):
+        return ((s_centre - s_mid) - centre_x) / OD
+
+    out = {k: dict(peak_strain=0.0, strain_x_OD=0.0, strain_s_material=0.0,
+                   strain_shift=0.0, strain_step=-1,
+                   peak_moment=0.0, moment_x_OD=0.0, moment_s_material=0.0,
+                   moment_shift=0.0, moment_step=-1,
+                   n_elements=0, strain_moment_gap_OD=0.0)
+           for k in ('C', 'P')}
+
+    # Element counts come off the MODEL, once. Counting them inside the
+    # position loop would count an element as often as it is reported, which
+    # varies with the band and is not a property of the region.
+    for idx in ends:
+        k = side(idx)
+        if k:
+            out[k]['n_elements'] += 1
+
+    for step, pos in enumerate(positions):
+        shift = pos.shift if shift_of is None else shift_of(pos)
+        moments = {i: m for (i, _s, m) in getattr(pos.result, 'moments', ())}
+        for (idx, _s_mid, eps) in getattr(pos.result, 'strains', ()):
+            if idx not in ends:
+                # not on the pipeline run, or not an element at all. The
+                # second is a broken pairing and must say so.
+                if idx not in owner_of:
+                    raise KeyError(
+                        f'strain reported for element {idx}, which this '
+                        f'problem does not have among its '
+                        f'{len(problem.elements)}. A strain against an '
+                        f'unknown element is a broken pairing, not a '
+                        f'reading at s = 0.')
+                continue
+            lo, hi = ends[idx]
+            if hi + shift >= zone_s_max:        # outside the reporting band
+                continue
+            k = side(idx)
+            if not k:
+                continue
+            r = out[k]
+            s_mid = 0.5 * (lo + hi)
+            if abs(eps) > r['peak_strain']:
+                r.update(peak_strain=abs(eps), strain_x_OD=x_OD(s_mid),
+                         strain_s_material=s_mid, strain_shift=shift,
+                         strain_step=step)
+            m = abs(moments.get(idx, 0.0))
+            if m > r['peak_moment']:
+                r.update(peak_moment=m, moment_x_OD=x_OD(s_mid),
+                         moment_s_material=s_mid, moment_shift=shift,
+                         moment_step=step)
+
+    for r in out.values():
+        # An unmeasured region keeps its 0.0 -- the caller may be writing a
+        # numeric column -- and `measured` is what a reader must consult.
+        # Inventing a value would be worse, and so would hiding the absence.
+        r['measured'] = r['n_elements'] > 0 and r['strain_step'] >= 0
+        r['strain_moment_gap_OD'] = (r['strain_x_OD'] - r['moment_x_OD']
+                                     if r['measured'] else 0.0)
+    return out
+
+
 def region_peaks(positions, problem, geom, zone_s_max, shift_of=None) -> dict:
     """{region: {...}} -- the worst strain and moment in each region, over the
     WHOLE passage, with where and when.
@@ -396,9 +527,11 @@ def region_peaks(positions, problem, geom, zone_s_max, shift_of=None) -> dict:
     """
     if geom is None:
         return {}
-    s_of = {i: sv for (i, sv, _y) in problem.nodes}
-    ends = {idx: sorted((s_of[n1], s_of[n2]))
-            for (idx, n1, n2, _o, _l) in problem.elements}
+    # PIPELINE-LINE ELEMENTS ONLY, and a lookup that raises rather than
+    # defaulting to (0.0, 0.0). Both are item 31; see `on_pipeline` and
+    # `_ends` for what each one was letting through.
+    ends = _ends(problem)
+    known = {idx for (idx, _n1, _n2, _o, _l) in problem.elements}
 
     # BUILT BY MERGING, because a region may be more than one interval:
     # GD-Simple's Xe is the pipe either side of the body, two disjoint
@@ -426,7 +559,15 @@ def region_peaks(positions, problem, geom, zone_s_max, shift_of=None) -> dict:
         shift = pos.shift if shift_of is None else shift_of(pos)
         moments = {i: m for (i, _s, m) in getattr(pos.result, 'moments', ())}
         for (idx, _s_mid, eps) in getattr(pos.result, 'strains', ()):
-            lo, hi = ends.get(idx, (0.0, 0.0))
+            if idx not in ends:
+                if idx not in known:
+                    raise KeyError(
+                        f'strain reported for element {idx}, which this '
+                        f'problem does not have. A strain against an '
+                        f'unknown element is a broken pairing, not a '
+                        f'reading at s = 0.')
+                continue                        # a structure line, not pipe
+            lo, hi = ends[idx]
             if hi + shift >= zone_s_max:        # outside the reporting band
                 continue
             name = region_of_element(lo, hi, geom)

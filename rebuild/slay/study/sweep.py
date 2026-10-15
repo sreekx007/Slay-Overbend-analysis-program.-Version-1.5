@@ -498,12 +498,21 @@ def seed_state(model, scene, problem_kw):
 def run(scene, ils=None, *, L_comp=0.0, step=None,
         clear_before=CLEAR_BEFORE, clear_after=CLEAR_AFTER,
         station=STATION, mode='A', s_centre=None,
-        target_len=None, include_critical=True, seed=True, verbose=False,
+        target_len=None, extra_segments=(),
+        include_critical=True, seed=True, verbose=False,
         emit_unenforced_conn_types=frozenset(), **problem_kw) -> list:
     """Solve the passage. Returns a list of `Position`, one per lay position.
 
     `mode='A'` carries state forward; `mode='B'` solves each position from
     virgin state. Any other keyword goes to `build_problem`.
+
+    `extra_segments` are `MeshWindow`s, and they are EXPLICIT rather than
+    swept up by `**problem_kw` for a reason: `problem_kw` goes to
+    `build_problem`, not `build_model`, so a window passed there would be
+    silently swallowed and the solve would mesh differently from any
+    `passage_model` re-pose of it -- which re-indexes every element and
+    puts the sections table against the wrong ones. Pass the SAME windows
+    to both, the way `target_len` is passed to both.
 
     `include_critical` adds the edge-crossing travels (`critical_shifts`) to
     the schedule whatever `step` lands on. On by default because without them
@@ -531,6 +540,7 @@ def run(scene, ils=None, *, L_comp=0.0, step=None,
     # taking that obligation on rather than evading it (G9).
     model = build_model(scene, ils, s_centre=s_centre,
                         extra_stations=_required_stations(scene),
+                        extra_segments=extra_segments,
                         emit_unenforced_conn_types=emit_unenforced_conn_types,
                         **({} if target_len is None
                            else {'target_len': target_len}))

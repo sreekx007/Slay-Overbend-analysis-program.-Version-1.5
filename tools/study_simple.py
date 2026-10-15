@@ -64,7 +64,7 @@ for p in (REPO / 'rebuild', REPO, REPO / 'tools'):
 from slay.data.materials import material                    # noqa: E402
 from slay.define import simple as sp                        # noqa: E402
 import json                                                 # noqa: E402
-from slay.model.assemble import build_model                 # noqa: E402
+from slay.model.assemble import MeshWindow, build_model      # noqa: E402
 from slay.physics.problem import build_problem              # noqa: E402
 from slay.report import passage as rp                       # noqa: E402
 from slay.report import regions as rg                       # noqa: E402
@@ -89,21 +89,43 @@ def run_reduction(rec, spacing, step_OD, mesh_OD=None):
                    mesh_OD), sm, e_)
 
 
-def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None):
+def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
+           mesh_comp_OD=None, OD=None):
     """Solve the passage and measure it. Pure; prints nothing.
 
     `mesh_OD` is the ELEMENT LENGTH in diameters, not the sweep advance.
     The two are independent and are easy to confuse: `step_OD` is how far
     the pipe moves between positions, `mesh_OD` is how finely it is cut up.
     None leaves the mesher on its ruled density (G10, 2 x OD).
+
+    `mesh_comp_OD` refines the BODY SPAN ALONE, through a `MeshWindow`
+    (item 30). It is the lever the ILS-SIMPLE design needs and `mesh_OD` is
+    not: a global 0.25 x OD takes the 8 in model from 238 elements to 1876
+    to fix a 0.44 m component, where the window costs a handful. Measured at
+    the ruled density, a 1 D body gets TWO elements -- enough for a peak
+    magnitude, not enough for a located one.
+
+    `OD` is the pipe's own diameter, for the diameter-keyed arguments. It
+    defaults to the fixture's 406.4 mm, which is what every earlier caller
+    assumed; a GD-Simple built on another section must pass its own or the
+    windows and the step would be sized in the wrong diameter.
     """
+    OD = D if OD is None else OD
     L = sm.extent[1] - sm.extent[0]
     scene = sweep.scene_for(R=R, spacing=spacing, L_comp=L)
     s_centre = sweep.start_centre(scene, L)
     pkw = dict(elastic_spans=sm.elastic_spans(s_centre),
                E_by_owner=sm.E_by_owner())
-    mkw = {} if mesh_OD is None else dict(target_len=mesh_OD * D)
-    positions = sweep.run(scene, sm.ils, L_comp=L, step=step_OD * D,
+    mkw = {} if mesh_OD is None else dict(target_len=mesh_OD * OD)
+    if mesh_comp_OD is not None:
+        lo, hi = sm.body_span(s_centre)
+        # The SAME window to the solve and to the re-pose. `passage_model`
+        # exists so a re-posed position agrees with the solved one; a window
+        # given to one and not the other re-indexes every element and the
+        # sections table would carry strains against the wrong ones.
+        mkw['extra_segments'] = (MeshWindow(
+            s_lo=lo, s_hi=hi, target_elem_len=mesh_comp_OD * OD),)
+    positions = sweep.run(scene, sm.ils, L_comp=L, step=step_OD * OD,
                           tension=tension_mt * TON, material=material('j2'),
                           **pkw, **mkw)
     recs = rp.measure(positions, scene, L_comp=L)
@@ -117,6 +139,16 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None):
         raise SystemExit('simple_geometry did not recognise this assembly')
     return dict(geom=geom,
                 peaks=rg.region_peaks(positions, p0, geom, env.zone_s_max),
+                # The ILS-SIMPLE targets (item 31): peak strain and peak
+                # moment on the body and on the pipeline, each located from
+                # the component centre. Reported alongside the Xb/Xe band
+                # peaks rather than instead of them, so the one study that
+                # produced both can be read either way while the datasets
+                # move over.
+                located=rg.located_peaks(
+                    positions, p0, body_owner=sp.BODY_ID,
+                    s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
+                    centre_x=sm.centre_x),
                 done=sweep.completion(positions, L, clear_before=1.0,
                                       clear_after=1.0),
                 env=env, n=len(positions),

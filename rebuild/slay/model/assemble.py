@@ -96,6 +96,49 @@ class ModelNode:
 
 
 @dataclass(frozen=True)
+class MeshWindow:
+    """A span an OUTSIDE layer wants meshed finer than the model is.
+
+    Item 30. `target_len` is one number for the whole model, and the only
+    thing that could ask for less over part of it was a component's own
+    `MeshAdvice` -- built inside `component_spec.py`, which is mirrored and
+    hashed, so G7 forbids adding to it. This is the route in that does not.
+
+    `s_lo`/`s_hi` are MATERIAL arc coordinates, the same frame
+    `extra_stations` and `elastic_spans` use, because a caller that knows
+    where a component is knows it in `s` and has no access to a polyline's
+    internal arc origin.
+
+    BOTH ENDS BECOME MANDATORY STATIONS, and they have to: `_claiming_segment`
+    requires CONTAINMENT -- a segment must hold the whole interval between
+    consecutive mandatory stations -- so a window whose ends land
+    mid-interval would claim nothing and silently do nothing. Registering the
+    ends is what makes the window bite, and a window that still cannot be
+    placed is REFUSED rather than ignored.
+
+    It does not win by being external. `_claiming_segment` takes the most
+    refined claimant, so a GD-TT taper asking for 0.063 m keeps it against a
+    coarser window -- the window raises the density where nothing else has an
+    opinion, which is the only thing it is for.
+    """
+    s_lo: float
+    s_hi: float
+    target_elem_len: float
+    min_elements: int = 1
+    line_id: str = 'pipeline'
+
+    def __post_init__(self):
+        if self.s_hi <= self.s_lo:
+            raise ValueError(
+                f'MeshWindow: s_hi ({self.s_hi}) must exceed s_lo '
+                f'({self.s_lo}); a window is a span, not a point')
+        if not self.target_elem_len > 0.0:
+            raise ValueError(
+                f'MeshWindow: target_elem_len must be positive, got '
+                f'{self.target_elem_len!r}')
+
+
+@dataclass(frozen=True)
 class ModelElement:
     index: int
     n1: int
@@ -246,6 +289,7 @@ def build_model(scene,
                 max_ratio: float = 2.0,
                 merge_tol: float = MERGE_TOL,
                 extra_stations=(),
+                extra_segments=(),
                 emit_unenforced_conn_types=frozenset()) -> Model:
     """Assemble one Model. See `docs/modules/T3_assembly_spec.md`.
 
@@ -261,6 +305,10 @@ def build_model(scene,
     node under it cannot be applied at all. `NodeReason` has no member for
     either (finding 4 of the test plan), so they arrive here as bare arc
     positions until it does.
+
+    `extra_segments` are `MeshWindow`s -- spans an outside layer wants
+    meshed finer than `target_len`. See that class: the ends are registered
+    as stations here, which is what lets a window claim anything at all.
 
     `emit_unenforced_conn_types` is a NARROW, OPT-IN widening of
     `SUPPORTED_CONN_TYPES`, and it is not a way around G9. What it buys is
@@ -328,6 +376,37 @@ def build_model(scene,
         reg.add(f'{cid}-{tag}', s_j, y_j, PASS_HEADER, cid)
     for k, s_x in enumerate(extra_stations):
         reg.add(f'PIPE-X{k}', float(s_x), 0.0, PASS_HEADER, 'pipeline')
+    # A WINDOW'S ENDS ARE STATIONS. Registered here, with the other header
+    # stations, because `_claiming_segment` wants containment between
+    # consecutive mandatory stations and these are the stations it will be
+    # between. The registry merges a node onto an existing one within
+    # `merge_tol`, so a window ending exactly at a component end -- which is
+    # the normal case -- adds no node and costs nothing.
+    for k, w in enumerate(extra_segments):
+        # OUTSIDE THE SCENE IS NOT A NO-OP, which is why this is checked
+        # before `reg.add` rather than after the mesh. A header node
+        # registered past the scene end becomes part of the pipeline chain
+        # and the polyline is EXTENDED to reach it: a window at s = 1e6 made
+        # a 1,000,049 m model with a dutifully refined interval at the far
+        # end of it, no error, no warning anyone would read as fatal
+        # (measured 15 Oct 2026, while writing item 30's gate).
+        if not (min(scene.extent) - 1e-9 <= w.s_lo
+                and w.s_hi <= max(scene.extent) + 1e-9):
+            raise AssemblyError(
+                f'MeshWindow {k} spans s {w.s_lo:.4f} to {w.s_hi:.4f}, '
+                f'outside the scene extent '
+                f'{min(scene.extent):.4f} to {max(scene.extent):.4f}. '
+                f'Refused: registering its ends would EXTEND the pipeline '
+                f'to reach them rather than do nothing.')
+        if w.line_id != 'pipeline':
+            raise AssemblyError(
+                f'MeshWindow {k} asks for line {w.line_id!r}; only the '
+                f'pipeline line is supported. A window is converted to arc '
+                f'coordinates by matching its ends against registered part '
+                f'nodes, and only the pipeline run is guaranteed monotone '
+                f'in s for that to be unambiguous.')
+        reg.add(f'PIPE-W{k}lo', float(w.s_lo), 0.0, PASS_HEADER, 'pipeline')
+        reg.add(f'PIPE-W{k}hi', float(w.s_hi), 0.0, PASS_HEADER, 'pipeline')
 
     # Register every IW point on the header BEFORE building any element, so
     # welds are known by the time an element names an id.
@@ -471,7 +550,7 @@ def build_model(scene,
 
     # -- mesh each part element, then issue the final numbers ---------------
     return _mesh_and_number(reg, part_elems, assocs, warnings,
-                            target_len, max_ratio)
+                            target_len, max_ratio, extra_segments)
 
 
 def _remap_elem(e, remap):
@@ -521,11 +600,66 @@ def _check_layout(cid: str, types, slot_xs) -> None:
         f'a singular matrix. Refused, not stiffened (G9).')
 
 
-def _mesh_and_number(reg, part_elems, assocs, warnings, target_len, max_ratio):
+def _window_segments(windows, line_id, seq, pl, reg, placed, tol=1e-9):
+    """`MeshWindow`s on this chain, as `Segment`s in the chain's own arc.
+
+    MATCHED AGAINST PART NODES, NOT INTERPOLATED. The window's ends were
+    registered as stations, so if this chain carries them there is a part
+    node at each end and its arc is known exactly. Interpolating instead
+    would put the window edge a floating-point hair off a station, and
+    `_claiming_segment` wants containment -- so the interval beside it would
+    fall outside the window and silently keep the global density.
+
+    A chain that does not carry both ends contributes nothing and does not
+    mark the window placed; `_mesh_and_number` refuses afterwards if NO
+    chain did.
+    """
+    if not windows:
+        return []
+    # NEAREST NODE WITHIN `merge_tol`, not an exact key. The registry merges
+    # a new node onto an existing one inside that tolerance and keeps the
+    # EXISTING coordinate, so a window end registered at a component end
+    # comes back carrying the component's s, not its own. An exact lookup
+    # would miss it and the window would be refused for being placed
+    # correctly.
+    pairs = [(reg[pid].x, arc) for pid, arc in zip(seq, pl.arcs)]
+
+    def arc_at(s_want):
+        best, d_best = None, MERGE_TOL
+        for s_node, arc in pairs:
+            d = abs(s_node - s_want)
+            if d <= d_best:
+                best, d_best = arc, d
+        return best
+
+    out = []
+    for k, w in enumerate(windows):
+        if w.line_id != line_id:
+            continue
+        a, b = arc_at(float(w.s_lo)), arc_at(float(w.s_hi))
+        if a is None or b is None:
+            continue
+        lo, hi = sorted((a, b))
+        if hi - lo <= tol:
+            continue
+        out.append(Segment(arc_lo=lo, arc_hi=hi,
+                           min_elements=w.min_elements,
+                           target_elem_len=w.target_elem_len,
+                           owner='MeshWindow'))
+        placed.add(k)
+    return out
+
+
+def _mesh_and_number(reg, part_elems, assocs, warnings, target_len,
+                     max_ratio, extra_segments=()):
     """Mesh each part element, then issue the final integer numbers."""
     nodes: list = []
     elements: list = []
     part_index: dict = {}
+    # Which MeshWindows actually claimed something. A window that claimed
+    # nothing is an error, not a no-op, and it can only be known AFTER every
+    # chain has been walked -- the window may belong to any of them.
+    placed: set = set()
 
     def node_for_part(pid: str) -> int:
         if pid not in part_index:
@@ -578,6 +712,9 @@ def _mesh_and_number(reg, part_elems, assocs, warnings, target_len, max_ratio):
                     stiffness_rule=e.stiffness_rule,
                     stiffness_ratio=e.stiffness_ratio))
 
+            segments.extend(_window_segments(
+                extra_segments, line_id, seq, pl, reg, placed))
+
             lm = mesh_line(pl, stations, target_len, segments=segments,
                            max_ratio=max_ratio)
             warnings.extend(f'{line_id}: {w}' for w in lm.warnings)
@@ -615,6 +752,20 @@ def _mesh_and_number(reg, part_elems, assocs, warnings, target_len, max_ratio):
     for a in assocs:
         node_for_part(a.node_a)
         node_for_part(a.node_b)
+
+    unplaced = [k for k in range(len(extra_segments)) if k not in placed]
+    if unplaced:
+        w = extra_segments[unplaced[0]]
+        raise AssemblyError(
+            f'MeshWindow {unplaced[0]} (s {w.s_lo:.4f} to {w.s_hi:.4f}, '
+            f'target {w.target_elem_len:.4f} m) claimed no interval on line '
+            f'{w.line_id!r}, and {len(unplaced)} window(s) in total did not. '
+            f'Its ends were registered as stations, so this means they fell '
+            f'outside the line, or onto a node the registry merged away, or '
+            f'the window spans a gap in the chain. REFUSED rather than '
+            f'ignored: a silently unmeshed window leaves the caller with a '
+            f'mesh column nothing honoured, which is exactly the kind of '
+            f'quiet number item 31 is also about.')
 
     orphans = sorted(set(reg.nodes) - set(part_index))
     if orphans:

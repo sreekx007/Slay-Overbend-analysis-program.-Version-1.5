@@ -8,105 +8,6 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
-### 31. Region peaks must be LOCATED and owner-filtered -- `region_peaks` is neither
-
-- **Raised:** 15 Oct 2026
-- **Related step:** L132/L133 (owner filtering); item 30 (the mesh side of
-  the same design); the ILS-SIMPLE target definitions
-- **Status:** Scoped. Blocks the ILS-SIMPLE dataset from writing a single
-  row, and affects `study_f2` today.
-
-The ILS-SIMPLE targets are the peak strain and the peak moment on two
-owner-filtered regions -- the component body and the pipeline -- each with
-WHERE it occurred, as a signed offset in diameters from the component centre,
-enveloped over every sweep position. `rg.region_peaks` reports none of that
-and has two defects besides.
-
-**What it does today.** It reports band peaks for the Xb/Xe scheme: a
-magnitude per band, no position, and bands defined by arc span rather than by
-element OWNER.
-
-**Three things to fix, and the order matters because the second hides the
-first.**
-
-1. **No owner filter.** A profile's `sections` table holds the pipeline AND
-   every structure's elements at overlapping stations, so a band taken on
-   arc span alone can read a frame element as pipe. That is L132, and it has
-   already been found twice -- once in the figures and once in my own
-   diagnostic. `strain_at` in `Papers/make_figures.py` is the worked
-   precedent: pipe first, structure only where the pipe has no element.
-2. **A silent zero.** `ends.get(i, (0.0, 0.0))` returns a zero pair for an
-   element it has no end data for, so a band with no data reports 0.0 rather
-   than refusing. Combined with (1) this is how 74% of elements came to be
-   misclassified in the withdrawn mesh-ladder finding: the numbers looked
-   plausible because the fallback made them plausible. A missing end must
-   raise, not default.
-3. **No position.** A located peak needs the element's own x, which means
-   carrying `s` back through the measurement and converting to ILS-local x
-   at the component's `centre_x` -- positive toward the vessel, the sense
-   `simple.body_extent` and the plotter already use, so the sign IS the end
-   and no "which end" column is needed.
-
-**And one thing to assert rather than assume.** A located peak over ONE
-element has nowhere to be located: it reports the element centre whatever
-the field does. Ruling 2 on the ILS-SIMPLE mesh floors the body at one
-element, so 31 of its 481 components are in exactly that position. The
-measurement must emit `n_elems` per region alongside the peak so a fit can
-see it, and the dataset must not present a one-element location as a
-measured one.
-
----
-
-### 30. A study cannot refine the mesh over one span -- `build_model` takes one `target_len`
-
-- **Raised:** 15 Oct 2026
-- **Related step:** item 24 (components carry MeshAdvice), item 23 (taper
-  grading); the ILS-SIMPLE training design
-- **Status:** Scoped. Blocks ruling 3 of the ILS-SIMPLE design from being
-  run, and nothing else -- no existing study needs it.
-
-`build_model(scene, ils, ..., target_len=...)` applies ONE element length to
-the whole model. Per-segment element lengths do reach the mesher -- `mesh_line`
-honours `Segment.target_elem_len` and `_claiming_segment` resolves overlaps by
-taking the smallest -- but the only thing that can SET one is a component's own
-`MeshAdvice`, built inside `component_spec.py`. That file is mirrored from
-Slay-ILS-Designer-V1.0 and hashed in `fixtures/mirror_provenance.json`, so G7
-forbids editing it, and `test_config_ownership.py` catches the attempt.
-
-**Why it matters now.** The ILS-SIMPLE design's shortest body is `L1` = 1 D --
-0.219 m at 8 in, SHORTER than one ruled 2 x OD element. A neutral GD-TP's own
-advice is `min_elements = 1, target_elem_len = None`, so the body takes the
-global density and nothing refines it: measured, two elements over the
-shortest body at the ruled density. The only lever available today is the
-global `target_len`, and taking it to 0.25 x OD to fix a 0.44 m component
-takes the whole 8 in model from 238 elements to 1876 -- measured, and 150 of
-the 243 core-hours the first version of that design cost.
-
-**The way in, and it is small.** An `extra_segments=()` argument on
-`build_model`, carrying `(arc_lo, arc_hi, target_elem_len)` triples from the
-caller, merged into the pipeline line's `segments` list before `mesh_line`.
-`assemble.py` is ours, the merge point already exists, and overlap resolution
-is already written. `sweep.passage_model` and `sweep.run` then pass it
-through the way they pass `target_len`.
-
-**What to check when it is written.**
-
-- A refined span must still GRADE back to the surrounding density. Item 23 is
-  the record of what an ungraded size jump costs: a 0.184 m sliver made
-  A2/R70 fail to converge outright and shifted A1/R70's peak by +30% on pure
-  numerical artefact. `max_ratio` already applies; prove it applies here.
-- The span is given in MATERIAL arc coordinates and the component moves every
-  sweep position, so the caller must recompute it per position or pass it in
-  ILS-local x and let the model resolve it. The second is safer; the first is
-  what `elastic_spans` already does, and L109 is the record of what happens
-  when a span is passed once and reused.
-- A refinement window must not silently win over a component's own advice
-  where the two overlap. `_claiming_segment` takes the smallest
-  `target_elem_len`, so a GD-SH taper at `L2/2` keeps its own refinement
-  against a coarser window -- assert it rather than assume it.
-
----
-
 ### 28. Coordinate system is LEFT-HANDED (x right, y down) -- consequences for the solver
 
 - **Raised:** 22 Aug 2026, 13:47 +05:30
@@ -1229,6 +1130,112 @@ rectangular x coincide. This distinction only applies stinger-side.
 ---
 
 ## Resolved
+
+### 31. Region peaks must be LOCATED and owner-filtered -- `region_peaks` was neither
+
+- **Raised:** 15 Oct 2026
+- **Related step:** L132/L133 (owner filtering); item 30 (the mesh side of
+  the same design); the ILS-SIMPLE target definitions
+- **Status:** RESOLVED 15 Oct 2026. Implemented, measured, L137.
+
+**OUTCOME.** `regions.located_peaks` is the measurement the ILS-SIMPLE
+targets need: peak strain and peak moment on the component body and on the
+pipeline, owner-filtered, each with WHERE it occurred, enveloped over the
+whole passage. The location is signed ILS-local x in diameters from the
+component centre -- `x_local = s_centre - s`, positive toward the vessel, the
+sense `assemble.s_of` and `simple.body_extent` already use -- so the sign IS
+the end and there is no "which end" column. The moment peak is its own
+maximum, not the moment at the strain peak: past yield the M-kappa curve
+flattens and the two separate, which is the separation
+`strain_moment_gap_OD` exists to carry.
+
+**THE OWNER FILTER IS KEYED ON `line_id`, NOT `owner`,** and that distinction
+is the whole of `regions.on_pipeline`. A neutral GD-TP body owns its span, so
+its elements carry `owner = 'BODY'` while still being pipeline; a frame
+member carries its own line. The line says which piece of steel this is; the
+owner says who is responsible for it. Both were already in
+`Problem.elements` -- `(index, n1, n2, owner, line_id)` -- and simply not
+read.
+
+**BOTH DEFECTS FIXED IN BOTH PLACES.** `report.regions.region_peaks` and
+`tools/study_f2.region_peaks` each classified by arc span alone and each
+looked ends up with `ends.get(i, (0.0, 0.0))`, which placed an unknown
+element at s = 0 and classified it by whatever lives there. The second hid
+the first: a plausible number came back either way, which is how 74% of
+elements were misclassified in the withdrawn mesh-ladder finding while the
+numbers still looked reasonable. The lookup now RAISES.
+
+`study_f2` is where it mattered: EA-SB F2 Case 1's frame line spans
+s 1.904 to 8.000, directly over the pipeline run, 17 elements under owner
+`SB` on line `SB:GD-SB@+0.0000:frame` -- and that function is where the
+EA-SB X_c and X_e ledger numbers come from.
+
+**THE RESIDUAL, carried deliberately.** A located peak over one or two
+elements has nowhere to be located: it reports an element centre whatever
+the field does, and at the ruled density a body of any length up to 10 D has
+two elements (item 30). `n_elements` therefore travels with every peak, and
+a two-element location must not be presented as a measured one. Item 30's
+resolution target is what takes the ILS-SIMPLE bodies to eight.
+
+Nine tests, `rebuild/tests/test_located_peaks.py`.
+
+---
+
+### 30. A study cannot refine the mesh over one span -- `build_model` takes one `target_len`
+
+- **Raised:** 15 Oct 2026
+- **Related step:** item 24 (components carry MeshAdvice), item 23 (taper
+  grading); the ILS-SIMPLE training design
+- **Status:** RESOLVED 15 Oct 2026. Implemented, measured, L136.
+
+**OUTCOME.** `build_model(extra_segments=(MeshWindow(...),))`. A window is a
+span in material arc coordinates carrying its own `target_elem_len`; its
+ends are registered as header stations, which is what lets it claim anything
+at all, since `_claiming_segment` wants containment between consecutive
+mandatory stations. `sweep.run` takes it EXPLICITLY rather than through
+`**problem_kw` -- that goes to `build_problem`, so a window passed there
+would be swallowed and the solve would mesh differently from any
+`passage_model` re-pose of it, re-indexing every element.
+
+`component_spec.py` is untouched, which was the constraint: the window is a
+caller's refinement, resolved by the same most-refined rule the mesher
+already had, so a GD-TT taper asking for 0.063 m keeps it against a coarser
+window.
+
+**TWO NUMBERS IN THE DESIGN DOCS WERE WRONG, and the measurement is the
+reason to have done this rather than reasoned about it.**
+
+    body length    elements at the ruled 2 x OD    with min(2, L_body/8)
+    1 D                    2                               8
+    2.5 D                  2                               8
+    5 D                    2                               8
+    10 D                   2                               8
+    40 D                  10                              20
+
+The ruled density gives TWO elements over the body at every length up to
+10 D, not the one the arithmetic suggests: the span is bounded by mandatory
+stations and grading splits it once. So `min(2 x OD, L_body)`, written to
+satisfy a one-element floor, is a NO-OP below 10 D -- it meets the floor and
+reduces nothing. Two elements is enough for a peak magnitude and not for a
+LOCATED one, which is what item 31's targets are, so the rule became the
+resolution target `min(2 x OD, L_body / 8)`. Model growth, measured at all
+three sections: 6.7% (S1), 6.9% (S2), 1.7% (S3). The same target applied
+globally is the 238-to-1876 element case that cost 150 of the first
+ILS-SIMPLE design's 243 core-hours.
+
+The cap at 2 x OD is load-bearing: above 16 D, `L_body / 8` is COARSER than
+the ruled density and an uncapped window would make a long body worse.
+
+**THE TRAP, found while writing the gate rather than after.** A window
+outside the scene is not a no-op -- it EXTENDS the model. At s = 1e6 its ends
+were registered as header nodes, the pipeline chain took them in, and the
+polyline reached out to them: a 1,000,049 m model with one dutifully refined
+interval at the far end, no error, and a warning no reader would take as
+fatal. The extent check now runs BEFORE `reg.add`.
+
+Eight tests, `rebuild/tests/test_mesh_window.py`.
+
+---
 
 ### 29. A roller bearing on an attached structure pushes the PIPE, not the structure
 

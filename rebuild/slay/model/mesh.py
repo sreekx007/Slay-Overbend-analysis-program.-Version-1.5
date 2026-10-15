@@ -395,7 +395,15 @@ def _claiming_segment(segments, a, b, tol, warnings):
     hits = [s for s in segments if s.arc_lo - tol <= a and b <= s.arc_hi + tol]
     if len(hits) > 1:
         distinct = {(s.min_elements, s.target_elem_len) for s in hits}
-        if len(distinct) > 1:
+        # A `MeshWindow` is a DELIBERATE second claimant -- an outside layer
+        # asking for a density where the component had no opinion (item 30) --
+        # so it is not the silent-discard hazard this warning exists for.
+        # The resolution below is unchanged: most refined still wins, so a
+        # taper asking for 0.063 m keeps it against a coarser window. The
+        # warning stays for component-against-component, which is the case
+        # that was actually losing a refinement.
+        if len(distinct) > 1 and not any(s.owner == 'MeshWindow'
+                                         for s in hits):
             warnings.append(
                 f'interval {a:.4f}-{b:.4f} claimed by {len(hits)} segments '
                 f'{sorted({s.owner for s in hits})} with differing advice; '

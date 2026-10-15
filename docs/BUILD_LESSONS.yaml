@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 135
+# entries: 137
 
 - id: L001
   area: kernel
@@ -4308,3 +4308,149 @@
          rebuild/tests/test_contact_load_path.py,
          docs/SLAY_MODEL_BUILDING_TRACKER.md]
   date: 2026-10-14
+
+- id: L136
+  area: model
+  class: defect
+  symptom: >-
+    A STUDY COULD NOT REFINE ONE SPAN WITHOUT REFINING THE MODEL, and the
+    workaround cost two thirds of a campaign. The ILS-SIMPLE design needed
+    eight elements over a component as short as 1 D; the only lever was
+    `build_model`'s global `target_len`, and taking it to 0.25 x OD to
+    resolve a 0.44 m body took the whole 8 in model from 238 elements to
+    1876 -- 150 of that design's 243 core-hours, spent refining 2 km of
+    pipeline to measure a component.
+  cause: >-
+    Per-segment element lengths DID reach the mesher -- `mesh_line` honours
+    `Segment.target_elem_len` and `_claiming_segment` already resolved
+    overlaps by taking the smallest -- but the only thing that could SET
+    one was a component's own `MeshAdvice`, built inside
+    `component_spec.py`. That file is mirrored from
+    Slay-ILS-Designer-V1.0 and hashed in `fixtures/mirror_provenance.json`,
+    so G7 forbids adding to it and `test_config_ownership.py` catches the
+    attempt. There was no route in for a CALLER.
+  rule: >-
+    `build_model(extra_segments=(MeshWindow(...),))`. A window is a span in
+    MATERIAL arc coordinates with its own `target_elem_len`; its ends are
+    registered as header stations, which is what lets it claim anything at
+    all, and `_claiming_segment`'s most-refined rule means a GD-TT taper
+    asking for 0.063 m keeps it against a coarser window. `sweep.run` takes
+    it EXPLICITLY, not through `**problem_kw`, which goes to
+    `build_problem`: a window swallowed there would mesh the solve
+    differently from any `passage_model` re-pose of it and re-index every
+    element.
+  rule_detail: >-
+    MEASURED, and two numbers in the design docs were wrong before this.
+    (1) The ruled 2 x OD density gives TWO elements over the body at every
+    length from 1 D to 10 D -- not one, as the arithmetic suggests -- because
+    the span is bounded by mandatory stations and grading splits it once. So
+    `target_len_comp = min(2 x OD, L_body)`, written to satisfy a
+    one-element floor, is a NO-OP below 10 D and reduces nothing.
+    (2) The resolution target `min(2 x OD, L_body / 8)` gives 8 elements at
+    every length and 20 at 40 D, for a model 6.7% (S1), 6.9% (S2) and 1.7%
+    (S3) larger. The same target applied globally is the 238-to-1876 case.
+    The cap at 2 x OD is load-bearing: above 16 D, L_body / 8 is COARSER
+    than the ruled density and an uncapped window would make a long body
+    worse.
+  trap: >-
+    A WINDOW OUTSIDE THE SCENE IS NOT A NO-OP -- IT EXTENDS THE MODEL.
+    Found while writing the gate: a window at s = 1e6 had its ends
+    registered as header nodes, the pipeline chain took them in, and the
+    polyline was extended to reach them. A 1,000,049 m model, one dutifully
+    refined interval at the far end, no error, and a warning no reader would
+    take as fatal. The extent check therefore runs BEFORE `reg.add`, not
+    after the mesh.
+  detect: test_the_unrefined_body_is_two_elements,
+    test_a_window_refines_the_body,
+    test_the_refinement_is_LOCAL,
+    test_a_window_does_not_coarsen_what_asked_for_less,
+    test_the_window_edge_is_graded,
+    test_a_window_outside_the_scene_is_REFUSED_not_ignored,
+    test_a_window_does_not_warn_about_claiming_what_it_is_for,
+    test_run_and_passage_model_mesh_identically
+  refs: [rebuild/slay/model/assemble.py,
+         rebuild/slay/model/mesh.py,
+         rebuild/slay/study/sweep.py,
+         rebuild/tests/test_mesh_window.py,
+         docs/SLAY_MODEL_BUILDING_TRACKER.md]
+  date: 2026-10-15
+
+- id: L137
+  area: measure
+  class: defect
+  symptom: >-
+    A REGION PEAK COULD BE SET BY A FRAME MEMBER, and a strain against an
+    element the problem did not have was reported as a reading at s = 0.
+    Both in the same function, and the second hid the first: a plausible
+    number came back either way, which is why 74% of elements were
+    misclassified in the withdrawn mesh-ladder finding and the numbers still
+    looked reasonable.
+  cause: >-
+    `report.regions.region_peaks` and `tools/study_f2.region_peaks` both
+    classified elements by ARC SPAN alone. A profile's element table holds
+    the pipeline AND every structure's elements at overlapping stations
+    (L132/L133), so wherever the two overlap a frame member was read as
+    pipe. Both also looked ends up with `ends.get(i, (0.0, 0.0))`, which
+    placed an unknown element at s = 0 and then classified it by whatever
+    region lives there.
+  cause_detail: >-
+    MEASURED. EA-SB F2 Case 1's frame line spans s 1.904 to 8.000, directly
+    over the pipeline run, carrying 17 elements under owner `SB` on line
+    `SB:GD-SB@+0.0000:frame`. `study_f2.region_peaks` is where the EA-SB
+    X_c and X_e ledger numbers come from, so that overlap sat underneath
+    published values. The owner and the line were BOTH already in
+    `Problem.elements` -- `(index, n1, n2, owner, line_id)` -- and simply
+    not read.
+  outcome_detail: >-
+    THE FIX CHANGED NO PUBLISHED NUMBER, and the reason is worth more than
+    the fact. Re-run after the filter, all four EA-SB cases came back
+    bit-identical: X_c 1.812 / 2.014 / 2.224 / 2.251%, X_e 0.633 / 0.654 /
+    0.682 / 0.680%. Measured why, on F2 Case 1 at a 4 x OD step: 170 frame
+    strain rows DID reach the classifier across 10 solved positions, so the
+    defect was live, but the frame's worst strain is 0.0416% against the
+    pipe's 2.0233% -- 2.1% of it -- and a max() over a region is always won
+    by the pipe. A stocky frame carries 215-367 kN.m at very low strain.
+    THE MARGIN WAS NOT LARGE EVERYWHERE: X_i, the interior between two
+    connectors, reads 0.081-0.109%, about twice the frame's peak. A
+    stiffer pipe or a slenderer frame would have put the frame's strain
+    above it, and the number would have been wrong with nothing to show
+    it.
+  rule: >-
+    `regions.on_pipeline(line_id)` is the predicate, keyed on `line_id` and
+    NOT on `owner`: a neutral GD-TP body owns its span, so its elements
+    carry `owner = 'BODY'` while still being pipeline, whereas a frame
+    member carries its own line. The line says which piece of steel this
+    is; the owner says who is responsible for it. `_ends` returns
+    pipeline-line elements only and RAISES on an unknown index.
+  rule_detail: >-
+    `regions.located_peaks` is the measurement the ILS-SIMPLE targets need:
+    peak strain and peak moment on the component body (owner-filtered) and
+    on the pipeline, each with WHERE, as signed ILS-local x in diameters
+    from the component centre -- `x_local = s_centre - s`, positive toward
+    the vessel, the sense `assemble.s_of` and `simple.body_extent` already
+    use. The sign IS the end, which is why there is no "which end" column.
+    The moment peak is its OWN maximum, not the moment at the strain peak:
+    past yield the M-kappa curve flattens and the two separate, and the
+    campaign's medians are 13.1% in strain against 2.3% in moment for the
+    same cases.
+  trap: >-
+    A LOCATED PEAK OVER ONE OR TWO ELEMENTS HAS NOWHERE TO BE LOCATED. It
+    reports an element centre whatever the field does, and at the ruled
+    density a body of any length up to 10 D has two elements (L136). So
+    `n_elements` travels with every peak and a two-element location must not
+    be presented as a measured one.
+  detect: test_a_frame_element_is_not_the_pipeline,
+    test_an_element_with_no_ends_RAISES,
+    test_the_location_is_signed_from_the_component_centre,
+    test_the_moment_peak_is_its_own_maximum,
+    test_the_envelope_is_over_every_position,
+    test_a_one_element_region_says_so,
+    test_an_empty_region_is_flagged_not_zeroed,
+    test_region_peaks_also_filters_on_owner,
+    test_region_peaks_raises_on_an_unknown_element
+  refs: [rebuild/slay/report/regions.py,
+         tools/study_f2.py,
+         tools/study_simple.py,
+         rebuild/tests/test_located_peaks.py,
+         docs/SLAY_MODEL_BUILDING_TRACKER.md]
+  date: 2026-10-15

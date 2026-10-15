@@ -66,26 +66,31 @@ the repo's and a silent reinterpretation is the expensive kind of mistake:
                    `lift = V - OD/2`, and V = 0.5 D lifts NOTHING.
     "L2"        -> `L2`, the taper each side. Swept as a multiple of V.
 
-THE MESH RULE (ruling 2). Measured on this build: at the ruled 2 x OD
-density the pipeline mesh puts TWO elements over the shortest Set 1 body,
-which at 1 D is 0.219 m at 8 in -- SHORTER than one ruled element. A
-neutral GD-TP's own mesh advice is `min_elements = 1,
-target_elem_len = None`, so the body takes the global density and nothing
-refines it. So the component span gets its own element length:
+THE MESH RULE (ruling 2), and the ruling's own floor turned out to be met
+already. MEASURED on this build, with the `MeshWindow` of item 30 now in
+place: at the ruled 2 x OD density the body gets TWO elements -- not one --
+at every length from 1 D to 10 D, because the body span is bounded by
+mandatory stations and grading splits it once. So
 
-    target_len_comp = min(2 x OD, L_body)        >= 1 element per body
-    target_len      = 2 x OD                      everywhere else
+    target_len_comp = min(2 x OD, L_body)         <- A NO-OP. Withdrawn.
 
-Local, so the rest of the model is untouched -- which is the whole saving.
-A global `min(2, total/8) x OD` took the 8 in model from 238 elements to
-1876 and would cost most of the campaign.
+changes nothing below 10 D: it satisfies "at least one element" and reduces
+nothing, which is half the instruction unimplemented. Two elements is
+enough for a peak MAGNITUDE and not for a located one -- a located peak
+over two elements has two places it can be -- and the targets of item 31
+are located. So the rule is the resolution target, applied LOCALLY:
 
-    *** THIS NEEDS A BUILD CHANGE BEFORE IT RUNS: tracker item 30.
-    `build_model` takes one `target_len` for the whole model, and
-    per-segment element lengths reach the mesher only from a component's
-    own `mesh_advice`, which lives in mirrored `component_spec.py` (G7).
-    Until `extra_segments` exists, `target_len_comp_m` is a column no
-    runner reads. ***
+    target_len_comp = min(2 x OD, L_body / 8)     >= 8 elements per body
+    target_len      = 2 x OD                       everywhere else
+
+Measured: 8 elements over the body at every length, 20 at 40 D, for a model
+that grows 6.7% (S1), 6.9% (S2) and 1.7% (S3) in element count. The cap at
+2 x OD matters -- without it, L_body / 8 is COARSER than the ruled density
+above 16 D and the window would make a long body worse.
+
+The same resolution target applied GLOBALLY is what cost 150 of the first
+design's 243 core-hours: it took the 8 in model from 238 elements to 1876.
+Locally it costs 7%. That is the whole content of item 30.
 
 THE SWEEP STEP is capped at a quarter of the CONTACT FOOTPRINT -- the flat
 plus both tapers where there is a shroud, the bare body where there is not.
@@ -140,10 +145,16 @@ CONTROL_TENSION = 100.0
 
 SPACING = 9.0                 # m, held: the EA-SB study's roller spacing
 E_STEEL_GPA = 210.0
-MIN_ELEMS_PER_BODY = 1        # ruling 2
+MIN_ELEMS_PER_BODY = 8        # ruling 2, as the resolution target it needs
 MIN_STATIONS_PER_FOOTPRINT = 4
 
-T_FIXED, T_PER_POS = 22.7, 15.0       # measured on this build
+# Cost. T_FIXED and T_PER_POS are calibrated on two measured points: 37.7 s
+# a case at a 2 x OD step and 52.7 s at 1 x OD. MESH_FACTOR is measured
+# separately -- elements with the window over elements without, per set, at
+# all three sections -- and multiplies the PER-POSITION term only, the fixed
+# term being build and mesh rather than solve.
+T_FIXED, T_PER_POS = 22.7, 15.0
+MESH_FACTOR = {'S1': 1.067, 'S2': 1.069, 'S3': 1.017}
 
 
 def _round_half_up(x: float) -> int:
@@ -161,9 +172,10 @@ def step_mult(footprint_OD: float) -> float:
     return min(2.0, footprint_OD / MIN_STATIONS_PER_FOOTPRINT)
 
 
-def seconds(footprint_OD: float) -> float:
-    """Estimated seconds a case. Calibrated on two measured points."""
-    return T_FIXED + T_PER_POS * (2.0 / step_mult(footprint_OD))
+def seconds(footprint_OD: float, tag: str) -> float:
+    """Estimated seconds a case. Calibrated on measured points."""
+    return T_FIXED + (T_PER_POS * (2.0 / step_mult(footprint_OD))
+                      * MESH_FACTOR[tag])
 
 
 def _component(tag, name, ei, lb, v, k, excess):
@@ -189,7 +201,7 @@ def _component(tag, name, ei, lb, v, k, excess):
         overhang_OD=round(0.5 * excess, 4) if shroud else '',
         mesh_comp_OD=round(mc, 4), step_OD=round(step_mult(footprint), 4),
         n_elem_body=max(1, _round_half_up(lb / mc)),
-        sec_est=round(seconds(footprint), 1))
+        sec_est=round(seconds(footprint, tag), 1))
 
 
 def components():

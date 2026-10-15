@@ -58,6 +58,7 @@ sys.path.insert(0, str(REPO / 'tools'))
 import ils_builder                                    # noqa: E402
 import slide                                          # noqa: E402
 from slay.report import passage as rp                 # noqa: E402
+from slay.report import regions as rg                 # noqa: E402
 from slay.study import sweep                          # noqa: E402
 
 FIXTURE = REPO / 'rebuild' / 'fixtures' / 'standard_ils_layouts.json'
@@ -141,14 +142,32 @@ def classify(s_mid, conn, body=None):
 
 
 def region_peaks(position, problem, s_max, body=None):
-    """{region: peak |strain|} for one solved position, inside the band."""
+    """{region: peak |strain|} for one solved position, inside the band.
+
+    PIPELINE-LINE ELEMENTS ONLY, and the lookup RAISES rather than
+    defaulting. Both are item 31, and this function is where the defect
+    mattered most: an EA-SB's frame line runs s 1.904 to 8.000 directly over
+    the pipeline run, so an unfiltered band read frame members as pipe and a
+    strain on the FRAME could set X_c -- while `ends.get(i, (0.0, 0.0))`
+    placed any unknown element at s = 0 and classified it by whatever lives
+    there. The second hid the first: a plausible number came back either way.
+    """
     xy = {i: s for (i, s, _y) in problem.nodes}
     conn = sorted(xy[n1] for (_i, n1, _n2, _t, _l, _s) in problem.connectors)
     ends = {i: sorted((xy[a], xy[b]))
-            for (i, a, b, _o, _l) in problem.elements}
+            for (i, a, b, _o, line_id) in problem.elements
+            if rg.on_pipeline(line_id)}
+    known = {i for (i, _a, _b, _o, _l) in problem.elements}
     out = {r: 0.0 for r in REGIONS}
     for (i, _sm, e) in position.result.strains:
-        a, b = ends.get(i, (0.0, 0.0))
+        if i not in ends:
+            if i not in known:
+                raise KeyError(
+                    f'strain reported for element {i}, which this problem '
+                    f'does not have. A strain against an unknown element is '
+                    f'a broken pairing, not a reading at s = 0.')
+            continue                     # a frame member, not the pipeline
+        a, b = ends[i]
         mid = 0.5 * (a + b)
         if mid + position.shift >= s_max:       # the D6 tip artefact
             continue

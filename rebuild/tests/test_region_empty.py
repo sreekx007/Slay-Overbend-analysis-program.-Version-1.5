@@ -56,7 +56,13 @@ def test_an_unmeasured_region_is_flagged_not_zeroed():
     # one element in each of X2 and X4, none in X3
     nodes = [(0, 1.016, 0.0), (1, 0.339, 0.0), (2, -1.016, 0.0),
              (3, -0.339, 0.0)]
-    elements = [(0, 0, 1, 'pipeline', 0.677), (1, 2, 3, 'pipeline', 0.677)]
+    # `Problem.elements` is (index, n1, n2, owner, LINE_ID). This fixture
+    # carried the element LENGTH in the last slot, which was harmless until
+    # `region_peaks` began filtering on the line (item 31 / L137) -- and then
+    # it filtered BOTH elements out, so this test passed because nothing was
+    # measured anywhere rather than because X3 in particular held none.
+    elements = [(0, 0, 1, 'pipeline', 'pipeline'),
+                (1, 2, 3, 'pipeline', 'pipeline')]
     p = _Problem(nodes, elements)
     pos = [_Pos(0.0, ((0, 0.677, 0.0085), (1, -0.677, 0.0068)))]
 
@@ -78,7 +84,8 @@ def test_frac_of_x2_is_not_computed_against_an_unmeasured_X2():
         s_deep_cat=1.016, s_deep_ves=-1.016,
         s_cat_end=2.032, s_ves_end=-2.032)
     nodes = [(0, 8.0, 0.0), (1, 8.7, 0.0)]
-    elements = [(0, 0, 1, 'pipeline', 0.7)]        # out past the body, X1
+    # the line id, not the length -- see the note above
+    elements = [(0, 0, 1, 'pipeline', 'pipeline')]   # out past the body, X1
     p = _Problem(nodes, elements)
     out = rg.region_peaks([_Pos(0.0, ((0, 8.35, 0.009),))], p, geom,
                           zone_s_max=100.0)
