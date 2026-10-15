@@ -1,7 +1,8 @@
 # Feature list for the ILS-SIMPLE training dataset -- FOR REVIEW, no data yet.
 # One row per column. react_SRn / active_SRn are listed once as a pattern.
-# THREE EXPLICIT SETS, not a sample, under the four rulings of 15 Oct 2026: L_body = L1; V = 0.5 D carries no shroud; the mesh is reduced on the component; a control block at R = 250 m.
-# 181 distinct components (212 specified) x 54 lay configurations + 21 controls = 9795 cases. See propose_cases.py.
+# THREE EXPLICIT SETS, not a sample. L1 (shroud flat) and L_body (component) are INDEPENDENT: L1 = L_body + 0, 4 or 8 D.
+# TARGETS are the peak strain and the peak moment on the component body (C) and on the pipeline (P), each with its LOCATION from the component centre.
+# 481 distinct components (636 specified) x 54 lay configurations + 21 controls = 25995 cases. See propose_cases.py.
 name,group,swept,levels,dtype,unit,role,source,about
 schema_version,provenance,no,,str,-,identifier,runner,version of this column contract
 case_id,provenance,no,,str,-,identifier,runner,"numbered over the whole design then filtered, never the other way (L134)"
@@ -21,25 +22,27 @@ tension_mt,input,YES,"100, 200; 100 in block A",float,MT,design axis,case,"lay t
 spacing,setting,no,9,float,m,setting,case,"roller spacing, held at the EA-SB value"
 EI_ratio,input,YES,"S1 1,2,3,4,6; S2 5,10,20; S3 1,2,4,8",float,-,DESIGN AXIS,case,"body bending stiffness over the pipe. The body carries the PIPELINE section, so I is the pipe's and the ratio is carried entirely by E: E_body = EI_ratio x 210 GPa. Stand-in moduli, not steels"
 E_body,input,derived,210 to 4200 GPa,float,Pa,design axis,case,"EI_ratio x 210 GPa, derived"
-L_body_OD,input,derived,"= L1; S1 1, 2.5, 5; S2 2, 4; S3 10, 20, 30, 40 D",float,D,derived axis,case,"length of the stiffened span. RULING 1: L_body = L1, so the body is the shroud bottom flat and nothing more -- the tapers are plain pipe. The proposal read it as L1 + 2 L2 and that is withdrawn"
+L_body_OD,input,YES,"S1 1, 2.5, 5; S2 2, 4; S3 10, 20, 30, 40 D",float,D,DESIGN AXIS,case,"the COMPONENT: the stiffened span, the thing with a modulus. Independent of L1 -- two earlier readings tied them together (L_body = L1 + 2 L2, then L_body = L1) and both are withdrawn"
 L_body,input,derived,,float,m,design axis,case,L_body_OD x OD
+L1_OD,input,derived,"L_body + 0, 4 or 8 D",float,D,derived axis,case,"the SHROUD bottom flat: the thing a roller bears on. >= L_body and CENTRED on it, because simple.spec gives both halves one centre_x by construction. Blank where there is no shroud"
+L1,input,derived,L1_OD x OD; blank where there is no shroud,float,m,derived axis,case,the shroud flat in metres
+L1_excess_OD,input,YES,"0, 4, 8",float,D,DESIGN AXIS,case,"how much longer the flat is than the body. The axis exists because at excess > 0 the pipeline just outboard of the body is LIFTED but not stiffened, which is a different thing from pipeline that is neither. Blank where there is no shroud"
+overhang_OD,input,derived,"0, 2, 4",float,D,derived axis,case,"L1_excess / 2: how far the lifted flat runs past EACH body end, the shroud being centred on the body"
 lift_OD,input,derived,"0, 0.25, 0.5, 1, 1.5, 2, 2.5 D",float,D,derived axis,case,"how far the shroud holds the pipe off the roller arc, V - 0.5 D. RULING 2: V = 0.5 D lifts nothing, so those rows carry NO shroud (has_shroud = 0) rather than a flush one -- a flush shroud would own the contact while doing nothing, and since item 29 / L135 owning contact decides the load path"
 V,input,derived,blank where there is no shroud,float,m,design axis,case,"pipe CENTRELINE down to the shroud bottom flat, which is how GD-SH and the fixture define it. NOT the clearance under the pipe"
 V_OD,input,YES,"S1 0.75; S2 1.5, 3; S3 1, 2, 2.5; blank at 0.5",float,D,DESIGN AXIS,case,"the given ""Depth"", in diameters. The specified 0.5 D level is carried as has_shroud = 0, not as V = 0.5"
-L1_OD,input,YES,"S1 1, 2.5, 5; S2 2, 4; S3 10, 20, 30, 40",float,D,DESIGN AXIS,case,length of the shroud bottom flat
-L1,input,derived,,float,m,design axis,case,L1_OD x OD
 L2_OD,input,derived,V and 2 V; blank where there is no shroud,float,D,derived axis,case,"taper length each side. Swept as a multiple of the DEPTH, not of the diameter, so the ramp angle is held across each set"
 L2_over_V,input,YES,"1, 2; blank where there is no shroud",float,-,design axis,case,which of the two taper levels this row is; L2 = L2_over_V x V
-has_shroud,input,derived,"0, 1",int,-,flag,case,"0 where V = 0.5 D: a body alone, no GD-SH. 31 of the 181 components. It is also what collapses 31 specified rows: with no shroud, L2 names nothing, so the two L2 levels are ONE component"
-footprint_OD,input,derived,1 to 50 D,float,D,derived axis,case,"WHAT THE ROLLER SEES: L1 + 2 L2 with a shroud, the bare body without one. The sweep step is sized against this, not against the body"
+has_shroud,input,derived,"0, 1",int,-,flag,case,"0 where V = 0.5 D: a body alone, no GD-SH. 31 of the 481 components. It is also what collapses 155 specified rows -- with no shroud, L1 and L2 both name nothing, so the three L1 levels and two L2 levels are ONE component specified six times"
+footprint_OD,input,derived,1 to 58 D,float,D,derived axis,case,"WHAT THE ROLLER SEES: L1 + 2 L2 with a shroud, the bare body without one. The sweep step is sized against this, not against the body -- so decoupling L1 made most of the design CHEAPER, a longer flat being a longer footprint to step across"
 travel_OD,setting,no,5,float,D,setting,case,sweep travel in diameters plus the component length
 step_OD,setting,derived,"min(2, footprint/4)",float,D,setting,case,"sweep advance in D, capped at a quarter of the contact footprint. A 2 D feature advancing 2 D a step is stepped over, and no mesh refinement recovers a peak the sweep never visited. This is the whole cost driver: positions go as 1/step"
 target_len_m,setting,no,2 x OD,float,m,setting,case,"element length away from the component -- the ruled density, unchanged"
 target_len_comp_m,setting,derived,"min(2 x OD, L_body)",float,m,setting,case,"element length ON THE COMPONENT (ruling 3), floor one element over the body. NEEDS A BUILD CHANGE: build_model takes one target_len for the whole model and per-segment lengths reach the mesher only from a component mesh_advice, which is mirrored (G7). The way in is an extra_segments argument on build_model. Until that exists no runner reads this column"
 mesh_rule,setting,no,"component min(2 x OD, L_body); 2 x OD elsewhere",str,-,setting,case,"LOCAL, not global (ruling 3). The proposal refined globally to min(2, total/8) x OD, which took the 8 in model from 238 elements to 1876 and cost 150 of its 243 core-hours. Local refinement costs a handful of elements a case"
 material,setting,no,j2,str,-,setting,case,the PIPE is j2; the body is elastic by construction and cannot yield
-body_covers_shroud,derived,no,,bool,-,feature,report,"whether the stiffened span contains the whole lifted footprint. FALSE is where the EA-SB reduction failed, so a fit should be able to see it"
-span_over_footprint,derived,no,,float,-,feature,arithmetic,"L_body / (L1 + 2 L2); the degree behind that flag. 0.73 agreed to -1.7%, 0.36 to -33.1% on the three EA-SB cases"
+body_covers_shroud,derived,derived,always 0 at excess > 0,bool,-,feature,report,the body no longer covers the flat by construction; at L1_excess 4 and 8 D it covers the middle of it
+span_over_footprint,derived,no,"L_body / footprint, 0.17 to 1.0",float,-,feature,arithmetic,how much of what the roller touches is stiffened
 curvature,derived,no,,float,1/m,feature,arithmetic,1/R
 EI_pipe,derived,no,,float,N.m^2,feature,arithmetic,pipe bending stiffness
 eps_pure_bend_pct,derived,no,,float,%,feature,arithmetic,"D/2R, the analytical pure-bending strain"
@@ -50,19 +53,11 @@ lift_over_sag,derived,no,,float,-,feature,arithmetic,the lift against that sag -
 eps_yield_pct,derived,no,,float,%,feature,arithmetic,yield strain of the material in force
 bend_over_yield,derived,no,,float,-,feature,arithmetic,pure-bend strain over yield
 axial_over_yield,derived,no,,float,-,feature,arithmetic,tension alone against yield
-Xb_strain_pct,target,no,,float,%,TARGET,report,peak strain INSIDE the body -- the elastic span
-Xe_strain_pct,target,no,,float,%,TARGET,report,"peak strain OUTSIDE it, in the pipeline either side. TWO spans, not one"
-Xb_over_Xe,target,no,,float,-,TARGET,derived,"the question the scheme is drawn to answer: does the component carry more strain than the pipe it displaces, or less"
-peak_strain_pct,target,no,,float,%,TARGET,report,"the larger of the two, which is what a designer reads"
-peak_strain_region,target,no,,str,-,target detail,report,Xb or Xe -- WHICH piece of steel the peak is in; on every EA-SB and GD-TP reduction so far it is Xe
-Xb_moment_knm,target,no,,float,kN.m,TARGET,report,body moment; the quantity the benchmark campaign reproduces to a median 2.3% against 13.1% for strain
-Xe_moment_knm,target,no,,float,kN.m,target detail,report,moment outside the body
+peak_strain_pct,target,no,"max(C_strain_pct, P_strain_pct)",float,%,TARGET,report,"the worse of the two regions, kept so this dataset is comparable with the plain-pipe one"
 contact_lift_max,target,no,,float,m,TARGET,report,deepest centreline lift any station saw. Without it a lift-0 row cannot be told from plain pipe
 react_SR1_kN,target,no,,float,kN,TARGET,report,"per-station reaction, push positive; 0.0 is a MEASURED zero, read active_SR1 beside it"
 active_SR1,target,no,,bool,-,target detail,report,whether that station carried anything
 n_active,target,no,,int,-,target detail,report,how many stations were in contact
-Xb_n_elems,status,no,,int,-,evidence,report,elements inside the body. A region strain from one element is reporting a mesh
-Xe_n_elems,status,no,,int,-,evidence,report,elements outside it
 equil_resid_frac,status,no,,float,-,evidence,report,"vertical equilibrium residual over slots and the anchor, per row"
 status,status,no,,str,-,evidence,runner,ok or failed; a refusal is a result and is kept
 error,status,no,,str,-,evidence,runner,"why, in words"
@@ -72,3 +67,20 @@ complete,status,no,,bool,-,evidence,runner,did it sweep its whole travel; a trun
 over_table,status,no,,bool,-,evidence,derived,"worst strain past the end of the material curve -- can only happen in the PIPE, never the body"
 elem_over_OD,status,no,,float,-,evidence,derived,mesh element over pipe OD
 seconds,status,no,,float,s,evidence,runner,solve time
+C_strain_pct,target,no,envelope over the whole passage,float,%,TARGET,solved,"peak |strain| on the component body (body-owned elements), maximum over every sweep position. Magnitude, not signed"
+C_strain_x_OD,target,no,signed,float,D,TARGET,solved,"WHERE that peak strain is. ILS-local x in DIAMETERS from the component centre, positive toward the VESSEL -- the same sense as centre_x and body_extent, so the plotter and this column agree. Signed, which is why no separate ""which end"" column is needed"
+C_moment_knm,target,no,envelope over the whole passage,float,kN.m,TARGET,solved,"peak |moment| on the component body (body-owned elements), maximum over every sweep position. Its OWN maximum -- not the moment at the strain peak, which is not recorded: past yield the M-kappa curve flattens and the two are not co-located, and the located peaks are what carry that"
+C_moment_x_OD,target,no,signed,float,D,TARGET,solved,"WHERE that peak moment is. ILS-local x in DIAMETERS from the component centre, positive toward the VESSEL -- the same sense as centre_x and body_extent, so the plotter and this column agree. Signed, which is why no separate ""which end"" column is needed"
+C_strain_moment_gap_OD,target,no,signed difference,float,D,derived target,solved,"C_strain_x_OD - C_moment_x_OD: how far apart the two peaks sit on the component body. Derivable from the two columns, carried because it is the thing being asked of the surrogate"
+C_strain_shift_m,target,no,,float,m,evidence,solved,"the sweep position at which C_strain_pct occurred, so a row can be re-solved at its own worst step"
+C_moment_shift_m,target,no,,float,m,evidence,solved,the sweep position at which C_moment_knm occurred
+C_n_elems,status,no,,int,-,evidence,solved,how many body-owned elements the peak was taken over. One element is a located peak with nowhere to be located
+P_strain_pct,target,no,envelope over the whole passage,float,%,TARGET,solved,"peak |strain| on the pipeline (pipe-owned elements), maximum over every sweep position. Magnitude, not signed"
+P_strain_x_OD,target,no,signed,float,D,TARGET,solved,"WHERE that peak strain is. ILS-local x in DIAMETERS from the component centre, positive toward the VESSEL -- the same sense as centre_x and body_extent, so the plotter and this column agree. Signed, which is why no separate ""which end"" column is needed"
+P_moment_knm,target,no,envelope over the whole passage,float,kN.m,TARGET,solved,"peak |moment| on the pipeline (pipe-owned elements), maximum over every sweep position. Its OWN maximum -- not the moment at the strain peak, which is not recorded: past yield the M-kappa curve flattens and the two are not co-located, and the located peaks are what carry that"
+P_moment_x_OD,target,no,signed,float,D,TARGET,solved,"WHERE that peak moment is. ILS-local x in DIAMETERS from the component centre, positive toward the VESSEL -- the same sense as centre_x and body_extent, so the plotter and this column agree. Signed, which is why no separate ""which end"" column is needed"
+P_strain_moment_gap_OD,target,no,signed difference,float,D,derived target,solved,"P_strain_x_OD - P_moment_x_OD: how far apart the two peaks sit on the pipeline. Derivable from the two columns, carried because it is the thing being asked of the surrogate"
+P_strain_shift_m,target,no,,float,m,evidence,solved,"the sweep position at which P_strain_pct occurred, so a row can be re-solved at its own worst step"
+P_moment_shift_m,target,no,,float,m,evidence,solved,the sweep position at which P_moment_knm occurred
+P_n_elems,status,no,,int,-,evidence,solved,how many pipe-owned elements the peak was taken over. One element is a located peak with nowhere to be located
+peak_strain_on,target,no,"C, P",str,-,TARGET,solved,"which region the overall peak strain is on. On every reduction measured so far it is the PIPELINE, outboard of the body, which is the thing a designer needs to be told"

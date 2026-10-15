@@ -8,6 +8,55 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 31. Region peaks must be LOCATED and owner-filtered -- `region_peaks` is neither
+
+- **Raised:** 15 Oct 2026
+- **Related step:** L132/L133 (owner filtering); item 30 (the mesh side of
+  the same design); the ILS-SIMPLE target definitions
+- **Status:** Scoped. Blocks the ILS-SIMPLE dataset from writing a single
+  row, and affects `study_f2` today.
+
+The ILS-SIMPLE targets are the peak strain and the peak moment on two
+owner-filtered regions -- the component body and the pipeline -- each with
+WHERE it occurred, as a signed offset in diameters from the component centre,
+enveloped over every sweep position. `rg.region_peaks` reports none of that
+and has two defects besides.
+
+**What it does today.** It reports band peaks for the Xb/Xe scheme: a
+magnitude per band, no position, and bands defined by arc span rather than by
+element OWNER.
+
+**Three things to fix, and the order matters because the second hides the
+first.**
+
+1. **No owner filter.** A profile's `sections` table holds the pipeline AND
+   every structure's elements at overlapping stations, so a band taken on
+   arc span alone can read a frame element as pipe. That is L132, and it has
+   already been found twice -- once in the figures and once in my own
+   diagnostic. `strain_at` in `Papers/make_figures.py` is the worked
+   precedent: pipe first, structure only where the pipe has no element.
+2. **A silent zero.** `ends.get(i, (0.0, 0.0))` returns a zero pair for an
+   element it has no end data for, so a band with no data reports 0.0 rather
+   than refusing. Combined with (1) this is how 74% of elements came to be
+   misclassified in the withdrawn mesh-ladder finding: the numbers looked
+   plausible because the fallback made them plausible. A missing end must
+   raise, not default.
+3. **No position.** A located peak needs the element's own x, which means
+   carrying `s` back through the measurement and converting to ILS-local x
+   at the component's `centre_x` -- positive toward the vessel, the sense
+   `simple.body_extent` and the plotter already use, so the sign IS the end
+   and no "which end" column is needed.
+
+**And one thing to assert rather than assume.** A located peak over ONE
+element has nowhere to be located: it reports the element centre whatever
+the field does. Ruling 2 on the ILS-SIMPLE mesh floors the body at one
+element, so 31 of its 481 components are in exactly that position. The
+measurement must emit `n_elems` per region alongside the peak so a fit can
+see it, and the dataset must not present a one-element location as a
+measured one.
+
+---
+
 ### 30. A study cannot refine the mesh over one span -- `build_model` takes one `target_len`
 
 - **Raised:** 15 Oct 2026

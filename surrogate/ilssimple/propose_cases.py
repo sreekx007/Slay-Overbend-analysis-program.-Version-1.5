@@ -7,7 +7,7 @@ Writes the case list the dataset will run, so the DESIGN can be reviewed
 before any of it is solved. It solves nothing and imports no solver.
 
 THE DESIGN IS GIVEN, NOT SAMPLED. An earlier version of this file drew a
-Latin hypercube over four continuous axes. It was replaced on 15 Oct 2026
+Latin hypercube over four continuous axes; it was replaced on 15 Oct 2026
 by three explicit factorial SETS, specified level by level, because the
 levels carry engineering intent a space-filling sample cannot: Set 1 is
 short and stiff, Set 2 is short and deep, Set 3 is long and moderate. The
@@ -15,31 +15,41 @@ sets are kept separate -- and carried in a `set` column -- so a surrogate
 can be fitted per set or pooled, and so a result can be read back against
 the intent that produced it.
 
-    Set 1  short thick comps    EI 1,2,3,4,6     L1 1, 2.5, 5 D    V 0.5, 0.75 D
-    Set 2  short large-OD comps EI 5,10,20       L1 2, 4 D         V 1.5, 3 D
-    Set 3  long simplified      EI 1,2,4,8       L1 10,20,30,40 D  V 0.5,1,2,2.5 D
+    Set 1  short thick comps    EI 1,2,3,4,6     L_body 1, 2.5, 5 D   V 0.5, 0.75 D
+    Set 2  short large-OD comps EI 5,10,20       L_body 2, 4 D        V 1.5, 3 D
+    Set 3  long simplified      EI 1,2,4,8       L_body 10,20,30,40 D V 0.5,1,2,2.5 D
 
-    every set:  L2 = V and L2 = 2 V        (the taper scales with the depth)
+    every set:  L2 = V and L2 = 2 V          (the taper scales with the depth)
+                L1 = L_body, L_body + 4 D, L_body + 8 D
 
-FOUR RULINGS, 15 Oct 2026, and each one is implemented here rather than
-noted:
+L1 AND L_BODY ARE INDEPENDENT, and that correction is the reason this file
+was rewritten a second time. `L_body` is the COMPONENT -- the stiffened
+span, the thing with a modulus. `L1` is the SHROUD's bottom flat -- the
+thing a roller bears on. An earlier reading tied them together (first as
+L_body = L1 + 2 L2, then as L_body = L1); both are withdrawn. They are
+swept as a body length and an EXCESS over it, so the three L1 levels mean
+"the flat ends with the body", "the flat runs 2 D past each body end" and
+"4 D past each body end" -- the shroud is centred on the body, because
+`simple.spec` gives both halves one `centre_x` by construction.
 
-  1. `L_body = L1`. The stiffened body is the shroud's bottom FLAT and
-     nothing more -- the tapers are plain pipe. The proposal's reading was
-     `L_body = L1 + 2 L2`; it is withdrawn.
-  2. `V = 0.5 D` lifts nothing, so those rows carry NO SHROUD at all.
-  3. The mesh is reduced ON THE COMPONENT, with a floor of one element over
-     the component length. Local, not global.
-  4. A control block at R = 250 m.
+That excess is the point of the axis: the pipeline just outboard of the
+body is then LIFTED but not stiffened, which is a different thing from
+pipeline that is neither.
 
-RULINGS 1 AND 2 TOGETHER COLLAPSE 31 ROWS, which is worth stating because
-neither one does it alone. A zero-lift component has no shroud, so `L2`
-describes nothing; under the old reading it still set `L_body`, so the two
-`L2` levels stayed distinct. Under `L_body = L1` they are the SAME
-COMPONENT, specified twice. 212 specified -> 181 distinct: Set 1 loses 15
-of 60, Set 3 loses 16 of 128, Set 2 loses none because it has no zero-lift
-level. They are dropped rather than run, and `n_specified` in the header
-records that they were asked for.
+THE RULINGS, 15 Oct 2026, each implemented here rather than noted:
+
+  1. V = 0.5 D lifts nothing, so those rows carry NO SHROUD at all.
+  2. The mesh is reduced ON THE COMPONENT, floor one element over the body.
+     Local, not global.
+  3. A control block at R = 250 m.
+
+V = 0.5 D COLLAPSES 155 OF THE 636 SPECIFIED ROWS. With no shroud there is
+no flat and no taper, so L1 and L2 both describe nothing and the component
+is just (EI_ratio, L_body): the three L1 levels and the two L2 levels are
+one component specified six times. Set 1 keeps 105 of 180, Set 3 keeps 304
+of 384, Set 2 keeps all 72 because it has no zero-lift level. 481 distinct
+remain. They are DROPPED rather than run, and `n_specified` in both file
+headers records that they were asked for.
 
 WHAT THE GIVEN NAMES MEAN HERE, written down because two of them are not
 the repo's and a silent reinterpretation is the expensive kind of mistake:
@@ -48,17 +58,18 @@ the repo's and a silent reinterpretation is the expensive kind of mistake:
                    is the pipe's and the ratio is carried entirely by E:
                    E_body = EI_ratio x 210 GPa. These are stand-in moduli,
                    not steels.
-    "L1"        -> `L1`, the shroud's bottom FLAT, and `L_body = L1`
-                   (ruling 1).
+    "L_body"    -> `L_body`, the component: the stiffened span.
+    "L1"        -> `L1`, the shroud's bottom flat, >= L_body and centred on
+                   it.
     "Depth"     -> `V`, pipe CENTRELINE down to the shroud bottom flat,
                    which is how GD-SH and the fixture define it. So
                    `lift = V - OD/2`, and V = 0.5 D lifts NOTHING.
     "L2"        -> `L2`, the taper each side. Swept as a multiple of V.
 
-THE MESH RULE (ruling 3). Measured on this build: at the ruled 2 x OD
-density the pipeline mesh puts TWO elements over the shortest Set 1 body --
-and under ruling 1 that body is now 1 D, 0.219 m at 8 in, SHORTER than one
-ruled element. A neutral GD-TP's own mesh advice is `min_elements = 1,
+THE MESH RULE (ruling 2). Measured on this build: at the ruled 2 x OD
+density the pipeline mesh puts TWO elements over the shortest Set 1 body,
+which at 1 D is 0.219 m at 8 in -- SHORTER than one ruled element. A
+neutral GD-TP's own mesh advice is `min_elements = 1,
 target_elem_len = None`, so the body takes the global density and nothing
 refines it. So the component span gets its own element length:
 
@@ -66,29 +77,26 @@ refines it. So the component span gets its own element length:
     target_len      = 2 x OD                      everywhere else
 
 Local, so the rest of the model is untouched -- which is the whole saving.
-The proposal's global `min(2, total/8) x OD` took the 8 in model from 238
-elements to 1876 and cost 150 of its 243 core-hours; this costs a handful
-of elements per case.
+A global `min(2, total/8) x OD` took the 8 in model from 238 elements to
+1876 and would cost most of the campaign.
 
-    *** THIS NEEDS A BUILD CHANGE BEFORE IT RUNS. `build_model` takes one
-    `target_len` for the whole model, and per-segment element lengths reach
-    the mesher only from a component's own `mesh_advice` -- which lives in
-    `component_spec.py` and is MIRRORED, so G7 forbids editing it. The way
-    in is an `extra_segments` argument on `build_model` (`assemble.py` is
-    ours), merged into the pipeline line's segment list, where
-    `_claiming_segment` already resolves overlaps by smallest
-    `target_elem_len`. Until that exists, `target_len_comp_m` in this case
-    list is a column no runner reads. ***
+    *** THIS NEEDS A BUILD CHANGE BEFORE IT RUNS: tracker item 30.
+    `build_model` takes one `target_len` for the whole model, and
+    per-segment element lengths reach the mesher only from a component's
+    own `mesh_advice`, which lives in mirrored `component_spec.py` (G7).
+    Until `extra_segments` exists, `target_len_comp_m` is a column no
+    runner reads. ***
 
 THE SWEEP STEP is capped at a quarter of the CONTACT FOOTPRINT -- the flat
-plus both tapers where there is a shroud, the body alone where there is
-not. A 2 D feature advancing 2 D a step is stepped over, and no mesh
-refinement recovers a peak the sweep never visited. This is now the whole
-cost driver: positions go as 1/step.
+plus both tapers where there is a shroud, the bare body where there is not.
+A 2 D feature advancing 2 D a step is stepped over, and no mesh refinement
+recovers a peak the sweep never visited. With the mesh local, this is the
+whole cost driver: positions go as 1/step. Decoupling L1 made most of the
+design CHEAPER, because a flat 4 or 8 D longer than the body is a longer
+footprint to step across.
 
 COST IS CALIBRATED ON TWO MEASURED POINTS, 37.7 s a case at a 2 x OD step
-and 52.7 s at 1 x OD, giving `t = 22.7 + 15.0 x (2/step_mult)`. The mesh
-term is gone from the estimate because the refinement is local now.
+and 52.7 s at 1 x OD, giving `t = 22.7 + 15.0 x (2/step_mult)`.
 """
 
 from __future__ import annotations
@@ -102,13 +110,14 @@ HERE = Path(__file__).resolve().parent
 # -- the three component sets, verbatim -------------------------------------
 SETS = {
     'S1': dict(name='short thick', EI=(1.0, 2.0, 3.0, 4.0, 6.0),
-               L1=(1.0, 2.5, 5.0), V=(0.5, 0.75)),
+               L_body=(1.0, 2.5, 5.0), V=(0.5, 0.75)),
     'S2': dict(name='short large-OD', EI=(5.0, 10.0, 20.0),
-               L1=(2.0, 4.0), V=(1.5, 3.0)),
+               L_body=(2.0, 4.0), V=(1.5, 3.0)),
     'S3': dict(name='long simplified', EI=(1.0, 2.0, 4.0, 8.0),
-               L1=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0, 2.5)),
+               L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0, 2.5)),
 }
 L2_OVER_V = (1.0, 2.0)
+L1_EXCESS = (0.0, 4.0, 8.0)   # D; L1 = L_body + excess, shroud centred
 V_FLUSH = 0.5                 # D; the depth at which the shroud lifts nothing
 
 # -- the lay block, a full factorial ----------------------------------------
@@ -117,20 +126,21 @@ D_OVER_T = (15.0, 20.0, 25.0)
 R_VALUES = (85.0, 115.0, 140.0)
 TENSION_VALUES = (100.0, 200.0)
 
-# -- the control block (ruling 4) -------------------------------------------
+# -- the control block (ruling 3) -------------------------------------------
 # At EI_ratio = 1 with no lift the body differs from plain pipe in exactly
-# one way: it cannot yield. So WHERE NOTHING YIELDS it must read identically
-# inside and outside the body, and that one figure verifies the modulus
-# override, the elastic law and the Xb/Xe boundary at once. None of the
-# three design radii qualifies -- all of them yield -- which is why this
-# block exists at a radius the design does not otherwise use.
+# one way: it cannot yield. So WHERE NOTHING YIELDS the component body and
+# the pipeline must read the SAME peak strain, which is the check that the
+# modulus override and the elastic law are both wired up. The peak
+# LOCATIONS are not controlled by it -- the curvature field is uniform over
+# the roller, so the located peak lands wherever the mesh puts it, and a
+# control on that would be a control on the mesh.
 CONTROL_R = 250.0
-CONTROL_DT = 20.0             # the middle wall; the control is about the
-CONTROL_TENSION = 100.0       # body, not the section or the tension
+CONTROL_DT = 20.0
+CONTROL_TENSION = 100.0
 
 SPACING = 9.0                 # m, held: the EA-SB study's roller spacing
 E_STEEL_GPA = 210.0
-MIN_ELEMS_PER_BODY = 1        # ruling 3
+MIN_ELEMS_PER_BODY = 1        # ruling 2
 MIN_STATIONS_PER_FOOTPRINT = 4
 
 T_FIXED, T_PER_POS = 22.7, 15.0       # measured on this build
@@ -142,7 +152,7 @@ def _round_half_up(x: float) -> int:
 
 
 def mesh_comp_mult(L_body_OD: float) -> float:
-    """Element length ON THE COMPONENT, in D. Ruling 3."""
+    """Element length ON THE COMPONENT, in D. Ruling 2."""
     return min(2.0, L_body_OD / MIN_ELEMS_PER_BODY)
 
 
@@ -156,23 +166,29 @@ def seconds(footprint_OD: float) -> float:
     return T_FIXED + T_PER_POS * (2.0 / step_mult(footprint_OD))
 
 
-def _component(tag, name, ei, l1, v, k):
-    """One component record. `L_body = L1` (ruling 1)."""
+def _component(tag, name, ei, lb, v, k, excess):
+    """One component record. `L1` and `L_body` are independent."""
     shroud = v > V_FLUSH
+    l1 = lb + excess
     l2 = k * v
     # WHAT THE ROLLER SEES, which is what the sweep step is sized against:
     # flat plus both tapers with a shroud, the bare body without one.
-    footprint = l1 + 2.0 * l2 if shroud else l1
-    mc = mesh_comp_mult(l1)
+    footprint = l1 + 2.0 * l2 if shroud else lb
+    mc = mesh_comp_mult(lb)
     return dict(
         set=tag, set_name=name, EI_ratio=ei,
         E_body_GPa=round(ei * E_STEEL_GPA, 1),
-        L1_OD=l1, L_body_OD=l1,
+        L_body_OD=lb,
+        L1_OD=round(l1, 4) if shroud else '',
+        L1_excess_OD=excess if shroud else '',
         L2_over_V=k if shroud else '', L2_OD=round(l2, 4) if shroud else '',
         V_OD=v if shroud else '', lift_OD=round(v - 0.5, 4) if shroud else 0.0,
         has_shroud=int(shroud), footprint_OD=round(footprint, 4),
+        # how far the lifted flat runs past each body end: 0 where the flat
+        # ends with the body, and the whole point of the L1 axis where not
+        overhang_OD=round(0.5 * excess, 4) if shroud else '',
         mesh_comp_OD=round(mc, 4), step_OD=round(step_mult(footprint), 4),
-        n_elem_body=max(1, _round_half_up(l1 / mc)),
+        n_elem_body=max(1, _round_half_up(lb / mc)),
         sec_est=round(seconds(footprint), 1))
 
 
@@ -180,17 +196,17 @@ def components():
     """(distinct components, how many were specified).
 
     Deduplicated on the IDENTITY of the built component, not on the levels
-    that were asked for: under rulings 1 and 2 a zero-lift row is a body
-    alone, so its L2 level names nothing and the two levels are one case.
+    that were asked for: a zero-lift row is a body alone, so its L1 and L2
+    levels name nothing and the six combinations are one case.
     """
     out, seen, n_spec = [], set(), 0
     for tag, s in SETS.items():
-        for ei, l1, v, k in itertools.product(s['EI'], s['L1'], s['V'],
-                                              L2_OVER_V):
+        for ei, lb, v, k, ex in itertools.product(
+                s['EI'], s['L_body'], s['V'], L2_OVER_V, L1_EXCESS):
             n_spec += 1
-            c = _component(tag, s['name'], ei, l1, v, k)
-            key = (tag, c['EI_ratio'], c['L_body_OD'], c['V_OD'],
-                   c['L2_OD'], c['has_shroud'])
+            c = _component(tag, s['name'], ei, lb, v, k, ex)
+            key = (tag, c['EI_ratio'], c['L_body_OD'], c['V_OD'], c['L2_OD'],
+                   c['L1_OD'], c['has_shroud'])
             if key in seen:
                 continue
             seen.add(key)
@@ -212,10 +228,9 @@ def _resolve(c, g, block):
     r.update(g)
     r['block'] = block
     OD = g['OD']
+    m = lambda key: round(c[key] * OD, 6) if c[key] != '' else ''  # noqa: E731
     r['L_body'] = round(c['L_body_OD'] * OD, 6)
-    r['L1'] = round(c['L1_OD'] * OD, 6)
-    r['L2'] = round(c['L2_OD'] * OD, 6) if c['has_shroud'] else ''
-    r['V'] = round(c['V_OD'] * OD, 6) if c['has_shroud'] else ''
+    r['L1'], r['L2'], r['V'] = m('L1_OD'), m('L2_OD'), m('V_OD')
     r['target_len_m'] = round(2.0 * OD, 6)
     r['target_len_comp_m'] = round(c['mesh_comp_OD'] * OD, 6)
     r['step_m'] = round(c['step_OD'] * OD, 6)
@@ -242,14 +257,15 @@ def cases():
     return out, comps, n_spec
 
 
-COMP_COLS = ('set', 'set_name', 'EI_ratio', 'E_body_GPa', 'L1_OD', 'L_body_OD',
-             'L2_over_V', 'L2_OD', 'V_OD', 'lift_OD', 'has_shroud',
-             'footprint_OD', 'mesh_comp_OD', 'n_elem_body', 'step_OD',
-             'sec_est')
+COMP_COLS = ('set', 'set_name', 'EI_ratio', 'E_body_GPa', 'L_body_OD',
+             'L1_OD', 'L1_excess_OD', 'overhang_OD', 'L2_over_V', 'L2_OD',
+             'V_OD', 'lift_OD', 'has_shroud', 'footprint_OD', 'mesh_comp_OD',
+             'n_elem_body', 'step_OD', 'sec_est')
 CASE_COLS = ('case_id', 'block', 'set', 'NPS', 'OD', 'D_over_t', 't_wall',
              'R', 'tension_mt', 'spacing', 'EI_ratio', 'E_body_GPa',
-             'L_body_OD', 'L_body', 'V_OD', 'V', 'lift_OD', 'L1_OD', 'L1',
-             'L2_OD', 'L2', 'has_shroud', 'footprint_OD', 'target_len_m',
+             'L_body_OD', 'L_body', 'L1_OD', 'L1', 'L1_excess_OD',
+             'overhang_OD', 'V_OD', 'V', 'lift_OD', 'L2_OD', 'L2',
+             'has_shroud', 'footprint_OD', 'target_len_m',
              'target_len_comp_m', 'step_m')
 
 
@@ -261,13 +277,15 @@ def main() -> int:
     with open(HERE / 'COMPONENTS_ilssimple.csv', 'w', newline='') as fh:
         fh.write(f'# ILS-SIMPLE component configurations -- {len(comps)} '
                  f'distinct of {n_spec} specified, FOR REVIEW, nothing run.\n')
-        fh.write('# L_body = L1 (ruling 1). V is pipe centreline to shroud '
-                 'bottom flat, so lift = V - 0.5 D and V = 0.5 D lifts '
-                 'nothing: those rows carry no shroud (ruling 2), which is '
-                 'what makes their two L2 levels one component.\n')
+        fh.write('# L1 (shroud flat) and L_body (component) are INDEPENDENT: '
+                 'L1 = L_body + 0, 4 or 8 D, centred on the body, so the '
+                 'flat runs overhang_OD past each body end.\n')
+        fh.write('# V is pipe centreline to shroud bottom flat, so lift = '
+                 'V - 0.5 D and V = 0.5 D lifts nothing: those rows carry no '
+                 'shroud, which is what collapses their L1 and L2 levels.\n')
         fh.write(f'# Each is crossed with {len(lays)} lay configurations; '
-                 f'{n_a} control cases run at R = {CONTROL_R:.0f} m on top '
-                 f'(ruling 4). Total {len(cs)} cases.\n')
+                 f'{n_a} control cases run at R = {CONTROL_R:.0f} m on top. '
+                 f'Total {len(cs)} cases.\n')
         w = csv.DictWriter(fh, fieldnames=COMP_COLS, extrasaction='ignore')
         w.writeheader()
         w.writerows(comps)
@@ -279,43 +297,43 @@ def main() -> int:
                  f'D/t {CONTROL_DT:.0f}, {CONTROL_TENSION:.0f} MT, where '
                  f'nothing yields; block F = {len(cs) - n_a} training.\n')
         fh.write(f'# {len(comps)} distinct components ({n_spec} specified, '
-                 f'{n_spec - len(comps)} duplicated by rulings 1+2) x '
-                 f'{len(lays)} lay configurations. case_id numbered over the '
-                 f'whole design (L134).\n')
+                 f'{n_spec - len(comps)} of them duplicates once V = 0.5 D '
+                 f'drops the shroud) x {len(lays)} lay configurations. '
+                 f'case_id numbered over the whole design (L134).\n')
         w = csv.DictWriter(fh, fieldnames=CASE_COLS, extrasaction='ignore')
         w.writeheader()
         w.writerows(cs)
 
     print(f'{len(comps)} distinct components of {n_spec} specified '
-          f'({n_spec - len(comps)} collapsed by rulings 1+2)')
+          f'({n_spec - len(comps)} collapsed where V = 0.5 D)')
     print(f'x {len(lays)} lay configurations + {n_a} controls '
           f'= {len(cs)} cases\n')
     print(f'{"set":4s}{"name":17s}{"spec":>6s}{"dist":>6s}{"cases":>7s}'
-          f'{"L_body D":>11s}{"mesh/D":>9s}{"el/body":>9s}{"step/D":>10s}'
-          f'{"core-h":>9s}')
+          f'{"L_body D":>10s}{"L1 D":>9s}{"footprnt":>10s}{"step/D":>9s}'
+          f'{"el/body":>9s}{"core-h":>9s}')
     tot = 0.0
     for tag, s in SETS.items():
         rows = [c for c in comps if c['set'] == tag]
-        spec = (len(s['EI']) * len(s['L1']) * len(s['V']) * len(L2_OVER_V))
+        spec = (len(s['EI']) * len(s['L_body']) * len(s['V'])
+                * len(L2_OVER_V) * len(L1_EXCESS))
         h = sum(c['sec_est'] for c in rows) * len(lays) / 3600.0
         tot += h
-        f = lambda key: sorted({c[key] for c in rows})          # noqa: E731
-        lb, mc, nb, st = f('L_body_OD'), f('mesh_comp_OD'), \
-            f('n_elem_body'), f('step_OD')
+        def rng(key, rows=rows):
+            v = sorted({c[key] for c in rows if c[key] != ''})
+            return f'{v[0]:g}-{v[-1]:g}' if v else '-'
         print(f'{tag:4s}{s["name"]:17s}{spec:6d}{len(rows):6d}'
-              f'{len(rows) * len(lays):7d}{f"{lb[0]:g}-{lb[-1]:g}":>11s}'
-              f'{f"{mc[0]:g}-{mc[-1]:g}":>9s}{f"{nb[0]}-{nb[-1]}":>9s}'
-              f'{f"{st[0]:g}-{st[-1]:g}":>10s}{h:9.1f}')
+              f'{len(rows) * len(lays):7d}{rng("L_body_OD"):>10s}'
+              f'{rng("L1_OD"):>9s}{rng("footprint_OD"):>10s}'
+              f'{rng("step_OD"):>9s}{rng("n_elem_body"):>9s}{h:9.1f}')
     h_a = sum(c['sec_est'] for c in comps
               if c['EI_ratio'] == 1.0 and not c['has_shroud']) \
         * len(SECTIONS) / 3600.0
     tot += h_a
     print(f'{"A":4s}{"controls R=250":17s}{"":6s}{n_a // len(SECTIONS):6d}'
-          f'{n_a:7d}{"":39s}{h_a:9.2f}')
-    print(f'{"":21s}{"":6s}{len(comps):6d}{len(cs):7d}{"":39s}{tot:9.1f}')
+          f'{n_a:7d}{"":47s}{h_a:9.2f}')
+    print(f'{"":21s}{"":6s}{len(comps):6d}{len(cs):7d}{"":47s}{tot:9.1f}')
     print(f'  {tot / 3:.0f} h wall on three workers ({tot / 3 / 24:.1f} '
-          f'days). The sweep STEP is the whole cost now; the mesh '
-          f'refinement is local.')
+          f'days), {tot / 6:.0f} h on six ({tot / 6 / 24:.1f} days)')
     print(f'  {sum(1 for c in comps if not c["has_shroud"])} of '
           f'{len(comps)} components are zero-lift and carry no shroud')
     return 0
