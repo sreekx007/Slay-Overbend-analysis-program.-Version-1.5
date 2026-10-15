@@ -1418,7 +1418,15 @@ def fig18():
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels, rotation=90, fontsize=6.0)
     ax.set_ylabel('simplified against detailed,\npeak strain, %')
-    ax.set_ylim(-6.5, 13.5)
+    # LIMITS FROM THE DATA, not from the range it happened to have. These
+    # were fixed at (-6.5, 13.5) for the 8 Oct numbers; the EA-SB re-run of
+    # 15 Oct reaches -33.1% and the bars were silently clipped at the axis
+    # edge, which reads as three equal bars rather than as the spread that
+    # is the whole finding.
+    lo = min(float(r['d_strain_pct']) for r in rs)
+    hi = max(float(r['d_strain_pct']) for r in rs)
+    pad = 0.18 * (hi - lo)
+    ax.set_ylim(lo - 1.6 * pad, hi + pad)
     ax.set_title('each family has its own one-signed signature, '
                  'and they do not share one\n(* = the 40 D outlier, '
                  'excluded from its mean as in the ledger)', fontsize=7.8)

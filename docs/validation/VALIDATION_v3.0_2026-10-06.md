@@ -917,6 +917,26 @@ lower bounds" no longer holds — that was L105 and L106, and both are fixed.*
 | EA-SB F2 Case 2 | 2.053% | 1.033% | −49.7% | 0.117% | **0.722%** |
 | EA-SB F2 Case 3 | 1.447% | 0.909% | −37.2% | 0.121% | **0.595%** |
 
+> **RE-RUN 15 Oct 2026, after item 29.** The rows above compare the stand-in
+> against the detailed model as it was BEFORE the contact load path was
+> corrected, and are kept as history. Against the corrected detail the same
+> stand-in — unchanged, and checked to be unchanged — reads:
+>
+> | | GD-Simple | detail, now | Δ | Δ on 8 Oct |
+> |---|---|---|---|---|
+> | EA-SB F2 Case 1 | 1.3470% | 2.014% | **−33.1%** | +10.2% |
+> | EA-SB F2 Case 2 | 2.1857% | 2.224% | **−1.7%** | +6.5% |
+> | EA-SB F2 Case 3 | 1.5679% | 2.251% | **−30.3%** | +8.4% |
+>
+> The stand-in went from over-predicting by a mean +8.4% in a 3.7-point band
+> to under-predicting by a mean −21.7% in a 31.4-point band. The mechanism
+> is the one the 8 Oct study named as a candidate: the detailed model now
+> concentrates the roller reaction at two connectors while the stand-in
+> still spreads it over a 13.7 or 18.7 D shroud footprint, and a spread load
+> under-predicts a concentrated peak. **The agreement on 8 Oct was two
+> models being wrong in the same direction.**
+> `docs/simple/RESULTS_EASB_F2_2026-10-15.txt`; `tools/study_easb_simple.py`.
+
 **One mechanism, in both archetypes.** A pin and a skewed roller cannot carry
 the moment an F connector carries, so they *relieve the fastening* — X_c
 falls, by 26–77% in five of the six cases. What they cannot do is shield the

@@ -1,0 +1,84 @@
+EA-SB F2 against GD-Simple, RE-RUN after item 29
+================================================
+Supersedes the comparison in RESULTS_EASB_F2_2026-10-08.txt. That file's
+reduction is unchanged and is reproduced exactly here; what changed is the
+DETAILED MODEL it was being compared against.
+
+NOT VALIDATION. Neither reference study defines a GD-Simple, so there is no
+published counterpart and no delta against one. Every number is internal:
+our own stand-in against our own detailed model.
+
+WHY IT WAS RE-RUN
+-----------------
+Item 29 / L135 moved the roller load off the pipe and onto the structure.
+EA-SB's X_c went from 1.222 / 2.053 / 1.447% to 2.014 / 2.224 / 2.251%, so
+the 8 Oct deltas of +10.2 / +6.5 / +8.4% were measured against a detailed
+model that no longer exists.
+
+THE STAND-IN DID NOT MOVE, AND THAT WAS THE FIRST THING CHECKED
+---------------------------------------------------------------
+case        EI/EIp   8 Oct    now  |  peak strain   8 Oct      now
+F2 Case 1    4.183   4.183  4.183  |               1.3463%  1.3470%
+F2 Case 2    7.870   7.870  7.870  |               2.1855%  2.1857%
+F2 Case 3    6.289   6.289  6.289  |               1.5681%  1.5679%
+
+The rig applies equal and opposite moments at the two pipeline-side
+connector nodes with gravity off and no lay tension; no roller touches
+anything in it, so the load path that changed cannot enter. The agreement
+above is that prediction tested rather than asserted. GD-Simple's own
+contact is on a GD-SH, a surface-only body that item 29 deliberately leaves
+on the `lift` treatment, so it does not move either.
+
+THE RESULT
+----------
+R = 85 m, 9 m spacing, 100 MT, step 1 x OD, mesh ruled 2 x OD.
+
+case         E/GPa  L_body      Xb        Xe      peak   detail    delta   (8 Oct)
+F2 Case 1      878   2.032  0.0719%   1.3470%  1.3470%   2.014%   -33.1%    +10.2%
+F2 Case 2     1653   4.064  0.0444%   2.1857%  2.1857%   2.224%    -1.7%     +6.5%
+F2 Case 3     1321   4.064  0.0556%   1.5679%  1.5679%   2.251%   -30.3%     +8.4%
+
+mean -21.7%, band 31.4 points, one sign.
+
+THE STAND-IN NOW UNDER-PREDICTS, WHERE IT USED TO OVER-PREDICT, and the
+band widened from 3.7 points to 31.4. Both follow from the same cause and
+the 8 Oct study named it as a candidate before the defect was found:
+
+  "In the real structure the roller bears on the FRAME, which reaches the
+   pipe only at the two connectors. In the stand-in the shroud is clamped
+   to the pipe and transfers roller load to it CONTINUOUSLY along its
+   length."
+
+On 8 Oct that was only half true -- the real structure was ALSO transferring
+its load continuously, to the pipe directly under the roller, which is the
+defect item 29 fixed. Now the detailed model concentrates the reaction at
+two connectors and the stand-in still spreads it over a 13.7 or 18.7 D
+footprint. A spread load under-predicts a concentrated peak. The sign is
+right, and it is the mechanism rather than a tuning error.
+
+WHAT SEPARATES THE ONE CASE THAT AGREES
+---------------------------------------
+case      stiffened span   lifted footprint   span/footprint   delta
+F2 Case 2       4.064 m            5.587 m            0.727     -1.7%
+F2 Case 3       4.064 m            7.616 m            0.534    -30.3%
+F2 Case 1       2.032 m            5.587 m            0.364    -33.1%
+
+The case where the stiffened span comes closest to covering the lifted
+footprint is the case that agrees. That is `body_covers_shroud` -- FALSE on
+all three, as the 8 Oct file recorded -- expressed as a degree rather than
+a flag. THREE POINTS DO NOT FIT A CORRECTION and none is proposed; what
+they do is say which quantity to measure next if anyone wants one.
+
+WHAT THIS MEANS FOR USING GD-Simple AS A SURROGATE BASIS
+--------------------------------------------------------
+For EA-SB it cannot be used as it stands: -1.7% to -33.1% on three cases is
+not a reduction, it is a different model. The reduction expresses a
+component as stiffness, length and lift, and EA-SB's dominant property is a
+fourth thing -- that it reaches the pipe at two discrete points -- which
+those three cannot carry. Item 29 is what made that visible: before it, the
+detailed model did not express it either, and the two agreed to +8.4%
+BECAUSE BOTH WERE WRONG IN THE SAME DIRECTION.
+
+The GD-TP family is untouched by any of this. Its body IS the pipe, the
+transfer is continuous in both the real component and the stand-in, and its
+ten cases still read -3.3% to -1.0%.

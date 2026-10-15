@@ -11,6 +11,6 @@ GD-TP,A1_R85,85,2.5,0.4804,0.4706,-2.0,1247.1,1252,0.4,,covers,
 GD-TP,A1,100,2.5,0.3771,0.3682,-2.4,1182.7,1188,0.4,,covers,
 EA-ST,F2C1,85,10,0.887,0.9204,3.8,,,,8.415,none,
 EA-ST,F2C2,85,20,1.534,1.5214,-0.8,,,,12.168,none,
-EA-SB,F2C1,85,5,1.222,1.3463,10.2,,,,4.183,no-cover,
-EA-SB,F2C2,85,10,2.053,2.1855,6.5,,,,7.870,no-cover,
-EA-SB,F2C3,85,10,1.447,1.5681,8.4,,,,6.289,no-cover,
+EA-SB,F2C1,85,5,2.014,1.3470,-33.1,,,,4.183,no-cover,re-run 15 Oct after item 29; was +10.2% against the pre-item-29 detail
+EA-SB,F2C2,85,10,2.224,2.1857,-1.7,,,,7.870,no-cover,re-run 15 Oct after item 29; was +6.5%
+EA-SB,F2C3,85,10,2.251,1.5679,-30.3,,,,6.289,no-cover,re-run 15 Oct after item 29; was +8.4%
