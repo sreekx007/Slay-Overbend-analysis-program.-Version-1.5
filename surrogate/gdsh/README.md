@@ -1,3 +1,5 @@
+> **SUPERSEDED 15 Oct 2026, and not run.** A bare shroud needs no reduction -- it IS already (stiffness ratio 1, length, lift) -- so it appears as the `EI_ratio` = 1 slice of the ILS-SIMPLE design rather than as its own dataset. See [`../ilssimple/`](../ilssimple/). This design is kept as the record of what was considered.
+
 # GD-SH (offset shroud) ML dataset — PROPOSED, for review
 
 Nothing has been run. This folder holds the **feature list** and the

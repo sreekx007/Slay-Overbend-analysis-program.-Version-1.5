@@ -1,3 +1,5 @@
+> **SUPERSEDED 15 Oct 2026, and not run.** GD-TP is already well represented by the simplified model (ten cases, -3.3% to -1.0% in strain, within 1% in body moment), so a separate GD-TP surrogate would model something the reduction already covers. See [`../ilssimple/`](../ilssimple/). This design is kept as the record of what was considered.
+
 # GD-TP (thick pipe) ML dataset — PROPOSED, for review
 
 Nothing has been run. This folder holds the **feature list** and the
