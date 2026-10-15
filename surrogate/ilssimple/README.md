@@ -232,6 +232,58 @@ otherwise use.
 the control is about the body, not the section or the tension. Block `A`; the
 training block does not treat them as gates.
 
+## Running it
+
+```
+python3 surrogate/ilssimple/run_ilssimple.py --trial 20      # a stratified trial
+python3 surrogate/ilssimple/run_ilssimple.py --shard 0/3     # one worker of three
+python3 surrogate/ilssimple/run_ilssimple.py --only-set S1 --budget 60
+python3 surrogate/ilssimple/summarise_trial.py --in ilssimple_trial20.jsonl
+```
+
+One JSONL row per case, appended. Resumable: a case already in the output,
+or in a sibling shard's, is skipped. A failure is a **row** — `status`,
+`error`, a trimmed traceback — because a dataset whose failures are missing
+rows cannot say where its valid domain ends.
+
+Two things the runner deliberately does not own. The **design** comes from
+`propose_cases.py`, imported and never copied, so the case list a reviewer
+reads is the one that runs. The **solve** comes from
+`tools/study_simple._sweep`, which is also what the EA-SB comparison study
+uses, so a row here and a line there describe the same model — and
+reactions, contact state and the equilibrium residual come off that same
+solve rather than a second one that could quietly differ.
+
+Every row is checked against `FEATURES_ilssimple.csv` **in both
+directions**: a column the list does not mention, or one it promises and the
+row omits, is a refusal. The feature list is the contract a reviewer reads,
+and a runner free to disagree with it produces a dataset nobody can check.
+
+`--trial N` picks cases **stratified** over set and section, extremes of
+`L_body` and `EI_ratio` first, with one control. The case list is
+controls-first and component-major, so the first N rows would be one block
+on one section — a trial on those would exercise a corner and report it as a
+pass.
+
+### The `P` window
+
+`C` is bounded by the body. `P` is not bounded by anything, and without a
+bound it is the **whole pipeline run**: on the first control row the
+pipeline's worst strain landed **239 D — 52 m — from the component**, out in
+the vessel-side sag, while the pipe beside the component read a third of it.
+That target describes the catenary.
+
+So `P` looks only within the component's footprint plus **one roller bay**
+either side, recorded per row as `P_window_m` / `P_window_OD`. One bay
+because the span between two rollers is the length over which a component's
+presence is felt.
+
+A bound brings its own failure, and the row carries the means to see it:
+`P_strain_at_edge` is 1 where the peak sits within half an element of the
+window. **A peak on the bound is a truncation, not a measurement** — the
+field may still be rising where the window stops. The re-run control peaked
+at −41.33 D against a 41.58 D window, i.e. hard against it.
+
 ## Still open
 
 1. **Items 30 and 31 are implemented** — `MeshWindow` on `build_model` and

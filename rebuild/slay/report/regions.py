@@ -424,7 +424,7 @@ def _ends(problem) -> dict:
 
 def located_peaks(positions, problem, *, body_owner, s_centre, OD,
                   zone_s_max, centre_x=0.0, x_window=None,
-                  shift_of=None) -> dict:
+                  edge_tol=None, shift_of=None) -> dict:
     """{'C': {...}, 'P': {...}} -- peak strain and peak moment on the
     component body and on the pipeline, each WITH ITS LOCATION.
 
@@ -459,6 +459,12 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
     behaviour, so no existing caller changes.
     """
     ends = _ends(problem)
+    # HALF AN ELEMENT is the tolerance for "on the edge": the outermost
+    # in-window element's midpoint sits that far inside the bound, so
+    # anything closer could not have been reported from further out.
+    if edge_tol is None:
+        lens = sorted(hi - lo for lo, hi in ends.values())
+        edge_tol = 0.5 * (lens[len(lens) // 2] if lens else 0.0)
     owner_of = {idx: owner for (idx, _n1, _n2, owner, _l) in problem.elements}
     line_of = {idx: line for (idx, _n1, _n2, _o, line) in problem.elements}
 
@@ -531,6 +537,20 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
         r['measured'] = r['n_elements'] > 0 and r['strain_step'] >= 0
         r['strain_moment_gap_OD'] = (r['strain_x_OD'] - r['moment_x_OD']
                                      if r['measured'] else 0.0)
+        # A PEAK ON THE WINDOW EDGE IS A TRUNCATION, NOT A MEASUREMENT. With
+        # a window the field may still be rising where the window stops, and
+        # then the reported location is the bound's and not the physics'.
+        # Measured on a control: P peaked at -41.33 D against a 41.58 D
+        # window, i.e. hard against it. The flag is the only way a reader
+        # can tell that from a genuine interior peak, and a located target
+        # that cannot be told apart from its own bound is the quiet-number
+        # failure this module keeps running into.
+        r['strain_at_edge'] = bool(
+            x_window is not None and r['measured']
+            and abs(abs(r['strain_x_OD'] * OD) - x_window) <= edge_tol)
+        r['moment_at_edge'] = bool(
+            x_window is not None and r['measured']
+            and abs(abs(r['moment_x_OD'] * OD) - x_window) <= edge_tol)
     return out
 
 

@@ -300,6 +300,8 @@ def _targets(r: dict, OD: float) -> dict:
             f'{tag}_strain_shift_m': d['strain_shift'] if m else None,
             f'{tag}_moment_shift_m': d['moment_shift'] if m else None,
             f'{tag}_n_elems': d['n_elements'],
+            f'{tag}_strain_at_edge': int(d['strain_at_edge']),
+            f'{tag}_moment_at_edge': int(d['moment_at_edge']),
         })
     # THE OVERALL PEAK IS TAKEN FROM THE TWO REGIONS, not from the passage
     # envelope, so it cannot disagree with the columns beside it. An
