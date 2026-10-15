@@ -73,6 +73,13 @@ from slay.study import sweep                                # noqa: E402
 D = 0.4064
 TON = 9.80665e3
 
+# The narrow P window, in DIAMETERS, scale-consistent across sections. Ten
+# because a component's influence on the pipe beside it decays over a few
+# diameters: at 24 in that is 6.1 m, inside one 9 m roller bay, so the
+# window reports the pipe ADJACENT to the component rather than whichever
+# roller happens to fall in it.
+X_NEAR_OD = 10.0
+
 
 def run_reduction(rec, spacing, step_OD, mesh_OD=None):
     """Sweep one ILS-SIMPLE built from a reduction artifact.
@@ -230,6 +237,27 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                     positions, p0, body_owner=sp.BODY_ID,
                     s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
                     centre_x=sm.centre_x, x_window=x_window),
+                # THE SAME PEAKS OVER A SECOND, NARROWER WINDOW, fixed in
+                # DIAMETERS. One roller bay is 9 m whatever the pipe is, so
+                # the bay window spans 41.6 D at 8 in, 22.4 D at 16 in and
+                # 15.0 D at 24 in -- and measured, the 8 in rows then put
+                # their pipeline peak at -39 to -43 D, hard against the
+                # edge, out on a distant roller, while 16 in puts it at
+                # -0.56 D on the junction itself. The same column would mean
+                # two different physical things by section, and a surrogate
+                # would read that as the section mattering.
+                #
+                # BOTH ARE RECORDED RATHER THAN ONE CHOSEN, because the
+                # located peaks are computed from stored results -- no
+                # solving -- so carrying a second window costs almost
+                # nothing, while picking the wrong one costs the whole run
+                # again. The fit can use either.
+                located_near=rg.located_peaks(
+                    positions, p0, body_owner=sp.BODY_ID,
+                    s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
+                    centre_x=sm.centre_x,
+                    x_window=(X_NEAR_OD * OD if x_window is not None
+                              else None)),
                 done=sweep.completion(positions_all, L, clear_before=1.0,
                                       clear_after=1.0),
                 env=env, n=len(positions_all),

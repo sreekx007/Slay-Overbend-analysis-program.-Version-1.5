@@ -336,10 +336,18 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
 
 
 def _targets(r: dict, OD: float) -> dict:
-    """The eight located targets, plus the overall peak and which region."""
-    lo = r['located']
+    """The located targets, over both P windows, plus the overall peak.
+
+    `Pn_*` is the pipeline over a NARROW window fixed in diameters; `P_*` is
+    the same over one roller bay, which is fixed in METRES and therefore
+    spans 41.6 D at 8 in against 15.0 D at 24 in. Both are carried so the
+    fit can choose; see `study_simple.X_NEAR_OD` for why one choice would
+    have been a guess.
+    """
+    lo = dict(r['located'])
+    lo['Pn'] = r['located_near']['P']
     out = {}
-    for k, tag in (('C', 'C'), ('P', 'P')):
+    for k, tag in (('C', 'C'), ('P', 'P'), ('Pn', 'Pn')):
         d = lo[k]
         m = d['measured']
         out.update({
