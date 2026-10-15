@@ -144,6 +144,7 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                           tension=tension_mt * TON, material=material('j2'),
                           **pkw, **mkw)
     recs = rp.measure(positions, scene, L_comp=L)
+    positions_all = list(positions)
     model = sweep.passage_model(scene, sm.ils, s_centre=s_centre, **mkw)
 
     # EQUILIBRIUM BEFORE ENVELOPE. `result.converged` is the solver's own
@@ -196,6 +197,12 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                 f'{equil_tol:g}: ' + ', '.join(f'{i}:{equil[i]:.2e}'
                                                for i in sorted(equil)))
         recs = kept
+        # COMPLETION IS JUDGED ON THE WHOLE PASSAGE, not on the survivors.
+        # `sweep.completion` asks whether the component travelled from clear
+        # of the station to clear of it again; drop the earliest position and
+        # a complete passage reports itself incomplete. So the filtered list
+        # drives the ENVELOPE and the located peaks, and `positions_all`
+        # drives completion and the position counts.
         positions = [p_ for p_ in positions if p_.index not in bad]
     env = rp.envelope(recs)
     p0 = sweep.repose(model, scene, shift=positions[env.index].shift,
@@ -216,9 +223,9 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                     positions, p0, body_owner=sp.BODY_ID,
                     s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
                     centre_x=sm.centre_x, x_window=x_window),
-                done=sweep.completion(positions, L, clear_before=1.0,
+                done=sweep.completion(positions_all, L, clear_before=1.0,
                                       clear_after=1.0),
-                env=env, n=len(positions),
+                env=env, n=len(positions_all),
                 n_ok=sum(1 for r in recs if r.converged),
                 # The residual per position, the worst of the KEPT ones, and
                 # how many were disqualified. All three on the row: a

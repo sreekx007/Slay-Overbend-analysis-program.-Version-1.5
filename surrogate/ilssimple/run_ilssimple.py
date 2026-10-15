@@ -108,13 +108,26 @@ STATION = 'SR2'
 # it says the position was not reached by staged seeding, not that a fresh
 # `build_problem` reproduces it.
 #
-# So the exclusion waits on the decisive test -- the same GD-Simple through
-# `slide.passage`, which DOES return per-position problems, each result
-# paired with its own. ~1e-3 means the measurement is at fault and nothing
-# should be excluded; ~1e-1 means the solve is and position 0 must go.
-# Until then the residual is RECORDED at every position and no reported
-# number moves on an unsettled basis.
-EQUIL_TOL = math.inf
+# BOTH TURNED OUT TO BE TRUE, in different cases, and the exclusion is now
+# switched on because the measurement behind it is sound.
+#
+#   * The re-pose WAS unreliable: on F05313 it put position 0 at 1.47e-01
+#     where the same result against its own problem balances to 4.25e-05.
+#     `sweep.run` now carries `Position.problem`, so nothing re-poses to
+#     check itself.
+#   * AND position 0 IS sometimes a genuinely unrelaxed state. On the
+#     control, paired correctly, its rollers carry 2064.4 kN against an
+#     applied load of 410.2 kN -- five times the pipe's weight -- and one
+#     step later 289.6 kN, balancing to 1.09e-03. The pipe is hard against
+#     every roller before it has relaxed onto them.
+#
+# 1e-2 is not tuned. On the control it disqualifies exactly one position of
+# 44; the worst survivor is 4.88e-03, so the cut sits a factor of two clear
+# of the data on both sides, and it is also comfortably inside the plain
+# campaign's own observed range (median 9.24e-4, max 2.27e-2 over 1489
+# rows). `n_unbalanced` goes on every row, so a case that loses more than
+# the start state says so rather than looking like the others.
+EQUIL_TOL = 1.0e-2
 
 
 # ---------------------------------------------------------------------------
