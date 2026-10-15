@@ -181,7 +181,13 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
         # which is what a caller wants while the residual itself is still
         # being argued about: the evidence lands on the row, the reported
         # numbers do not move.
-        bad = {i for i, d in equil.items() if not (d < equil_tol)}
+        # `d > tol`, not `not (d < tol)`. NaN fails both comparisons, and
+        # the two spellings differ on exactly that: the second EXCLUDES an
+        # unmeasurable position, which under `tol = inf` -- measure
+        # everything, exclude nothing -- would be the one thing it must not
+        # do. A residual is NaN when the applied load is below 1 N, i.e.
+        # when there was nothing to balance.
+        bad = {i for i, d in equil.items() if d > equil_tol}
         kept = [r for r in recs if r.index not in bad]
         if not kept:
             raise SystemExit(

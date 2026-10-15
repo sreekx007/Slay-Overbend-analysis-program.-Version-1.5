@@ -201,9 +201,19 @@ def _elem_over_OD(model, OD) -> float:
 
 
 def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
-    """One passage, reduced to one row. Never raises: a failure is a row."""
+    """One passage, reduced to one row. Never raises: a failure is a row.
+
+    THE ROW IS COMPLETE BY CONSTRUCTION, every published column present and
+    None until filled. Without that, a case that raises before the solve
+    returns a row missing its 34 solve-derived columns, `check_row` refuses
+    it, and the contract check -- whose job is to protect the dataset --
+    becomes the thing that turns a RECORDED FAILURE into a CRASH. A runner
+    that cannot write down its own failures is the one thing this file
+    promises not to be.
+    """
     OD = c['OD']
-    row = dict(
+    row = {n: None for n in feature_names()}
+    row.update(
         schema_version=SCHEMA, case_id=c['case_id'], family='ILS-SIMPLE',
         block=c['block'], set=c['set'], set_name=c['set_name'],
         design='three given factorial sets, 15 Oct 2026', git_sha=sha,
