@@ -2,7 +2,7 @@
 # One row per column. react_SRn / active_SRn are listed once as a pattern.
 # THREE EXPLICIT SETS, not a sample. L1 (shroud flat) and L_body (component) are INDEPENDENT: L1 = L_body + 0, 4 or 8 D.
 # TARGETS are the peak strain and the peak moment on the component body (C) and on the pipeline (P), each with its LOCATION from the component centre.
-# 481 distinct components (636 specified) x 54 lay configurations + 21 controls = 25995 cases. See propose_cases.py.
+# 481 distinct components (636 specified) x 36 lay configurations + 21 controls = 17337 cases. See propose_cases.py.
 name,group,swept,levels,dtype,unit,role,source,about
 schema_version,provenance,no,,str,-,identifier,runner,version of this column contract
 case_id,provenance,no,,str,-,identifier,runner,"numbered over the whole design then filtered, never the other way (L134)"
@@ -15,8 +15,8 @@ git_sha,provenance,no,,str,-,identifier,git,build that produced the row
 produced_at,provenance,no,,str,ISO-8601,identifier,runner,UTC timestamp
 NPS,input,YES,"8, 16, 24",int,in,design axis,case,"nominal pipe size; OD 219.1, 406.4, 609.6 mm"
 OD,input,derived,"0.2191, 0.4064, 0.6096",float,m,design axis,case,"outside diameter, from NPS"
-t_wall,input,derived,"OD/15, OD/20, OD/25",float,m,design axis,case,"wall thickness, set by D_over_t rather than a catalogue schedule"
-D_over_t,input,YES,"15, 20, 25; 20 in block A",float,-,design axis,case,"diameter over wall thickness; three walls per size, as given"
+t_wall,input,derived,"OD/15, OD/25",float,m,design axis,case,"wall thickness, set by D_over_t rather than a catalogue schedule"
+D_over_t,input,YES,"15, 25",float,-,design axis,case,"diameter over wall thickness. TWO walls, the extremes: the design asked for 15/20/25 and the middle level was dropped on cost (448 core-hours at three walls against 298 at two). Cost is uniform across walls, so this is the cheapest axis to thin and the only one where thinning leaves a surrogate INTERPOLATING rather than extrapolating"
 R,input,YES,"85, 115, 140; 250 in block A",float,m,design axis,case,stinger radius to the roller centreline
 tension_mt,input,YES,"100, 200; 100 in block A",float,MT,design axis,case,"lay tension; two levels, both within normal S-lay practice"
 spacing,setting,no,9,float,m,setting,case,"roller spacing, held at the EA-SB value"
@@ -60,7 +60,7 @@ contact_lift_max,target,no,,float,m,TARGET,report,"the largest lift on a STRUCTU
 react_SR2_kN,target,no,,float,kN,TARGET,report,"roller reaction at SR2, the station the component is swept over, at the position of the worst strain. SR2 and not SR1 because that is the station this study is about"
 active_SR2,target,no,,bool,-,target detail,report,"1 where SR2 carries load at that position. A station the pipe has lifted clear of carries none, and a reaction column without this flag cannot tell a released station from a zero"
 n_active,target,no,,int,-,target detail,report,how many stations were in contact
-equil_resid_frac,status,no,,float,-,evidence,report,"vertical equilibrium residual at the position the targets come from, |slots + anchor + applied| / |applied|. Measured at EVERY position by the sweep, because the envelope position is not the only one that can be wrong"
+equil_resid_frac,status,no,,float,-,evidence,report,"vertical equilibrium residual at the position the targets come from, |slots + anchor + applied| / |applied|, measured at EVERY position against that position OWN problem -- which sweep.run now carries. A re-posed problem is not equivalent: it gave residuals up to 4.32 where solved pairs balance to 1e-5"
 equil_tol,status,no,,float,-,evidence,solved,"the tolerance applied, 1e-2. Not tuned: the disqualified position is some 4000x the worst one kept, so anything from 1e-4 to 1e-1 selects the same position"
 n_unbalanced,status,no,,float,-,evidence,solved,"how many converged positions were DISQUALIFIED from the envelope for missing vertical equilibrium beyond equil_tol. Normally 1: position 0 at shift 0 is the unrelaxed start state and misses by 14 to 41%, on every section, with seeded False -- an unresolved contact set, not a solved state. A dataset that excluded positions without saying how many would be quietly reporting a different quantity"
 equil_resid_max,status,no,,float,-,evidence,solved,"the worst residual among the positions that were KEPT. A row whose reported envelope balances can still contain a position that does not, and a single residual at the envelope hides it"

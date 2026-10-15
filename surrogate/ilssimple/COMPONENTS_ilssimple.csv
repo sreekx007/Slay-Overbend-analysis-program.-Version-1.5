@@ -1,7 +1,7 @@
 # ILS-SIMPLE component configurations -- 481 distinct of 636 specified, FOR REVIEW, nothing run.
 # L1 (shroud flat) and L_body (component) are INDEPENDENT: L1 = L_body + 0, 4 or 8 D, centred on the body, so the flat runs overhang_OD past each body end.
 # V is pipe centreline to shroud bottom flat, so lift = V - 0.5 D and V = 0.5 D lifts nothing: those rows carry no shroud, which is what collapses their L1 and L2 levels.
-# Each is crossed with 54 lay configurations; 21 control cases run at R = 250 m on top. Total 25995 cases.
+# Each is crossed with 36 lay configurations; 21 control cases run at R = 250 m on top. Total 17337 cases.
 set,set_name,EI_ratio,E_body_GPa,L_body_OD,L1_OD,L1_excess_OD,overhang_OD,L2_over_V,L2_OD,V_OD,lift_OD,has_shroud,footprint_OD,mesh_comp_OD,n_elem_body,step_OD,sec_est
 S1,short thick,1.0,210.0,1.0,,,,,,,0.0,0,1.0,0.125,8,0.25,150.7
 S1,short thick,1.0,210.0,1.0,1.0,0.0,0.0,1.0,0.75,0.75,0.25,1,2.5,0.125,8,0.625,73.9

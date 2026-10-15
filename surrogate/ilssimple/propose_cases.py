@@ -127,7 +127,20 @@ V_FLUSH = 0.5                 # D; the depth at which the shroud lifts nothing
 
 # -- the lay block, a full factorial ----------------------------------------
 SECTIONS = ((8, 0.2191), (16, 0.4064), (24, 0.6096))
-D_OVER_T = (15.0, 20.0, 25.0)
+# TWO WALLS, THE EXTREMES, ruled 15 Oct 2026. The design asked for three
+# (15, 20, 25) and the middle one is dropped on cost: measured, the campaign
+# runs 448 core-hours at three walls against 298 at two, which on the four
+# cores available is 112 h of wall clock against 75 -- 56 two-hour batches
+# against 37.
+#
+# IT IS THE CHEAPEST AXIS TO THIN AND THE ONLY ONE WHERE THINNING IS SAFE.
+# Cost is uniform across walls (33.3% each) and sections (33.3% each),
+# because the sweep step dominates and does not scale with diameter, so
+# there is no concentrated saving anywhere else -- 83.6% of the bill sits in
+# ordinary 2 x OD-step rows. Dropping a LEVEL of D/t leaves a surrogate
+# interpolating between 15 and 25, one monotone dimension of nine; dropping
+# a set or a radius would leave it extrapolating into a regime it never saw.
+D_OVER_T = (15.0, 25.0)
 R_VALUES = (85.0, 115.0, 140.0)
 TENSION_VALUES = (100.0, 200.0)
 
@@ -140,7 +153,7 @@ TENSION_VALUES = (100.0, 200.0)
 # the roller, so the located peak lands wherever the mesh puts it, and a
 # control on that would be a control on the mesh.
 CONTROL_R = 250.0
-CONTROL_DT = 20.0
+CONTROL_DT = 25.0             # the thinner of the two walls now run
 CONTROL_TENSION = 100.0
 
 SPACING = 9.0                 # m, held: the EA-SB study's roller spacing
