@@ -1,12 +1,12 @@
-# PROPOSED feature list for the ILS-SIMPLE training dataset -- FOR REVIEW, no data yet.
+# Feature list for the ILS-SIMPLE training dataset -- FOR REVIEW, no data yet.
 # One row per column. react_SRn / active_SRn are listed once as a pattern.
-# The design is THREE EXPLICIT SETS, not a sample. Swept axes: set, EI_ratio, L1, V, L2/V, NPS, D/t, R, tension.
-# 212 components x 54 lay configurations = 11448 cases. See propose_cases.py for what the given names map onto.
+# THREE EXPLICIT SETS, not a sample, under the four rulings of 15 Oct 2026: L_body = L1; V = 0.5 D carries no shroud; the mesh is reduced on the component; a control block at R = 250 m.
+# 181 distinct components (212 specified) x 54 lay configurations + 21 controls = 9795 cases. See propose_cases.py.
 name,group,swept,levels,dtype,unit,role,source,about
 schema_version,provenance,no,,str,-,identifier,runner,version of this column contract
 case_id,provenance,no,,str,-,identifier,runner,"numbered over the whole design then filtered, never the other way (L134)"
 family,provenance,no,,str,-,identifier,runner,ils-simple
-block,provenance,no,,str,-,identifier,runner,"A = the control gate at R 250 m, F = the training set"
+block,provenance,no,"A, F",str,-,identifier,runner,"A = the 21 controls at R = 250 m (ruling 4), F = the 9774 training cases"
 set,provenance,YES,"S1, S2, S3",str,-,stratum,case,which of the three given sets this row belongs to. Carried so a surrogate can be fitted per set or pooled
 set_name,provenance,no,"short thick, short large-OD, long simplified",str,-,label,case,"the set's intent, in words"
 design,provenance,no,,str,-,identifier,runner,"control, or lhs+corners"
@@ -15,26 +15,28 @@ produced_at,provenance,no,,str,ISO-8601,identifier,runner,UTC timestamp
 NPS,input,YES,"8, 16, 24",int,in,design axis,case,"nominal pipe size; OD 219.1, 406.4, 609.6 mm"
 OD,input,derived,"0.2191, 0.4064, 0.6096",float,m,design axis,case,"outside diameter, from NPS"
 t_wall,input,derived,"OD/15, OD/20, OD/25",float,m,design axis,case,"wall thickness, set by D_over_t rather than a catalogue schedule"
-D_over_t,input,YES,"15, 20, 25",float,-,design axis,case,"diameter over wall thickness; three walls per size, as given"
-R,input,YES,"85, 115, 140",float,m,design axis,case,stinger radius to the roller centreline
-tension_mt,input,YES,"100, 200",float,MT,design axis,case,"lay tension; two levels, both within normal S-lay practice"
+D_over_t,input,YES,"15, 20, 25; 20 in block A",float,-,design axis,case,"diameter over wall thickness; three walls per size, as given"
+R,input,YES,"85, 115, 140; 250 in block A",float,m,design axis,case,stinger radius to the roller centreline
+tension_mt,input,YES,"100, 200; 100 in block A",float,MT,design axis,case,"lay tension; two levels, both within normal S-lay practice"
 spacing,setting,no,9,float,m,setting,case,"roller spacing, held at the EA-SB value"
 EI_ratio,input,YES,"S1 1,2,3,4,6; S2 5,10,20; S3 1,2,4,8",float,-,DESIGN AXIS,case,"body bending stiffness over the pipe. The body carries the PIPELINE section, so I is the pipe's and the ratio is carried entirely by E: E_body = EI_ratio x 210 GPa. Stand-in moduli, not steels"
 E_body,input,derived,210 to 4200 GPa,float,Pa,design axis,case,"EI_ratio x 210 GPa, derived"
-L_body_OD,input,derived,"L1 + 2 L2, so 2 to 50 D",float,D,derived axis,case,"length of the stiffened span. INFERRED from the given design: the body covers the whole component footprint, tapers included. The alternative reading is L_body = L1 with unstiffened tapers"
+L_body_OD,input,derived,"= L1; S1 1, 2.5, 5; S2 2, 4; S3 10, 20, 30, 40 D",float,D,derived axis,case,"length of the stiffened span. RULING 1: L_body = L1, so the body is the shroud bottom flat and nothing more -- the tapers are plain pipe. The proposal read it as L1 + 2 L2 and that is withdrawn"
 L_body,input,derived,,float,m,design axis,case,L_body_OD x OD
-lift_OD,input,derived,0 to 2.5 D,float,D,derived axis,case,"how far the shroud holds the pipe off the roller arc, V - 0.5 D. V = 0.5 D lifts NOTHING: 62 of the 212 components are zero-lift and carry no shroud at all (has_shroud = 0), because a flush shroud would own the contact while doing nothing, and since item 29 / L135 owning contact decides the load path"
-V,input,derived,"S1 0.5, 0.75; S2 1.5, 3; S3 0.5, 1, 2, 2.5 D",float,m,design axis,case,"pipe CENTRELINE down to the shroud bottom flat, which is how GD-SH and the fixture define it. NOT the clearance under the pipe"
-V_OD,input,YES,"S1 0.5, 0.75; S2 1.5, 3; S3 0.5, 1, 2, 2.5",float,D,DESIGN AXIS,case,"the given ""Depth"", in diameters"
+lift_OD,input,derived,"0, 0.25, 0.5, 1, 1.5, 2, 2.5 D",float,D,derived axis,case,"how far the shroud holds the pipe off the roller arc, V - 0.5 D. RULING 2: V = 0.5 D lifts nothing, so those rows carry NO shroud (has_shroud = 0) rather than a flush one -- a flush shroud would own the contact while doing nothing, and since item 29 / L135 owning contact decides the load path"
+V,input,derived,blank where there is no shroud,float,m,design axis,case,"pipe CENTRELINE down to the shroud bottom flat, which is how GD-SH and the fixture define it. NOT the clearance under the pipe"
+V_OD,input,YES,"S1 0.75; S2 1.5, 3; S3 1, 2, 2.5; blank at 0.5",float,D,DESIGN AXIS,case,"the given ""Depth"", in diameters. The specified 0.5 D level is carried as has_shroud = 0, not as V = 0.5"
 L1_OD,input,YES,"S1 1, 2.5, 5; S2 2, 4; S3 10, 20, 30, 40",float,D,DESIGN AXIS,case,length of the shroud bottom flat
 L1,input,derived,,float,m,design axis,case,L1_OD x OD
-L2_OD,input,derived,V and 2 V,float,D,derived axis,case,"taper length each side. Swept as a multiple of the DEPTH, not of the diameter, so the ramp angle is held across each set"
-L2_over_V,input,YES,"1, 2",float,-,design axis,case,which of the two taper levels this row is; L2 = L2_over_V x V
-has_shroud,input,derived,"0, 1",int,-,flag,case,"0 where V = 0.5 D: a body alone, no GD-SH. Such rows stay distinct because L1 and L2 still set L_body"
+L2_OD,input,derived,V and 2 V; blank where there is no shroud,float,D,derived axis,case,"taper length each side. Swept as a multiple of the DEPTH, not of the diameter, so the ramp angle is held across each set"
+L2_over_V,input,YES,"1, 2; blank where there is no shroud",float,-,design axis,case,which of the two taper levels this row is; L2 = L2_over_V x V
+has_shroud,input,derived,"0, 1",int,-,flag,case,"0 where V = 0.5 D: a body alone, no GD-SH. 31 of the 181 components. It is also what collapses 31 specified rows: with no shroud, L2 names nothing, so the two L2 levels are ONE component"
+footprint_OD,input,derived,1 to 50 D,float,D,derived axis,case,"WHAT THE ROLLER SEES: L1 + 2 L2 with a shroud, the bare body without one. The sweep step is sized against this, not against the body"
 travel_OD,setting,no,5,float,D,setting,case,sweep travel in diameters plus the component length
-step_OD,setting,derived,"min(2, (L1+2 L2)/4)",float,D,setting,case,"sweep advance in D. NOT the ruled 2 x OD everywhere: a 2 D component advancing 2 D a step gives four stations over its own length at best, so the step is capped at a quarter of the component length"
-target_len_m,setting,derived,"min(2, (L1+2 L2)/8) x OD",float,m,setting,case,"element length. MEASURED on this build: at the 2 x OD default the pipeline mesh puts TWO elements over Set 1's shortest body (0.438 m at 8 in), because a neutral GD-TP mesh advice is min_elements=1, target_elem_len=None. Eight is the floor here"
-mesh_rule,setting,no,"min(2, total/8) x OD, uniform",str,-,setting,case,"refinement is GLOBAL, not local: that is the knob the sweep exposes. It is why Set 1 costs 150 of the 243 core-hours"
+step_OD,setting,derived,"min(2, footprint/4)",float,D,setting,case,"sweep advance in D, capped at a quarter of the contact footprint. A 2 D feature advancing 2 D a step is stepped over, and no mesh refinement recovers a peak the sweep never visited. This is the whole cost driver: positions go as 1/step"
+target_len_m,setting,no,2 x OD,float,m,setting,case,"element length away from the component -- the ruled density, unchanged"
+target_len_comp_m,setting,derived,"min(2 x OD, L_body)",float,m,setting,case,"element length ON THE COMPONENT (ruling 3), floor one element over the body. NEEDS A BUILD CHANGE: build_model takes one target_len for the whole model and per-segment lengths reach the mesher only from a component mesh_advice, which is mirrored (G7). The way in is an extra_segments argument on build_model. Until that exists no runner reads this column"
+mesh_rule,setting,no,"component min(2 x OD, L_body); 2 x OD elsewhere",str,-,setting,case,"LOCAL, not global (ruling 3). The proposal refined globally to min(2, total/8) x OD, which took the 8 in model from 238 elements to 1876 and cost 150 of its 243 core-hours. Local refinement costs a handful of elements a case"
 material,setting,no,j2,str,-,setting,case,the PIPE is j2; the body is elastic by construction and cannot yield
 body_covers_shroud,derived,no,,bool,-,feature,report,"whether the stiffened span contains the whole lifted footprint. FALSE is where the EA-SB reduction failed, so a fit should be able to see it"
 span_over_footprint,derived,no,,float,-,feature,arithmetic,"L_body / (L1 + 2 L2); the degree behind that flag. 0.73 agreed to -1.7%, 0.36 to -33.1% on the three EA-SB cases"

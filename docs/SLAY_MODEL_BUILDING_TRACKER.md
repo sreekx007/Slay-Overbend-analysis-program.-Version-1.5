@@ -8,6 +8,56 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 30. A study cannot refine the mesh over one span -- `build_model` takes one `target_len`
+
+- **Raised:** 15 Oct 2026
+- **Related step:** item 24 (components carry MeshAdvice), item 23 (taper
+  grading); the ILS-SIMPLE training design
+- **Status:** Scoped. Blocks ruling 3 of the ILS-SIMPLE design from being
+  run, and nothing else -- no existing study needs it.
+
+`build_model(scene, ils, ..., target_len=...)` applies ONE element length to
+the whole model. Per-segment element lengths do reach the mesher -- `mesh_line`
+honours `Segment.target_elem_len` and `_claiming_segment` resolves overlaps by
+taking the smallest -- but the only thing that can SET one is a component's own
+`MeshAdvice`, built inside `component_spec.py`. That file is mirrored from
+Slay-ILS-Designer-V1.0 and hashed in `fixtures/mirror_provenance.json`, so G7
+forbids editing it, and `test_config_ownership.py` catches the attempt.
+
+**Why it matters now.** The ILS-SIMPLE design's shortest body is `L1` = 1 D --
+0.219 m at 8 in, SHORTER than one ruled 2 x OD element. A neutral GD-TP's own
+advice is `min_elements = 1, target_elem_len = None`, so the body takes the
+global density and nothing refines it: measured, two elements over the
+shortest body at the ruled density. The only lever available today is the
+global `target_len`, and taking it to 0.25 x OD to fix a 0.44 m component
+takes the whole 8 in model from 238 elements to 1876 -- measured, and 150 of
+the 243 core-hours the first version of that design cost.
+
+**The way in, and it is small.** An `extra_segments=()` argument on
+`build_model`, carrying `(arc_lo, arc_hi, target_elem_len)` triples from the
+caller, merged into the pipeline line's `segments` list before `mesh_line`.
+`assemble.py` is ours, the merge point already exists, and overlap resolution
+is already written. `sweep.passage_model` and `sweep.run` then pass it
+through the way they pass `target_len`.
+
+**What to check when it is written.**
+
+- A refined span must still GRADE back to the surrounding density. Item 23 is
+  the record of what an ungraded size jump costs: a 0.184 m sliver made
+  A2/R70 fail to converge outright and shifted A1/R70's peak by +30% on pure
+  numerical artefact. `max_ratio` already applies; prove it applies here.
+- The span is given in MATERIAL arc coordinates and the component moves every
+  sweep position, so the caller must recompute it per position or pass it in
+  ILS-local x and let the model resolve it. The second is safer; the first is
+  what `elastic_spans` already does, and L109 is the record of what happens
+  when a span is passed once and reused.
+- A refinement window must not silently win over a component's own advice
+  where the two overlap. `_claiming_segment` takes the smallest
+  `target_elem_len`, so a GD-SH taper at `L2/2` keeps its own refinement
+  against a coarser window -- assert it rather than assume it.
+
+---
+
 ### 28. Coordinate system is LEFT-HANDED (x right, y down) -- consequences for the solver
 
 - **Raised:** 22 Aug 2026, 13:47 +05:30
