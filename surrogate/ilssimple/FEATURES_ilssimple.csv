@@ -20,6 +20,8 @@ D_over_t,input,YES,"15, 20, 25; 20 in block A",float,-,design axis,case,"diamete
 R,input,YES,"85, 115, 140; 250 in block A",float,m,design axis,case,stinger radius to the roller centreline
 tension_mt,input,YES,"100, 200; 100 in block A",float,MT,design axis,case,"lay tension; two levels, both within normal S-lay practice"
 spacing,setting,no,9,float,m,setting,case,"roller spacing, held at the EA-SB value"
+P_window_OD,setting,derived,,float,D,setting,case,the same bound in diameters; it varies with the section because the roller bay is fixed in metres
+P_window_m,setting,derived,,float,m,setting,case,"how far from the component centre the P region looks: footprint/2 + one roller bay either side. Without a bound P is the WHOLE pipeline run -- measured on a control, its peak landed 239 D (52 m) out in the vessel-side sag while the pipe beside the component read a third of it, and the C == P control could never pass"
 EI_ratio,input,YES,"S1 1,2,3,4,6; S2 5,10,20; S3 1,2,4,8",float,-,DESIGN AXIS,case,"body bending stiffness over the pipe. The body carries the PIPELINE section, so I is the pipe's and the ratio is carried entirely by E: E_body = EI_ratio x 210 GPa. Stand-in moduli, not steels"
 E_body,input,derived,210 to 4200 GPa,float,Pa,design axis,case,"EI_ratio x 210 GPa, derived"
 L_body_OD,input,YES,"S1 1, 2.5, 5; S2 2, 4; S3 10, 20, 30, 40 D",float,D,DESIGN AXIS,case,"the COMPONENT: the stiffened span, the thing with a modulus. Independent of L1 -- two earlier readings tied them together (L_body = L1 + 2 L2, then L_body = L1) and both are withdrawn"
@@ -54,9 +56,9 @@ eps_yield_pct,derived,no,,float,%,feature,arithmetic,yield strain of the materia
 bend_over_yield,derived,no,,float,-,feature,arithmetic,pure-bend strain over yield
 axial_over_yield,derived,no,,float,-,feature,arithmetic,tension alone against yield
 peak_strain_pct,target,no,"max(C_strain_pct, P_strain_pct)",float,%,TARGET,report,"the worse of the two regions, kept so this dataset is comparable with the plain-pipe one"
-contact_lift_max,target,no,,float,m,TARGET,report,deepest centreline lift any station saw. Without it a lift-0 row cannot be told from plain pipe
-react_SR1_kN,target,no,,float,kN,TARGET,report,"per-station reaction, push positive; 0.0 is a MEASURED zero, read active_SR1 beside it"
-active_SR1,target,no,,bool,-,target detail,report,whether that station carried anything
+contact_lift_max,target,no,,float,m,TARGET,report,"the largest lift on a STRUCTURE-owned contact target. ContactTarget.lift is a signed geometric offset in the y-down frame, not ""the lift"": on plain pipe every target reads -0.09365 m on an 8 in section, so a max over all targets reports the pipe own wall and a zero-lift case looks lifted"
+react_SR2_kN,target,no,,float,kN,TARGET,report,"roller reaction at SR2, the station the component is swept over, at the position of the worst strain. SR2 and not SR1 because that is the station this study is about"
+active_SR2,target,no,,bool,-,target detail,report,"1 where SR2 carries load at that position. A station the pipe has lifted clear of carries none, and a reaction column without this flag cannot tell a released station from a zero"
 n_active,target,no,,int,-,target detail,report,how many stations were in contact
 equil_resid_frac,status,no,,float,-,evidence,report,"vertical equilibrium residual over slots and the anchor, per row"
 status,status,no,,str,-,evidence,runner,ok or failed; a refusal is a result and is kept
@@ -64,7 +66,6 @@ error,status,no,,str,-,evidence,runner,"why, in words"
 n_positions,status,no,,int,-,evidence,runner,positions the passage was sized for
 n_converged,status,no,,int,-,evidence,runner,positions that converged
 complete,status,no,,bool,-,evidence,runner,did it sweep its whole travel; a truncated envelope is a different quantity (L101)
-over_table,status,no,,bool,-,evidence,derived,"worst strain past the end of the material curve -- can only happen in the PIPE, never the body"
 elem_over_OD,status,no,,float,-,evidence,derived,mesh element over pipe OD
 seconds,status,no,,float,s,evidence,runner,solve time
 C_strain_pct,target,no,envelope over the whole passage,float,%,TARGET,solved,"peak |strain| on the component body (body-owned elements), maximum over every sweep position. Magnitude, not signed"

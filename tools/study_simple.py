@@ -90,7 +90,7 @@ def run_reduction(rec, spacing, step_OD, mesh_OD=None):
 
 
 def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
-           mesh_comp_OD=None, OD=None):
+           mesh_comp_OD=None, OD=None, x_window=None):
     """Solve the passage and measure it. Pure; prints nothing.
 
     `mesh_OD` is the ELEMENT LENGTH in diameters, not the sweep advance.
@@ -148,11 +148,19 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                 located=rg.located_peaks(
                     positions, p0, body_owner=sp.BODY_ID,
                     s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
-                    centre_x=sm.centre_x),
+                    centre_x=sm.centre_x, x_window=x_window),
                 done=sweep.completion(positions, L, clear_before=1.0,
                                       clear_after=1.0),
                 env=env, n=len(positions),
-                n_ok=sum(1 for r in recs if r.converged))
+                n_ok=sum(1 for r in recs if r.converged),
+                # THE SOLVED PASSAGE ITSELF, carried so a dataset runner can
+                # take reactions, the contact state and an equilibrium
+                # residual off the same solve rather than repeating it. A
+                # second solve would be a second answer: `_sweep` is now the
+                # one place a GD-Simple passage is posed, and anything
+                # measured elsewhere from its own solve could silently differ.
+                scene=scene, s_centre=s_centre, positions=positions,
+                recs=recs, p0=p0, model=model, L_comp=L, simple=sm)
 
 
 def run_case(E_GPa, L_body_D, V_D, L1_D, L2_D, R, spacing, tension_mt,

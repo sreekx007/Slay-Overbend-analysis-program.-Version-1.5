@@ -423,7 +423,8 @@ def _ends(problem) -> dict:
 
 
 def located_peaks(positions, problem, *, body_owner, s_centre, OD,
-                  zone_s_max, centre_x=0.0, shift_of=None) -> dict:
+                  zone_s_max, centre_x=0.0, x_window=None,
+                  shift_of=None) -> dict:
     """{'C': {...}, 'P': {...}} -- peak strain and peak moment on the
     component body and on the pipeline, each WITH ITS LOCATION.
 
@@ -447,6 +448,15 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
     REGIONS ARE OWNER-FILTERED, not geometric. `C` is the elements the body
     owns, `P` is the rest of the pipeline run, and anything on another
     structural line is NEITHER -- see `on_pipeline`.
+
+    `x_window` BOUNDS HOW FAR FROM THE COMPONENT `P` LOOKS, in metres of
+    |x_local|. Without it `P` is the WHOLE pipeline run, and that is not a
+    component measurement: measured on a control at R = 250 m, the pipeline's
+    worst strain landed 239 D -- 52 m -- from the component, out in the
+    vessel-side sag, while the pipe beside the component read a third of it.
+    A target like that describes the catenary, and the control it is supposed
+    to gate (C == P where nothing yields) can never pass. None keeps the old
+    behaviour, so no existing caller changes.
     """
     ends = _ends(problem)
     owner_of = {idx: owner for (idx, _n1, _n2, owner, _l) in problem.elements}
@@ -460,6 +470,10 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
     def x_OD(s_mid):
         return ((s_centre - s_mid) - centre_x) / OD
 
+    def in_window(s_mid):
+        return (x_window is None
+                or abs((s_centre - s_mid) - centre_x) <= x_window + 1e-9)
+
     out = {k: dict(peak_strain=0.0, strain_x_OD=0.0, strain_s_material=0.0,
                    strain_shift=0.0, strain_step=-1,
                    peak_moment=0.0, moment_x_OD=0.0, moment_s_material=0.0,
@@ -470,9 +484,9 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
     # Element counts come off the MODEL, once. Counting them inside the
     # position loop would count an element as often as it is reported, which
     # varies with the band and is not a property of the region.
-    for idx in ends:
+    for idx, (lo, hi) in ends.items():
         k = side(idx)
-        if k:
+        if k and in_window(0.5 * (lo + hi)):
             out[k]['n_elements'] += 1
 
     for step, pos in enumerate(positions):
@@ -496,8 +510,10 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
             k = side(idx)
             if not k:
                 continue
-            r = out[k]
             s_mid = 0.5 * (lo + hi)
+            if not in_window(s_mid):
+                continue
+            r = out[k]
             if abs(eps) > r['peak_strain']:
                 r.update(peak_strain=abs(eps), strain_x_OD=x_OD(s_mid),
                          strain_s_material=s_mid, strain_shift=shift,
