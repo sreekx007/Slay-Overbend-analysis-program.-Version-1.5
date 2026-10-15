@@ -205,7 +205,14 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
         # drives completion and the position counts.
         positions = [p_ for p_ in positions if p_.index not in bad]
     env = rp.envelope(recs)
-    p0 = sweep.repose(model, scene, shift=positions[env.index].shift,
+    # BY `.index`, NOT BY LIST POSITION. `env.index` is a POSITION's own
+    # index and `positions` is now a FILTERED list, so `positions[env.index]`
+    # indexes one thing by the other's numbering. The two coincided for as
+    # long as nothing was ever dropped, and the equilibrium exclusion broke
+    # that on its first production case: every control after the first came
+    # back `IndexError: list index out of range`.
+    _worst = next(p_ for p_ in positions if p_.index == env.index)
+    p0 = sweep.repose(model, scene, shift=_worst.shift,
                       s_centre=s_centre, problem_kw=pkw, ils=sm.ils,
                       tension=tension_mt * TON, material=material('j2'))
     geom = rg.simple_geometry(sm.ils, s_centre)
