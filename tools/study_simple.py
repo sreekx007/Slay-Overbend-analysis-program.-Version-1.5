@@ -144,7 +144,7 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                           tension=tension_mt * TON, material=material('j2'),
                           **pkw, **mkw)
     recs = rp.measure(positions, scene, L_comp=L)
-    positions_all = list(positions)
+    positions_all, recs_all = list(positions), list(recs)
     model = sweep.passage_model(scene, sm.ils, s_centre=s_centre, **mkw)
 
     # EQUILIBRIUM BEFORE ENVELOPE. `result.converged` is the solver's own
@@ -233,7 +233,17 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                 done=sweep.completion(positions_all, L, clear_before=1.0,
                                       clear_after=1.0),
                 env=env, n=len(positions_all),
-                n_ok=sum(1 for r in recs if r.converged),
+                # CONVERGENCE IS COUNTED OVER EVERY POSITION, not over the
+                # survivors. Counted on the filtered list, a passage where
+                # all 44 positions converged and the start state was
+                # excluded reports 43 of 44 -- and the runner calls that
+                # `partial`. Measured: the first five control rows after the
+                # exclusion went in ALL read `partial`, none read `ok`, on
+                # passages that were complete and fully converged. A status
+                # column that says `partial` on every row is a column a
+                # filter cannot use, and `status == "ok"` would have selected
+                # nothing out of 17337 rows.
+                n_ok=sum(1 for r in recs_all if r.converged),
                 # The residual per position, the worst of the KEPT ones, and
                 # how many were disqualified. All three on the row: a
                 # dataset that excluded positions without saying how many
