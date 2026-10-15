@@ -1,0 +1,85 @@
+# PROPOSED feature list for the GD-TP (thick pipe) dataset -- FOR REVIEW, no data yet.
+# One row per column. Per-station columns (eps_SRn, react_SRn, active_SRn) and
+# junction columns (jN_<offset>_<quantity>) are listed once as a pattern.
+name,group,swept,levels,dtype,unit,role,source,about
+schema_version,provenance,no,,str,-,identifier,runner,version of this column contract; a reader that does not know it should refuse the file
+case_id,provenance,no,,str,-,identifier,runner,"numbered over the WHOLE design then filtered, never the other way round (L134)"
+family,provenance,no,,str,-,identifier,runner,"gdtp or gdsh; one value per file, carried so merged files stay separable"
+design,provenance,no,,str,-,identifier,runner,factorial or anchor
+block,provenance,no,,str,-,identifier,runner,"A = ledger anchor (the gate), F = the factorial"
+git_sha,provenance,no,,str,-,identifier,git,build that produced the row; a dataset must not silently mix two
+produced_at,provenance,no,,str,ISO-8601,identifier,runner,UTC timestamp of the solve
+R,input,YES,"85, 115, 145",float,m,design axis,case,"stinger radius to the roller CENTRELINE, not to the pipe"
+spacing,input,YES,"6, 9, 12",float,m,design axis,case,stinger roller pitch
+tension_mt,input,YES,"60, 120, 180",float,MT,design axis,case,"lay tension applied at a station, along that station tangent (L107/L124)"
+NPS,input,YES,"10, 16, 24",int,in,design axis,case,nominal pipe size; this exercise is three sizes only
+OD,input,derived from NPS,"0.2731, 0.4064, 0.6096",float,m,design axis,case,pipe outside diameter
+t_wall,input,YES,3 schedules per NPS,float,m,design axis,case,pipe wall; the three per size span each pipe layable D/t range
+schedule,input,no,,str,-,label,case,the schedule name the wall came from
+L_comp_OD,input,YES,"2.5, 10, 20, 40",float,D,design axis,case,component length in pipe diameters; the published tables sweep exactly this
+L_comp,input,derived,,float,m,design axis,case,L_comp_OD x OD
+t_ratio,input,YES,"1.5, 2.5, 3.5",float,-,design axis,case,component wall over PIPE wall; 1.0 would be a neutral section
+t_comp,input,derived,,float,m,design axis,case,t_ratio x t_wall
+OD_comp,input,derived,,float,m,design axis,case,component outside diameter; GD-TP thickens INWARD or outward per the spec
+stiffness_ratio,derived,no,,float,-,feature,report,"component EI over pipe EI, read off the SOLVED sections rather than the definition"
+n_junctions,derived,no,,int,-,feature,report,section steps in the model; 2 for a plain thick body
+travel_OD,setting,no,5,float,D,setting,case,"sweep travel in diameters, plus component length"
+step_OD,setting,no,2,float,D,setting,case,sweep step; whole elements at the 2 x OD mesh
+spacing_vr,setting,no,9,float,m,setting,case,"vessel roller pitch, held apart from the stinger pitch"
+n_sr_built,setting,no,,int,-,setting,scene,"stinger roller count, from the 40 m stinger floor rule"
+mode,setting,no,A,str,-,setting,case,passage mode
+material,setting,no,j2,str,-,setting,case,"material table; strain past its end is refused, not extrapolated"
+target_len_m,setting,no,2 x OD,float,m,setting,case,"element length ACTUALLY used; read from the row, never from a constant (L129)"
+mesh_rule,setting,no,2 x OD,str,-,setting,case,the rule that produced target_len_m; a ratio has one length per diameter (L134)
+contact_surface,setting,no,bottom,str,-,setting,case,R is to the roller centreline and the pipe rests on the roller top
+window_half_m,setting,no,,float,m,setting,runner,half-width of the reporting window around a station
+zone_label,setting,no,,str,-,setting,report,"which stations the reporting zone excluded, and why"
+D_over_t,derived,no,,float,-,feature,arithmetic,pipe slenderness
+curvature,derived,no,,float,1/m,feature,arithmetic,1/R
+I,derived,no,,float,m^4,feature,arithmetic,pipe second moment
+A,derived,no,,float,m^2,feature,arithmetic,pipe steel area
+EI,derived,no,,float,N.m^2,feature,arithmetic,pipe bending stiffness
+EA,derived,no,,float,N,feature,arithmetic,pipe axial stiffness
+eps_pure_bend_pct,derived,no,,float,%,feature,arithmetic,"D/2R, the analytical pure-bending strain"
+spacing_over_OD,derived,no,,float,-,feature,arithmetic,roller pitch in diameters
+pitch_angle,derived,no,,float,rad,feature,arithmetic,"spacing/R, the turn per roller bay"
+theta_stinger,derived,no,,float,rad,feature,arithmetic,total turn over the stinger; the strongest single feature in the plain dataset at rho +0.62
+arc_stinger,derived,no,,float,m,feature,arithmetic,stinger arc length
+w_per_m,derived,no,,float,N/m,feature,arithmetic,"pipe weight per metre, steel only"
+sag_over_OD,derived,no,,float,-,feature,arithmetic,"midspan sag between rollers, in diameters"
+sigma_axial,derived,no,,float,Pa,feature,arithmetic,tension over steel area
+axial_over_yield,derived,no,,float,-,feature,arithmetic,how close the tension alone is to yield
+eps_axial_nominal_pct,derived,no,,float,%,feature,arithmetic,nominal axial strain from tension
+eps_yield_pct,derived,no,,float,%,feature,arithmetic,yield strain of the material table in force
+bend_over_yield,derived,no,,float,-,feature,arithmetic,pure-bend strain over yield strain
+peak_strain_pct,target,no,,float,%,TARGET,report,"the primary target: worst extreme-fibre strain in the reporting zone, enveloped over the passage"
+peak_strain_station,target,no,,str,-,target detail,report,which roller the peak sat at
+peak_strain_s_station,target,no,,float,m,target detail,report,arc position of the peak
+peak_strain_step,target,no,,int,-,target detail,report,which swept position the envelope came from
+peak_strain_shift,target,no,,float,m,target detail,report,travel at that position
+peak_moment_knm,target,no,,float,kN.m,TARGET,report,worst bending moment; the quantity the benchmark campaign reproduces best (median 2.3% against 13.1% for strain)
+peak_moment_station,target,no,,str,-,target detail,report,where it sat
+body_peak_strain_pct,target,no,,float,%,TARGET,report,"worst strain ON THE COMPONENT BODY, read on the body own elements, never the junction peak (L133)"
+body_peak_moment_knm,target,no,,float,kN.m,TARGET,report,worst moment on the body; this is what the published thick-pipe tables report
+eps_SR1_env_pct,target,no,,float,%,target detail,report,"per-station enveloped strain, SR1; one column per stinger and vessel roller"
+react_SR1_kN,target,no,,float,kN,TARGET,report,"per-station roller reaction, push positive; 0.0 is a MEASURED zero, read active_SR1 beside it"
+active_SR1,target,no,,bool,-,target detail,report,whether that station was in contact at the envelope position
+n_active,target,no,,int,-,target detail,report,how many stations carried load
+n_slots,target,no,,int,-,target detail,report,how many contact slots existed
+equil_resid_frac,status,no,,float,-,evidence,report,"vertical equilibrium residual over slots AND the anchor, per row"
+j0_at_pipe_strain_pct,target,no,,float,%,TARGET,report,"strain on the PIPE side of junction 0, at the step itself"
+j0_at_component_strain_pct,target,no,,float,%,TARGET,report,strain on the COMPONENT side of the same junction
+j0_m2OD_strain_pct,target,no,,float,%,target detail,report,"strain 2 diameters catenary-side of junction 0; offsets are -6,-4,-2,+2,+4,+6 OD"
+j0_p2OD_strain_pct,target,no,,float,%,target detail,report,strain 2 diameters vessel-side
+j1_at_pipe_strain_pct,target,no,,float,%,TARGET,report,"the same set at junction 1, the trailing step"
+j0_at_pipe_moment_knm,target,no,,float,kN.m,target detail,report,moment at the same probe points
+junction_jump_ratio,derived,no,,float,-,feature,derived,strain on the pipe side over strain on the component side at the worst junction; the step the section change makes
+status,status,no,,str,-,evidence,runner,ok or failed; a refusal is a result and is KEPT
+error,status,no,,str,-,evidence,runner,"why it was refused, in words"
+n_positions,status,no,,int,-,evidence,runner,positions the passage was sized for
+n_converged,status,no,,int,-,evidence,runner,positions that actually converged
+complete,status,no,,bool,-,evidence,runner,did the passage sweep its whole travel; a truncated envelope is a different quantity (L101)
+over_table,status,no,,bool,-,evidence,derived,worst strain past the end of the material hardening curve
+elem_over_OD,status,no,,float,-,evidence,derived,mesh element length over the pipe OD; the single most useful number for weighting a fit
+mesh_suspect,status,no,,bool,-,evidence,derived,elem_over_OD > 2.5
+seconds,status,no,,float,s,evidence,runner,solve time
