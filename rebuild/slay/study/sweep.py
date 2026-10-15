@@ -113,6 +113,16 @@ class Position:
     s_trail: float                    # component trailing edge
     result: object = field(repr=False)
     seeded: bool = False              # reached via the staged seed, not direct
+    # THE PROBLEM THIS RESULT CAME FROM, carried rather than discarded.
+    # Without it the only way to check a result is to RE-POSE one, and a
+    # re-pose is not a substitute: measured 15 Oct 2026, pairing a
+    # `repose` problem with this result gives vertical residuals up to 4.32
+    # -- 432% -- where the same result against its own problem balances to
+    # 4e-5. `slide.passage` has always returned its problems and the plain
+    # campaign has always paired them (`problems[gov.index]`); this path
+    # built one per position and threw it away, so nothing downstream could
+    # do the same.
+    problem: object = field(default=None, repr=False)
 
     @property
     def converged(self) -> bool:
@@ -703,7 +713,7 @@ def run(scene, ils=None, *, L_comp=0.0, step=None,
         out.append(Position(index=i, shift=shift,
                             s_lead=s_centre + L_comp / 2.0 + shift,
                             s_trail=s_centre - L_comp / 2.0 + shift,
-                            result=result, seeded=seeded))
+                            result=result, seeded=seeded, problem=problem))
         if verbose:
             print(f'  pos {i:2d}  shift {shift:7.3f} m  {result.status}')
         i += 1

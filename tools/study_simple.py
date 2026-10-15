@@ -170,13 +170,14 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
     equil = {}
     if equil_tol is not None:
         for p_ in positions:
-            if not p_.converged:
+            # EACH RESULT AGAINST ITS OWN PROBLEM, which `sweep.run` now
+            # carries. The re-pose this used to do is not equivalent: it
+            # gave residuals up to 4.32 on a passage whose solved pairs
+            # balance to 1e-5, which is what sent item 32 looking for a
+            # defect in the structure that was never there.
+            if not p_.converged or p_.problem is None:
                 continue
-            prob = sweep.repose(model, scene, shift=p_.shift,
-                                s_centre=s_centre, problem_kw=pkw,
-                                ils=sm.ils, tension=tension_mt * TON,
-                                material=material('j2'))
-            equil[p_.index] = _equil_resid(prob, p_.result, scene)
+            equil[p_.index] = _equil_resid(p_.problem, p_.result, scene)
         # `equil_tol = inf` measures every position and excludes none,
         # which is what a caller wants while the residual itself is still
         # being argued about: the evidence lands on the row, the reported
