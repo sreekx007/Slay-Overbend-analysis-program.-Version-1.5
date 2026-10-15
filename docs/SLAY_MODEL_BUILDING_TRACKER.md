@@ -8,6 +8,64 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 32. `sweep.repose` at shift 0 does not reproduce what the sweep solved
+
+- **Raised:** 15 Oct 2026
+- **Related step:** `sweep.run` / `passage_model` / `repose`; the ILS-SIMPLE
+  equilibrium column
+- **Status:** Measured and bounded. It corrupts an EVIDENCE column, not a
+  target. Not a blocker for the ILS-SIMPLE campaign; the exclusion it
+  appeared to justify is switched OFF.
+
+A vertical equilibrium residual computed by pairing a `sweep.repose`
+problem with the sweep's own result reads 1.47e-01 (8 in), 1.39e-01 (16 in)
+and 4.11e-01 (24 in) AT POSITION 0 ONLY, against 1.93e-07 to 3.44e-05 at
+every later position of the same passage, with `seeded` False throughout.
+
+**IT IS THE PAIRING, NOT THE SOLVE, and three measurements say so.**
+
+1. The same GD-Simple through `slide.passage` -- which returns the
+   per-position problems the solve actually used -- gives position 0 a
+   residual of **4.25e-05**: applied 656.6 kN, slots -650.4, anchor -6.2.
+   It balances.
+2. Position 0's reactions are the TEXTBOOK conformed-arc values, not a
+   degenerate set: SR3 = SR4 = SR5 = 102.2 kN against
+   T.dtheta = 981 kN x (9/85) = 103.8 kN. It is the cleanest state in the
+   passage.
+3. The plain campaign measures its residual AT shift 0 on 1118 of its 1518
+   rows (`equil_at_shift` = 0.0) with a median of 9.24e-4 and a maximum of
+   2.27e-2, because it pairs `problems[gov.index]` with `gov.result` -- a
+   result with its own problem.
+
+So a reading of "position 0 is the unrelaxed start state and must be
+excluded from the envelope" was WRONG, and the exclusion built on it is
+disabled rather than shipped. Had it gone in, every case would have lost a
+sound position on a bad measurement.
+
+**WHAT IS NOT YET KNOWN** is why the re-pose and the solve disagree at
+shift 0 and nowhere else. The re-posed model is consistent across shifts --
+applied is 783.1 kN at every position -- so the difference is in what the
+POSITION 0 RESULT reports: its reactions sum 115 kN short, 14.7% of
+applied, with the same 11 stations engaged and `anchor_reactions` present.
+One candidate worth checking first is load staging: if the first position's
+result is the last converged increment of a ramped application rather than
+the fully loaded state, reactions short by one increment is exactly the
+shape of this. `sweep.run` solves position 0 from virgin state; later
+positions continue from the one before (mode A).
+
+**WHY IT IS NOT URGENT.** The TARGETS are unaffected. Strains and moments
+come from `position.result`, the solve's own output; the re-posed problem
+supplies only the element-index-to-s mapping, which is a property of the
+MESH and identical at every shift. What was wrong is one evidence column,
+`equil_resid_frac`, and only on rows whose envelope sits at shift 0 -- four
+of the twenty in the trial.
+
+**UNTIL IT IS FIXED**, `run_ilssimple.py` measures the residual at every
+position and excludes none (`EQUIL_TOL = math.inf`), so the evidence lands
+on the row and no reported number moves on an unsettled basis.
+
+---
+
 ### 28. Coordinate system is LEFT-HANDED (x right, y down) -- consequences for the solver
 
 - **Raised:** 22 Aug 2026, 13:47 +05:30

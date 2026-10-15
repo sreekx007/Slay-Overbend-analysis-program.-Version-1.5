@@ -83,6 +83,39 @@ TON = 9.80665e3
 # The station the component is swept over, as the earlier studies did.
 STATION = 'SR2'
 
+# MEASURE EVERY POSITION, EXCLUDE NONE -- YET. `math.inf` is deliberate.
+#
+# Position 0 at shift 0 re-poses to a residual of 14.7% (8 in), 13.9%
+# (16 in) and 41.1% (24 in) while every later position of the same passage
+# sits between 1e-7 and 1e-4, and four rows of the 20-case trial took their
+# pipeline peak from it. That looked like grounds to disqualify it. Two
+# measurements then undercut the reading:
+#
+#   * Its equal reactions are RIGHT, not degenerate. SR3 = SR4 = SR5 =
+#     102.2 kN against T.dtheta = 981 kN x (9/85) = 103.8 kN -- a pipe
+#     fully conformed to the arc, each roller carrying the textbook
+#     tension-turn reaction. The cleanest state in the passage, not an
+#     unresolved one.
+#   * The plain campaign measures AT shift 0 on 1118 of its 1518 rows
+#     (`equil_at_shift` = 0.0) with a median residual of 9.24e-4. Shift 0
+#     is not inherently unbalanced in this program.
+#
+# What differs is how the pair is formed. The plain runner takes
+# `problems[gov.index]` -- the problem the solve USED. The GD-Simple path
+# has no per-position problems (`sweep.run` returns `Position` objects
+# without them), so `_sweep` re-poses at that shift and pairs the re-pose
+# with the solve's result. `seeded` being False does not clear the re-pose:
+# it says the position was not reached by staged seeding, not that a fresh
+# `build_problem` reproduces it.
+#
+# So the exclusion waits on the decisive test -- the same GD-Simple through
+# `slide.passage`, which DOES return per-position problems, each result
+# paired with its own. ~1e-3 means the measurement is at fault and nothing
+# should be excluded; ~1e-1 means the solve is and position 0 must go.
+# Until then the residual is RECORDED at every position and no reported
+# number moves on an unsettled basis.
+EQUIL_TOL = math.inf
+
 
 # ---------------------------------------------------------------------------
 # the column contract
@@ -158,17 +191,6 @@ def features(c: dict) -> dict:
 # one case
 # ---------------------------------------------------------------------------
 
-def _equilibrium(problem, result, scene) -> float:
-    """|residual| / |applied|, vertical, over the slots AND the anchor."""
-    applied = sum(l.fy for l in problem.loads)
-    slots = sum(f * scene.by_name(n).normal[1]
-                for (n, f, _a) in result.reactions)
-    anchor = sum(f for d, f in result.anchor_reactions if d % 3 == 1)
-    if abs(applied) < 1.0:
-        return float('nan')
-    return abs(slots + anchor + applied) / abs(applied)
-
-
 def _elem_over_OD(model, OD) -> float:
     """Median pipeline element length in diameters. The mesh, as one number."""
     at = {n.index: n for n in model.nodes}
@@ -241,7 +263,8 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
                           mesh_OD=2.0,
                           mesh_comp_OD=(c['mesh_comp_OD'] if window
                                         else None),
-                          x_window=x_window, OD=OD)
+                          x_window=x_window, OD=OD,
+                          equil_tol=EQUIL_TOL)
         pos, recs, sc = r['positions'], r['recs'], r['scene']
         ok = [p for p in pos if p.converged]
         row.update(n_positions=r['n'], n_converged=r['n_ok'],
@@ -257,8 +280,14 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
         if ok:
             row.update(_targets(r, OD))
             p0 = r['p0']
-            worst = pos[r['env'].index]
-            row['equil_resid_frac'] = _equilibrium(p0, worst.result, sc)
+            worst = next(p for p in pos if p.index == r['env'].index)
+            # Taken from the solve, not recomputed: `_sweep` already
+            # measured the residual at every position in order to decide
+            # which ones could enter the envelope at all.
+            row['equil_resid_frac'] = r['equil_resid']
+            row['equil_resid_max'] = r['equil_resid_max']
+            row['n_unbalanced'] = r['n_unbalanced']
+            row['equil_tol'] = r['equil_tol']
             react = {n: f for (n, f, _a) in worst.result.reactions}
             row[f'react_{STATION}_kN'] = (
                 react[STATION] / 1.0e3 if STATION in react else None)

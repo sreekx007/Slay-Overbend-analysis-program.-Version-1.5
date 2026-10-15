@@ -89,8 +89,23 @@ def run_reduction(rec, spacing, step_OD, mesh_OD=None):
                    mesh_OD), sm, e_)
 
 
+def _equil_resid(problem, result, scene) -> float:
+    """|residual| / |applied|, vertical, over the slots AND the anchor.
+
+    The anchor is not a slot, so a sum over slots alone does not balance and
+    a check that forgot it would fail by whatever the anchor carries.
+    """
+    applied = sum(l.fy for l in problem.loads)
+    slots = sum(f * scene.by_name(n).normal[1]
+                for (n, f, _a) in result.reactions)
+    anchor = sum(f for d, f in result.anchor_reactions if d % 3 == 1)
+    if abs(applied) < 1.0:
+        return float('nan')
+    return abs(slots + anchor + applied) / abs(applied)
+
+
 def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
-           mesh_comp_OD=None, OD=None, x_window=None):
+           mesh_comp_OD=None, OD=None, x_window=None, equil_tol=None):
     """Solve the passage and measure it. Pure; prints nothing.
 
     `mesh_OD` is the ELEMENT LENGTH in diameters, not the sweep advance.
@@ -129,8 +144,53 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                           tension=tension_mt * TON, material=material('j2'),
                           **pkw, **mkw)
     recs = rp.measure(positions, scene, L_comp=L)
-    env = rp.envelope(recs)
     model = sweep.passage_model(scene, sm.ils, s_centre=s_centre, **mkw)
+
+    # EQUILIBRIUM BEFORE ENVELOPE. `result.converged` is the solver's own
+    # verdict and it is not the same thing as a balanced state: measured on
+    # this build, POSITION 0 AT SHIFT 0 reports converged while its vertical
+    # reactions miss the applied load by 14.7% (8 in), 13.9% (16 in) and
+    # 41.1% (24 in), against 1e-7 to 1e-4 at every later position of the
+    # same passages. `seeded` is False there, so it is not an artefact of
+    # pairing a staged solve with a direct re-pose -- and the reactions give
+    # it away directly: SR3 = SR4 = SR5 = 102.2 kN on the 8 in case, SR4 =
+    # SR5 = 0.0 with SR7 = -SR6 exactly on the 24 in one. Equal reactions at
+    # unequal stations on a curved stinger is an unresolved contact set, not
+    # a solved equilibrium. It is the UNRELAXED START STATE.
+    #
+    # It mattered because it reached the targets: four rows of the 20-case
+    # trial carried a pipeline peak taken from shift 0, `rp.envelope` having
+    # trusted `converged`.
+    #
+    # EXCLUDED BY MEASUREMENT, NOT BY INDEX. A rule that dropped position 0
+    # would be right for the wrong reason: it would keep a later unbalanced
+    # position and discard a good first one. The margin is wide enough that
+    # the tolerance is not a tuned number -- the excluded position is some
+    # 4000x the worst position kept.
+    equil = {}
+    if equil_tol is not None:
+        for p_ in positions:
+            if not p_.converged:
+                continue
+            prob = sweep.repose(model, scene, shift=p_.shift,
+                                s_centre=s_centre, problem_kw=pkw,
+                                ils=sm.ils, tension=tension_mt * TON,
+                                material=material('j2'))
+            equil[p_.index] = _equil_resid(prob, p_.result, scene)
+        # `equil_tol = inf` measures every position and excludes none,
+        # which is what a caller wants while the residual itself is still
+        # being argued about: the evidence lands on the row, the reported
+        # numbers do not move.
+        bad = {i for i, d in equil.items() if not (d < equil_tol)}
+        kept = [r for r in recs if r.index not in bad]
+        if not kept:
+            raise SystemExit(
+                f'every converged position is out of equilibrium beyond '
+                f'{equil_tol:g}: ' + ', '.join(f'{i}:{equil[i]:.2e}'
+                                               for i in sorted(equil)))
+        recs = kept
+        positions = [p_ for p_ in positions if p_.index not in bad]
+    env = rp.envelope(recs)
     p0 = sweep.repose(model, scene, shift=positions[env.index].shift,
                       s_centre=s_centre, problem_kw=pkw, ils=sm.ils,
                       tension=tension_mt * TON, material=material('j2'))
@@ -153,6 +213,17 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                                       clear_after=1.0),
                 env=env, n=len(positions),
                 n_ok=sum(1 for r in recs if r.converged),
+                # The residual per position, the worst of the KEPT ones, and
+                # how many were disqualified. All three on the row: a
+                # dataset that excluded positions without saying how many
+                # would be quietly reporting a different quantity.
+                equil=equil, equil_tol=equil_tol,
+                equil_resid=equil.get(env.index),
+                equil_resid_max=max((d for i, d in equil.items()
+                                     if i in {p_.index for p_ in positions}),
+                                    default=None),
+                n_unbalanced=sum(1 for d in equil.values()
+                                 if not (d < (equil_tol or float('inf')))),
                 # THE SOLVED PASSAGE ITSELF, carried so a dataset runner can
                 # take reactions, the contact state and an equilibrium
                 # residual off the same solve rather than repeating it. A
