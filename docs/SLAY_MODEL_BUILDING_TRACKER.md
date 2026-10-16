@@ -8,6 +8,76 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 44. S3: EI = 1 dropped, a 12 m physical cap on the body, and the hole it leaves
+
+- **Raised:** 16 Oct 2026, the user reviewing S3 after S1 and S2
+- **Related step:** `propose_cases.SETS['S3']`, `L_BODY_MAX_M`; item 42
+  (EI = 1 is not a baseline); item 43 (the lift cap)
+- **Status:** BOTH RULINGS APPLIED. ONE DECISION OUTSTANDING -- the cap's
+  value, 12.0 m against 12.2 m, which is not a rounding question.
+
+WHERE S3'S COST ACTUALLY SAT, measured per-position before these rulings.
+Every axis spread its 253 core-hours evenly except the body length, which
+did not:
+
+        L_body    cases    core-h    share
+        10 D       1872      35.7     14%
+        20 D       1872      54.1     21%
+        30 D       1872      72.6     29%
+        40 D       1872      91.0     36%
+
+Same number of runs at every level, 2.5x the cost at the top of the
+ladder, because a longer body means a longer journey past the station and
+so more positions to solve. EI, by contrast, was exactly 25% per level --
+no level there is cheaper to cut than another.
+
+RULED, 1: EI = 1 IS DROPPED and S3 takes the shroud-only baseline in its
+place, exactly as S1 did (item 42, L139). The reason is the same one and
+it is worth not restating loosely: the body at EI = 1 carries the pipe's
+diameter, wall and modulus, so it READS as plain pipe, but it is elastic by
+construction and so is a patch that cannot yield inside pipe that can.
+
+RULED, 2: `L_BODY_MAX_M = 12.0`. The first PHYSICAL constraint in a design
+that is otherwise specified entirely in diameters, and that is the point of
+it -- a 40 D body is 8.8 m of steel on an 8 in line and 24.4 m on a 24 in
+one, and only one of those is a component anybody would build. The cap is
+applied in `cases()` AFTER resolving to metres, because that is the only
+place a length in diameters becomes a length. It removes CASES, not
+components: the same 30 D component is legal at 8 in (6.6 m) and not at
+24 in (18.3 m).
+
+THE DESIGN NOW:
+
+        S1    1548 cases     17.9 core-h
+        S2    2592 cases     31.5 core-h
+        S3    5004 cases    131.4 core-h
+        TOTAL  9144 cases    180.9 core-h   = 60 h on three workers
+
+Against 17,337 cases and 447 core-hours at the start of the day: about 40%
+of the campaign that was proposed, and that is after absorbing the 1 x OD
+step.
+
+THE COVERAGE HOLE, WHICH IS THE PART THAT NEEDS A DECISION. The cap is in
+metres and the ladder is in diameters, so it bites unevenly by section:
+
+        NPS  8   10, 20, 30, 40 D
+        NPS 16   10, 20 D
+        NPS 24   10 D ONLY
+
+AT 24 IN THERE IS NOW A SINGLE BODY LENGTH. Nothing in the set varies
+length on the largest pipe, so a surrogate cannot learn the length
+behaviour there at all -- it would have to carry it over from the 8 in
+cases, which is precisely the kind of transfer item 43 refuses to make for
+the taper.
+
+AND TWO CASES MISS BY 19 CENTIMETRES: 30 D at 16 in and 20 D at 24 in are
+both 12.192 m. A cap of 12.2 m keeps both, giving 24 in a second length and
+16 in a third. The 12.0 m figure was the user's and is applied as given;
+the 19 cm is put to them rather than rounded away, because moving the cap
+by 0.2% changes whether the dataset can see length on large pipe.
+
+---
+
 ### 43. S2: the lift is capped at V = 2 D, and the set cannot be thinned on evidence yet
 
 - **Raised:** 16 Oct 2026, the user moving on to S2 after S1

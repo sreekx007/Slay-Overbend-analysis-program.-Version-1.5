@@ -154,14 +154,20 @@ SETS = {
     # what the sweep step and the cost are sized against.
     'S2': dict(name='short large-OD', EI=(5.0, 10.0, 20.0),
                L_body=(2.0, 4.0), V=(1.5, 2.0), L2=(1.0, 2.0)),
+    # S3's EI ladder lost 1.0 on 16 Oct 2026, for the reason it lost it in
+    # S1 (item 42, L139): the body at EI = 1 carries the pipe's section and
+    # the pipe's modulus but is ELASTIC BY CONSTRUCTION, so it was never the
+    # neutral reference it read as. S3 gets the shroud-only baseline in its
+    # place, like S1.
+    #
     # S3's V = 2.5 D level is DROPPED by the same cap, ruled 16 Oct 2026:
     # 2.5 D is 2 D of lift, 0.44 m under an 8 in pipe and 1.22 m under
     # 24 in. Unlike the S2 cap, which only moved a level, this one REMOVES
     # one -- four lift levels become three -- so it takes a quarter of the
     # set's components with it.
-    'S3': dict(name='long simplified', EI=(1.0, 2.0, 4.0, 8.0),
+    'S3': dict(name='long simplified', EI=(2.0, 4.0, 8.0),
                L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0),
-               L2=(1.0, 2.0)),
+               L2=(1.0, 2.0), baseline=True),
 }
 # THE TAPER AXIS IS NOW PER-SET, and only S1 has been thinned.
 #
@@ -226,6 +232,14 @@ E_STEEL_GPA = 210.0
 # residual DEGRADING 176x as the mesh refined (1.59e-05 at 0.625 x OD to
 # 2.80e-03 at 0.125) and 74 of its 96 refusals landed on the 1 D bodies
 # against zero on the 5 D ones. Tracker item 33.
+# A PHYSICAL CAP ON THE COMPONENT, ruled 16 Oct 2026: "L_body to have a cap
+# at 12m". It is in METRES and every other length in this design is in
+# diameters, which is the point -- a 40 D body is 8.8 m of steel on an 8 in
+# line and 24.4 m on a 24 in one, and only one of those is a component
+# somebody would build. So the cap bites per SECTION and the L_body levels
+# become section-dependent: the design is still specified in D and then
+# filtered in metres.
+L_BODY_MAX_M = 12.0
 STEP_OD = 1.0                 # D; the ruled sweep advance (item 40)
 MIN_ELEMS_PER_BODY = 2
 MIN_STATIONS_PER_FOOTPRINT = 4
@@ -445,10 +459,18 @@ def cases():
     out = []
     for c in base:
         for g in lay():
-            out.append(_resolve(c, g, 'B'))
+            r = _resolve(c, g, 'B')
+            if r['L_body'] <= L_BODY_MAX_M:
+                out.append(r)
     for c in comps:
         for g in lay():
-            out.append(_resolve(c, g, 'F'))
+            r = _resolve(c, g, 'F')
+            # THE CAP IS APPLIED HERE, after resolving to metres, because
+            # that is the only place a length in diameters becomes a length.
+            # It removes CASES, not components: the same 30 D component is
+            # legal on an 8 in line (6.6 m) and not on a 24 in one (18.3 m).
+            if r['L_body'] <= L_BODY_MAX_M:
+                out.append(r)
     for i, r in enumerate(out):
         r['case_id'] = f'{r["block"]}{i:05d}'
     return out, comps + base, n_spec + len(base)
