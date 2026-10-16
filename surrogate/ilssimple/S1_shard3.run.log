@@ -400,3 +400,76 @@ ilssimple_runs.shard3.jsonl: 947 selected, 1431 already done, 595 to run  [shard
   [28/595] F01531 S1 NPS 24 L_body    5D EI    2 -> ok           C 0.0544% @ +0.31D  P 0.4089% @ -2.99D  25.8s
   [29/595] F01535 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.3589% @ +0.44D  P 0.2326% @ -5.50D  148.0s
   [30/595] F01539 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.6375% @ -0.44D  P 0.3499% @ -5.51D  141.7s
+  [31/595] F01543 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4412% @ +0.44D  P 0.1783% @ -5.49D  94.0s
+  [32/595] F01547 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0642% @ -0.31D  P 0.2810% @ -0.56D  55.3s
+  [33/595] F01551 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1111% @ -0.31D  P 0.4317% @ -0.56D  65.3s
+  [34/595] F01555 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0829% @ +0.44D  P 0.2253% @ -2.01D  50.4s
+  [35/595] F01559 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0203% @ +0.06D  P 0.3007% @ -0.62D  32.5s
+  [36/595] F01563 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0347% @ -0.19D  P 0.4602% @ -0.62D  37.3s
+  [37/595] F01567 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0278% @ +0.06D  P 0.2263% @ +0.62D  40.3s
+  [38/595] F01571 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4071% @ -0.44D  P 0.3033% @ -0.56D  71.8s
+  [39/595] F01575 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.7096% @ -0.44D  P 0.5143% @ -0.62D  104.5s
+  [40/595] F01579 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.5322% @ -0.31D  P 0.2186% @ -0.56D  54.0s
+  [41/595] F01583 S1 NPS 16 L_body    1D EI    3 -> failed       ValueError: no converged position in this passage: 0:STRAIN 96.39% AT s=35.423 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  48.1s
+  [42/595] F01587 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1221% @ -0.06D  P 0.7511% @ -0.62D  51.9s
+  [43/595] F01591 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0995% @ -0.06D  P 0.2768% @ +0.62D  42.4s
+  [44/595] F01595 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0230% @ -0.44D  P 0.5313% @ -0.56D  37.2s
+  [45/595] F01599 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0384% @ -0.44D  P 1.1690% @ -0.56D  45.4s
+  [46/595] F01603 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0324% @ -0.44D  P 0.3419% @ -0.56D  32.4s
+  [47/595] F01607 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4047% @ +0.06D  P 0.3011% @ -1.25D  88.2s
+  [48/595] F01611 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.6964% @ +0.06D  P 0.4939% @ -1.25D  80.1s
+  [49/595] F01615 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.5310% @ +0.19D  P 0.2190% @ -1.25D  74.8s
+  [50/595] F01619 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0695% @ +0.44D  P 0.3735% @ -0.87D  49.6s
+  [51/595] F01623 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1169% @ -0.44D  P 0.6831% @ -0.87D  48.6s
+  [52/595] F01627 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0965% @ +0.44D  P 0.2686% @ -0.87D  52.0s
+  [53/595] F01631 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0227% @ -0.06D  P 0.4393% @ -2.01D  35.7s
+  [54/595] F01635 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0375% @ -0.06D  P 0.7594% @ -2.01D  31.0s
+  [55/595] F01639 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0325% @ -0.06D  P 0.3191% @ -0.56D  33.1s
+  [56/595] F01643 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4022% @ -0.06D  P 0.2932% @ -2.01D  92.8s
+  [57/595] F01647 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.6856% @ -0.06D  P 0.4648% @ -5.47D  91.7s
+  [58/595] F01651 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.5295% @ +0.06D  P 0.2177% @ -2.01D  92.0s
+  [59/595] F01655 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0643% @ +0.19D  P 0.5124% @ -7.43D  61.1s
+  [60/595] F01659 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1182% @ +0.19D  P 0.5825% @ -3.48D  30.4s
+  [61/595] F01663 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0986% @ +0.19D  P 0.2686% @ -1.98D  45.0s
+  [62/595] F01667 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0216% @ -0.44D  P 0.4312% @ -0.88D  48.3s
+  [63/595] F01671 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0357% @ -0.44D  P 0.7231% @ -0.88D  50.9s
+  [64/595] F01675 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0312% @ -0.44D  P 0.3291% @ -0.88D  42.7s
+  [65/595] F01679 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4062% @ +0.19D  P 0.2978% @ +0.56D  129.7s
+  [66/595] F01683 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.7069% @ +0.19D  P 0.4843% @ +0.56D  79.8s
+  [67/595] F01687 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4978% @ +0.31D  P 0.2976% @ +33.51D  102.6s
+  [68/595] F01691 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0718% @ -0.44D  P 0.4173% @ -0.62D  61.4s
+  [69/595] F01695 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1212% @ -0.44D  P 0.8391% @ -0.56D  49.1s
+  [70/595] F01699 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0992% @ +0.44D  P 0.2838% @ -0.62D  31.3s
+  [71/595] F01703 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0227% @ +0.31D  P 0.4880% @ -0.62D  56.8s
+  [72/595] F01707 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0375% @ +0.31D  P 0.9860% @ -0.62D  38.7s
+  [73/595] F01711 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0302% @ +0.31D  P 0.3960% @ -3.44D  43.2s
+  [74/595] F01715 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4026% @ -0.44D  P 0.3004% @ -0.87D  89.2s
+  [75/595] F01719 S1 NPS  8 L_body    1D EI    3 -> failed       ValueError: no converged position in this passage: 0:STRAIN 11248.38% AT s=35.912 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  90.7s
+  [76/595] F01723 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.5287% @ -0.44D  P 0.2188% @ -0.87D  50.6s
+  [77/595] F01727 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0704% @ -0.44D  P 0.3789% @ -0.62D  56.8s
+  [78/595] F01731 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1188% @ -0.44D  P 0.6951% @ -0.56D  30.1s
+  [79/595] F01735 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0974% @ -0.44D  P 0.2800% @ -5.49D  56.4s
+  [80/595] F01739 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0226% @ +0.31D  P 0.4354% @ -1.98D  27.8s
+  [81/595] F01743 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0372% @ +0.31D  P 0.7301% @ -1.98D  44.9s
+  [82/595] F01747 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0323% @ +0.31D  P 0.3197% @ +0.62D  41.1s
+  [83/595] F01751 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.4003% @ -0.44D  P 0.2955% @ -0.87D  129.4s
+  [84/595] F01755 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.6839% @ -0.44D  P 0.4525% @ -3.50D  81.6s
+  [85/595] F01759 S1 NPS  8 L_body    1D EI    3 -> ok           C 0.5275% @ -0.44D  P 0.2182% @ -0.87D  140.9s
+  [86/595] F01763 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0703% @ -0.44D  P 0.3765% @ -0.62D  61.1s
+  [87/595] F01767 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.1172% @ -0.44D  P 0.6171% @ -0.56D  80.9s
+  [88/595] F01771 S1 NPS 16 L_body    1D EI    3 -> ok           C 0.0982% @ -0.44D  P 0.2774% @ -0.62D  46.9s
+  [89/595] F01775 S1 NPS 24 L_body    1D EI    3 -> partial 13/14 C 0.0224% @ +0.31D  P 0.4136% @ +0.62D  76.1s
+  [90/595] F01779 S1 NPS 24 L_body    1D EI    3 -> partial 14/15 C 0.0367% @ +0.31D  P 0.6127% @ +0.62D  60.9s
+  [91/595] F01783 S1 NPS 24 L_body    1D EI    3 -> ok           C 0.0321% @ +0.31D  P 0.3132% @ +0.62D  53.8s
+  [92/595] F01787 S1 NPS  8 L_body  2.5D EI    3 -> ok           C 0.3269% @ -1.09D  P 0.2142% @ -42.25D  64.5s
+  [93/595] F01791 S1 NPS  8 L_body  2.5D EI    3 -> ok           C 0.5796% @ +1.09D  P 0.3181% @ -40.36D  62.4s
+  [94/595] F01795 S1 NPS  8 L_body  2.5D EI    3 -> ok           C 0.3752% @ +1.09D  P 0.1803% @ -42.19D  61.4s
+  [95/595] F01799 S1 NPS 16 L_body  2.5D EI    3 -> ok           C 0.0679% @ -0.16D  P 0.3239% @ -1.50D  33.6s
+  [96/595] F01803 S1 NPS 16 L_body  2.5D EI    3 -> ok           C 0.1147% @ -0.16D  P 0.4919% @ -1.50D  35.7s
+  [97/595] F01807 S1 NPS 16 L_body  2.5D EI    3 -> ok           C 0.0901% @ -0.16D  P 0.2273% @ -1.50D  29.2s
+  [98/595] F01811 S1 NPS 24 L_body  2.5D EI    3 -> ok           C 0.0219% @ -0.47D  P 0.3777% @ -1.50D  24.1s
+  [99/595] F01815 S1 NPS 24 L_body  2.5D EI    3 -> ok           C 0.0371% @ -0.47D  P 0.5998% @ -1.50D  25.9s
+  [100/595] F01819 S1 NPS 24 L_body  2.5D EI    3 -> ok           C 0.0300% @ -0.47D  P 0.2595% @ -1.50D  21.8s
+  [101/595] F01823 S1 NPS  8 L_body  2.5D EI    3 -> ok           C 0.3866% @ -0.78D  P 0.2627% @ +1.50D  56.5s
+  budget 90 min reached after 101 cases
+93 ok, 8 not ok, 90.9 min (54.0 s a case)
