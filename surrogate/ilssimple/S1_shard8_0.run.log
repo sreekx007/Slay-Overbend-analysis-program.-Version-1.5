@@ -5,3 +5,15 @@ ilssimple_runs.shard0.jsonl: 474 selected, 3458 already done, 17 to run  [shard 
   [4/17] F03692 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0213% @ -0.94D  P 0.6555% @ -3.00D  63.4s
   [5/17] F03700 S1 NPS  8 L_body    5D EI    6 -> ok           C 0.3591% @ -0.94D  P 0.5097% @ -3.00D  127.5s
   [6/17] F03708 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0441% @ -0.31D  P 1.0002% @ -3.00D  66.1s
+  [7/17] F03716 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0631% @ -0.31D  P 0.6247% @ -3.00D  60.4s
+  [8/17] F03724 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0245% @ -0.31D  P 1.9629% @ -2.99D  80.1s
+  [9/17] F03732 S1 NPS  8 L_body    5D EI    6 -> ok           C 0.2178% @ -0.94D  P 0.4288% @ -3.00D  131.1s
+  [10/17] F03740 S1 NPS  8 L_body    5D EI    6 -> ok           C 0.2802% @ -2.19D  P 0.2589% @ -3.00D  122.0s
+  [11/17] F03748 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0725% @ -0.31D  P 1.1485% @ -3.00D  77.0s
+  [12/17] F03756 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0146% @ +0.31D  P 0.9565% @ -2.99D  54.1s
+  [13/17] F03764 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0215% @ +0.31D  P 0.6874% @ -2.99D  57.8s
+  [14/17] F03772 S1 NPS  8 L_body    5D EI    6 -> ok           C 0.3456% @ -2.19D  P 0.4970% @ -5.50D  153.0s
+  [15/17] F03780 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0429% @ -0.31D  P 0.7324% @ -3.00D  86.4s
+  [16/17] F03788 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0615% @ -0.31D  P 0.5268% @ -3.00D  68.5s
+  [17/17] F03796 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0240% @ +0.31D  P 1.2281% @ -2.99D  99.2s
+17 ok, 0 not ok, 25.8 min (91.2 s a case)
