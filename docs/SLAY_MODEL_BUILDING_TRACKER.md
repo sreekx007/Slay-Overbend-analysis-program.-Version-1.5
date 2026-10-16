@@ -8,6 +8,60 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 42. `L_body = 0` as the baseline -- the builder cannot make one
+
+- **Raised:** 16 Oct 2026, by the user: "Instead of EI = 1, what if we
+  consider L_body = 0 cases. That is no component, just pure pipeline with
+  some offset where applicable"
+- **Related step:** `slay.define.simple.build`; item 41 (no plain-pipe case
+  exists); `propose_cases.SETS['S1']['EI']`
+- **Status:** BLOCKED ON A DECISION, and EI = 1 is held in the design until
+  it is made.
+
+WHY `L_body = 0` IS NOT BUILDABLE AS WRITTEN. GD-Simple is a composite of a
+neutral GD-TP body over a GD-SH shroud, and `build` asserts against the
+BUILT assembly that there is exactly one GD-TP:
+
+    if len(body) != 1:
+        raise SimpleRuleError('expected exactly one GD-TP body, built ...')
+
+The body is a real part that OWNS a span -- that ownership is what gives it
+an `owner` tag for the modulus override and an extent for the Xb/Xe
+regions. A zero-length body owns nothing and the builder has no
+representation for it.
+
+TWO DIFFERENT BASELINES ARE BEING CONFLATED, and they answer different
+questions:
+
+  A. PLAIN PIPE -- no component, no shroud, pipe straight onto the rollers.
+     Buildable today; the plain campaign already runs this path. 36 cases
+     (3 sections x 2 walls x 3 radii x 2 tensions) and cheap, since there
+     is no component window and no component to step past.
+
+  B. SHROUD ONLY -- the shroud lifts the pipe, no stiffening body. NOT
+     buildable today: it needs the GD-TP assertion relaxed and, more
+     substantially, an answer to what holds the shroud in place once there
+     is no body to carry it.
+
+The user's phrase "with some offset where applicable" points at B, since
+plain pipe has no offset to apply.
+
+B IS THE MORE VALUABLE OF THE TWO. An ILS does two things at once -- it
+lifts the pipe off the roller and it stiffens it -- and in the design as it
+stands those two always arrive together, so no row separates them. A
+shroud-only case holds the lift and removes the stiffening, which is the
+only clean way to attribute an effect to one or the other.
+
+WHY EI = 1 IS HELD RATHER THAN DROPPED. The user agreed EI = 1 is nearly
+useless and asked for the baseline instead. If B turns out to be
+impractical, dropping EI = 1 leaves the set with no near-neutral case at
+all -- and item 41 establishes that EI = 1 is NOT a neutral case anyway
+(the body is elastic in pipe that yields, all 106 such rows past yield), so
+removing it without a replacement would remove the nearest thing to a
+reference the design has. S1 therefore still carries EI = (1, 2, 4, 6).
+
+---
+
 ### 41. S1 carries one axis that does almost nothing, and no plain-pipe baseline
 
 - **Raised:** 16 Oct 2026, by the user asking whether any S1 runs are

@@ -124,13 +124,39 @@ HERE = Path(__file__).resolve().parent
 
 # -- the three component sets, verbatim -------------------------------------
 SETS = {
-    'S1': dict(name='short thick', EI=(1.0, 2.0, 3.0, 4.0, 6.0),
-               L_body=(1.0, 2.5, 5.0), V=(0.5, 0.75)),
+    # S1's EI ladder lost 3.0 on 16 Oct 2026 (item 41). Measured on S1's own
+    # 3533 good rows, EI = 3 interpolates from 2 and 4 within 1.7% at the
+    # median and 14.6% at the 90th percentile -- it buys resolution the
+    # surrogate can reconstruct. EI = 1.0 is under review for removal in
+    # favour of an L_body = 0 baseline and is NOT dropped here; see item 42.
+    'S1': dict(name='short thick', EI=(1.0, 2.0, 4.0, 6.0),
+               L_body=(1.0, 2.5, 5.0), V=(0.5, 0.75), L2=(1.0,)),
     'S2': dict(name='short large-OD', EI=(5.0, 10.0, 20.0),
-               L_body=(2.0, 4.0), V=(1.5, 3.0)),
+               L_body=(2.0, 4.0), V=(1.5, 3.0), L2=(1.0, 2.0)),
     'S3': dict(name='long simplified', EI=(1.0, 2.0, 4.0, 8.0),
-               L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0, 2.5)),
+               L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0, 2.5),
+               L2=(1.0, 2.0)),
 }
+# THE TAPER AXIS IS NOW PER-SET, and only S1 has been thinned.
+#
+# Ruled 16 Oct 2026 (item 41) on S1's evidence and S1's alone. Measured
+# over S1's 3533 good rows with every other axis held, L2 = V against
+# L2 = 2V moved the peak strain 1.8% at the median and 0.53% on the
+# component peak itself, against 51% for the stinger radius and 41% for the
+# section -- the weakest axis in the set by an order of magnitude. It is not
+# uniformly negligible: in 40 of 2116 comparisons it moved the answer more
+# than 20%, all on the PIPELINE peak, none at a window edge, concentrated on
+# short bodies and large pipe. So dropping it costs real information in
+# about 2% of configurations and buys back 43% of the set.
+#
+# S2 AND S3 KEEP BOTH LEVELS. The measurement is S1's, and S1 is the set of
+# short thick bodies at V = 0.5-0.75 D. S2 lifts to 1.5-3 D and S3 runs
+# bodies to 40 D, so the taper is a different fraction of a different
+# footprint in both, and nothing here licenses carrying an S1 result into
+# them. They are thinned when they are reviewed, on their own evidence.
+#
+# `L2_OVER_V` is kept as the default for any caller that does not state a
+# set, and `SETS[tag]['L2']` overrides it.
 L2_OVER_V = (1.0, 2.0)
 L1_EXCESS = (0.0, 4.0, 8.0)   # D; L1 = L_body + excess, shroud centred
 V_FLUSH = 0.5                 # D; the depth at which the shroud lifts nothing
@@ -254,7 +280,8 @@ def components():
     out, seen, n_spec = [], set(), 0
     for tag, s in SETS.items():
         for ei, lb, v, k, ex in itertools.product(
-                s['EI'], s['L_body'], s['V'], L2_OVER_V, L1_EXCESS):
+                s['EI'], s['L_body'], s['V'],
+                s.get('L2', L2_OVER_V), L1_EXCESS):
             n_spec += 1
             c = _component(tag, s['name'], ei, lb, v, k, ex)
             key = (tag, c['EI_ratio'], c['L_body_OD'], c['V_OD'], c['L2_OD'],
