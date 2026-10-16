@@ -746,3 +746,20 @@ ilssimple_runs.shard1.jsonl: 947 selected, 2736 already done, 304 to run  [shard
   [73/304] F02873 S1 NPS  8 L_body    5D EI    4 -> ok           C 0.3858% @ -2.19D  P 0.2206% @ -45.73D  55.1s
   budget 60 min reached after 73 cases
 67 ok, 6 not ok, 60.5 min (49.7 s a case)
+ilssimple_runs.shard1.jsonl: 947 selected, 3018 already done, 231 to run  [shard 1/4]
+  [1/231] F02877 S1 NPS 16 L_body    5D EI    4 -> ok           C 0.0620% @ +0.31D  P 0.9006% @ -3.00D  38.0s
+  [2/231] F02881 S1 NPS 16 L_body    5D EI    4 -> ok           C 0.0525% @ +0.31D  P 0.3336% @ -3.98D  28.3s
+  [3/231] F02885 S1 NPS 16 L_body    5D EI    4 -> ok           C 0.0870% @ +0.31D  P 0.4700% @ -3.98D  32.7s
+  [4/231] F02889 S1 NPS 24 L_body    5D EI    4 -> ok           C 0.0201% @ -0.94D  P 1.1617% @ -3.00D  37.2s
+  [5/231] F02893 S1 NPS 24 L_body    5D EI    4 -> ok           C 0.0179% @ -0.94D  P 0.4794% @ -3.00D  28.7s
+  [6/231] F02897 S1 NPS 24 L_body    5D EI    4 -> ok           C 0.0291% @ -0.94D  P 0.6662% @ -3.00D  31.8s
+  [7/231] F02901 S1 NPS  8 L_body    5D EI    4 -> ok           C 0.3290% @ -2.19D  P 0.4341% @ -7.47D  70.6s
+  [8/231] F02905 S1 NPS  8 L_body    5D EI    4 -> ok           C 0.2457% @ -2.19D  P 0.2065% @ -4.01D  61.8s
+  [9/231] F02909 S1 NPS  8 L_body    5D EI    4 -> ok           C 0.3848% @ -2.19D  P 0.2226% @ -7.53D  61.3s
+  [10/231] F02913 S1 NPS 16 L_body    5D EI    4 -> ok           C 0.0615% @ +0.31D  P 0.7617% @ -3.00D  45.3s
+  [11/231] F02917 S1 NPS 16 L_body    5D EI    4 -> ok           C 0.0522% @ +0.31D  P 0.3257% @ -3.98D  33.7s
+  [12/231] F02921 S1 NPS 16 L_body    5D EI    4 -> ok           C 0.0863% @ +0.31D  P 0.4392% @ -3.98D  38.7s
+  [13/231] F02925 S1 NPS 24 L_body    5D EI    4 -> ok           C 0.0199% @ -0.94D  P 0.9134% @ -3.00D  61.5s
+  [14/231] F02929 S1 NPS 24 L_body    5D EI    4 -> partial 18/19 C 0.0178% @ -0.94D  P 0.4497% @ -3.00D  58.4s
+  [15/231] F02933 S1 NPS 24 L_body    5D EI    4 -> partial 18/19 C 0.0288% @ -0.94D  P 0.5876% @ -3.00D  77.8s
+  [16/231] F02937 S1 NPS  8 L_body    5D EI    4 -> ok           C 0.3394% @ -0.94D  P 0.4196% @ -3.00D  62.0s
