@@ -601,3 +601,37 @@ ilssimple_runs.shard3.jsonl: 947 selected, 1836 already done, 494 to run  [shard
   [125/494] F02323 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0202% @ +0.31D  P 0.2394% @ -1.99D  42.4s
   budget 90 min reached after 125 cases
 114 ok, 11 not ok, 90.7 min (43.5 s a case)
+ilssimple_runs.shard3.jsonl: 947 selected, 2332 already done, 369 to run  [shard 3/4]
+  [1/369] F02327 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.3091% @ -0.44D  P 0.3148% @ -0.56D  93.2s
+  [2/369] F02331 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.5380% @ -0.44D  P 0.5513% @ -0.62D  108.5s
+  [3/369] F02335 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.4087% @ -0.31D  P 0.2253% @ -0.56D  109.2s
+  [4/369] F02339 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0542% @ -0.06D  P 0.4005% @ +0.62D  62.2s
+  [5/369] F02343 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0917% @ -0.06D  P 0.7580% @ -0.62D  53.9s
+  [6/369] F02347 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0752% @ -0.06D  P 0.2827% @ +0.62D  51.6s
+  [7/369] F02351 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0172% @ -0.44D  P 0.5159% @ -0.56D  48.4s
+  [8/369] F02355 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0288% @ -0.44D  P 1.1719% @ -0.56D  32.0s
+  [9/369] F02359 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0249% @ -0.44D  P 0.3715% @ -0.56D  50.7s
+  [10/369] F02363 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.3072% @ +0.06D  P 0.3118% @ -1.25D  75.2s
+  [11/369] F02367 S1 NPS  8 L_body    1D EI    4 -> failed       ValueError: no converged position in this passage: 0:STRAIN 4286.96% AT s=8.922 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  108.9s
+  [12/369] F02371 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.4078% @ +0.19D  P 0.2254% @ -1.25D  107.3s
+  [13/369] F02375 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0527% @ +0.44D  P 0.3991% @ -0.87D  46.1s
+  [14/369] F02379 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0878% @ -0.44D  P 0.6885% @ -0.87D  38.0s
+  [15/369] F02383 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0736% @ +0.44D  P 0.2823% @ -0.87D  57.9s
+  [16/369] F02387 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0170% @ -0.06D  P 0.4398% @ -2.01D  45.1s
+  [17/369] F02391 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0281% @ -0.06D  P 0.7629% @ -2.01D  39.9s
+  [18/369] F02395 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0242% @ -0.06D  P 0.3148% @ -0.56D  23.5s
+  [19/369] F02399 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.3053% @ -0.06D  P 0.3026% @ -2.01D  126.8s
+  [20/369] F02403 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.5211% @ -0.06D  P 0.4836% @ -3.48D  94.7s
+  [21/369] F02407 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.4067% @ +0.06D  P 0.2238% @ -2.01D  76.8s
+  [22/369] F02411 S1 NPS 16 L_body    1D EI    4 -> failed       ValueError: no converged position in this passage: 0:STRAIN 838.52% AT s=26.576 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  61.3s
+  [23/369] F02415 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0888% @ +0.19D  P 0.5856% @ -3.48D  57.0s
+  [24/369] F02419 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0742% @ +0.19D  P 0.2706% @ -1.98D  37.6s
+  [25/369] F02423 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0163% @ -0.44D  P 0.4523% @ -0.88D  81.5s
+  [26/369] F02427 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0275% @ +0.06D  P 0.7246% @ -0.88D  82.1s
+  [27/369] F02431 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0234% @ -0.44D  P 0.3298% @ -0.88D  38.2s
+  [28/369] F02435 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.3084% @ +0.19D  P 0.3087% @ +0.56D  121.0s
+  [29/369] F02439 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.5360% @ +0.19D  P 0.5175% @ +0.56D  84.8s
+  [30/369] F02443 S1 NPS  8 L_body    1D EI    4 -> ok           C 0.4072% @ +0.31D  P 0.2234% @ +0.56D  119.9s
+  [31/369] F02447 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0533% @ -0.44D  P 0.3950% @ -0.62D  60.3s
+  [32/369] F02451 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0910% @ -0.44D  P 0.8474% @ -0.56D  57.9s
+  [33/369] F02455 S1 NPS 16 L_body    1D EI    4 -> ok           C 0.0742% @ -0.44D  P 0.2828% @ -0.62D  63.8s
