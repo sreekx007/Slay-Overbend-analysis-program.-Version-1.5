@@ -8,6 +8,52 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 43. S2: the lift is capped at V = 2 D, and the set cannot be thinned on evidence yet
+
+- **Raised:** 16 Oct 2026, the user moving on to S2 after S1
+- **Related step:** `propose_cases.SETS['S2']`; item 41 (the S1 analysis)
+- **Status:** THE CAP IS RULED AND APPLIED. The rest of S2 is unmeasured
+  and deliberately untouched.
+
+RULED: "I think 3D cases are too much. Cap it at 2D." S2's deep level was
+V = 3.0 D. V is pipe CENTRELINE to shroud bottom flat, so the lift is
+V - 0.5 D and 3.0 D meant 2.5 D of clearance -- 0.55 m under an 8 in pipe,
+1.02 m under 16 in, 1.52 m under 24 in. The cap puts the deepest case at
+1.5 D of lift, 0.91 m at 24 in. The footprint range falls from 5-24 D to
+5-20 D. THE CASE COUNT DOES NOT CHANGE -- still two levels -- and neither
+does the cost, because the sweep length is set by the body and the
+clearances, not by the shroud.
+
+S2 CANNOT BE THINNED THE WAY S1 WAS, and the reason is simply that no S2
+case has been run. The S1 analysis held one axis against another over 3533
+solved rows; for S2 there is nothing to hold.
+
+THE S1 TAPER RESULT MUST NOT BE CARRIED ACROSS, and this is the trap worth
+writing down. In S1 the taper is a detail at the ends of the shroud --
+2 x L2 is 10 to 60% of the footprint, typically 19%. In S2 it is typically
+HALF the entire contact length, 20 to 86%. The same axis name describes a
+different thing in the two sets, and an S1 measurement of 1.8% says nothing
+about S2.
+
+NOTHING IN S2 COLLAPSES. All 72 specified components are distinct: both
+lift levels genuinely lift, so there is no analogue of S1's zero-lift
+collapse to harvest.
+
+S2 IS NOT WHERE THE COST IS. Measured per-position, S1 is 17.9 core-hours
+(4%), S2 31.5 (8%) and S3 370.4 (88%). Halving S2 would save 16 core-hours
+out of 420. The effort belongs on S3.
+
+PROPOSED, NOT RUN -- A SCREENING SET. All 72 S2 components at three
+sections, one radius and one tension: 216 cases, about 2.6 core-hours, 8%
+of what S2 costs in full. That measures every S2 axis directly and lets the
+set be cut on its own evidence instead of by analogy.
+
+- **Carried question:** S3 still carries V = 2.5 D, which is 2 D of lift --
+  0.44 m at 8 in, 0.81 at 16, 1.22 at 24. The cap ruled here would catch
+  it. Not applied: the user capped S2, and S3 is reviewed next.
+
+---
+
 ### 42. `L_body = 0` as the baseline -- RESOLVED, it is the shroud alone
 
 - **Raised:** 16 Oct 2026, by the user: "Instead of EI = 1, what if we

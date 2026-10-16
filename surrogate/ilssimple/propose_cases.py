@@ -140,8 +140,20 @@ SETS = {
     'S1': dict(name='short thick', EI=(2.0, 4.0, 6.0),
                L_body=(1.0, 2.5, 5.0), V=(0.5, 0.75), L2=(1.0,),
                baseline=True),
+    # S2's deep level was V = 3.0 D and is CAPPED AT 2.0 D, ruled 16 Oct
+    # 2026 by the user: "I think 3D cases are too much. Cap it at 2D."
+    #
+    # V is pipe CENTRELINE to shroud bottom flat, so the lift is V - 0.5 D
+    # and V = 3.0 D meant 2.5 D of clearance: 0.55 m under an 8 in pipe,
+    # 1.02 m under 16 in and 1.52 m under 24 in. A metre and a half of air
+    # under a 24 in line is a structure outside what this study is for. The
+    # cap puts the deepest case at 1.5 D of lift, which is 0.91 m at 24 in.
+    #
+    # IT DOES NOT REDUCE THE CASE COUNT -- still two levels -- but it
+    # shortens every taper (L2 = k x V) and so every footprint, which is
+    # what the sweep step and the cost are sized against.
     'S2': dict(name='short large-OD', EI=(5.0, 10.0, 20.0),
-               L_body=(2.0, 4.0), V=(1.5, 3.0), L2=(1.0, 2.0)),
+               L_body=(2.0, 4.0), V=(1.5, 2.0), L2=(1.0, 2.0)),
     'S3': dict(name='long simplified', EI=(1.0, 2.0, 4.0, 8.0),
                L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0, 2.5),
                L2=(1.0, 2.0)),
