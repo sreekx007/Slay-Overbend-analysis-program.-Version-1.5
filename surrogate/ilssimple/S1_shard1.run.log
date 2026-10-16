@@ -207,3 +207,10 @@ ilssimple_runs.shard1.jsonl: 947 selected, 337 already done, 876 to run  [shard 
   [123/876] F00785 S1 NPS  8 L_body    1D EI    2 -> ok           C 0.7317% @ +0.44D  P 0.2161% @ -41.50D  206.2s
   budget 108 min reached after 123 cases
 115 ok, 8 not ok, 110.4 min (53.8 s a case)
+ilssimple_runs.shard1.jsonl: 947 selected, 819 already done, 753 to run  [shard 1/4]
+  [1/753] F00789 S1 NPS 16 L_body    1D EI    2 -> ok           C 0.1084% @ -0.31D  P 0.4321% @ -0.56D  82.2s
+  [2/753] F00793 S1 NPS 16 L_body    1D EI    2 -> ok           C 0.0832% @ -0.31D  P 0.2138% @ -0.56D  73.5s
+  [3/753] F00797 S1 NPS 16 L_body    1D EI    2 -> ok           C 0.1457% @ -0.31D  P 0.2690% @ -0.56D  69.0s
+  [4/753] F00801 S1 NPS 24 L_body    1D EI    2 -> failed       ValueError: no converged position in this passage: 0:STRAIN 118.22% AT s=35.288 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  45.9s
+  [5/753] F00805 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0270% @ +0.06D  P 0.2264% @ +0.62D  54.4s
+  [6/753] F00809 S1 NPS 24 L_body    1D EI    2 -> failed       ValueError: no converged position in this passage: 0:STRAIN 2240.39% AT s=25.537 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  51.8s
