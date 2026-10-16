@@ -8,6 +8,68 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 41. S1 carries one axis that does almost nothing, and no plain-pipe baseline
+
+- **Raised:** 16 Oct 2026, by the user asking whether any S1 runs are
+  redundant for the ML study
+- **Related step:** `propose_cases.SETS['S1']`, `L2_OVER_V`
+- **Status:** MEASURED, NOT RULED ON.
+
+WHAT MOVES THE ANSWER. Median percentage change in `peak_strain_pct` when
+one axis moves and every other design axis is held fixed, over S1's 3533
+good training rows:
+
+        stinger radius R        51.0 %
+        pipe size (NPS)         40.5 %
+        tension                 26.2 %
+        component length        20.7 %
+        EI ratio                19.8 %
+        shroud excess L1         9.3 %
+        wall D/t                 4.7 %
+        TAPER LENGTH L2          1.8 %      <-- near nothing
+
+THE TAPER AXIS IS THE REDUNDANT ONE. `L2 = V` against `L2 = 2V` moves the
+peak strain 1.8% at the median and 0.53% on the component peak itself. It
+is the only axis in S1 whose effect is comparable to the noise we would
+accept elsewhere.
+
+IT IS NOT UNIFORMLY NEGLIGIBLE, and the exception was checked rather than
+assumed. In 40 of 2116 comparisons the taper moves the answer by more than
+20%. All 40 are on the PIPELINE peak, not the component; none has a peak
+sitting on the window edge, so they are not artefacts of the bound; they
+concentrate on short bodies (26 at 1 D) and large pipe (29 at 24 in).
+Dropping L2 loses real information in about 2% of configurations.
+
+- **Saving if dropped:** 105 distinct components become 60, so S1 goes from
+  3780 cases to 2160, and from 45 to 26 core-hours at the ruled step.
+- **A second, smaller candidate:** EI ratio 3 interpolates from 2 and 4
+  within 1.7% at the median and 14.6% at the 90th percentile. Dropping it
+  takes S1 to 1728 cases, about 21 core-hours. Weaker evidence than the
+  taper and a real axis, so it is offered rather than recommended.
+- **NOT candidates:** the second wall and the middle body length. D/t looks
+  weak at 4.7%, but it is already down to two levels and one level would
+  leave the surrogate unable to vary wall thickness at all. L_body is a
+  primary driver and 1 D to 5 D is already a wide gap to interpolate.
+
+THERE IS NO PLAIN-PIPE CASE IN THE DESIGN, which is a separate finding and
+matters for how the surrogate is read. At EI ratio 1 with no shroud the
+body has the pipe's diameter, the pipe's wall and the pipe's stiffness --
+but the body is ELASTIC BY CONSTRUCTION, and all 106 such rows run past
+yield (peak 0.207 to 1.694%, yield 0.171%). So the body is a patch that
+cannot yield inside pipe that has, and the body LENGTH still moves the
+answer 33.7% at the median across those rows. That is physics, not
+discretisation noise -- but it means "EI ratio = 1" is not "no component",
+and the surrogate must not be read as if it were.
+
+CAVEAT ON ALL OF THE ABOVE. These numbers come from rows run under the
+withdrawn mesh rule, the old P window and the old step. The RANKING is
+unlikely to invert -- an axis worth 1.8% against one worth 51% is not a
+close call -- but the magnitudes will move on the re-run, and the 40
+taper-sensitive groups should be re-checked once the window is sized off
+the component (item 35).
+
+---
+
 ### 40. The sweep step is ruled at 1 x OD, and the cost estimator is wrong
 
 - **Raised:** 16 Oct 2026. The user ruled the step while I was recording
@@ -257,7 +319,8 @@ DROP THESE 19, agreed 16 Oct 2026:
 That is the WHOLE `Pn_*` block -- the second pipeline window at a fixed
 10 D -- plus the pipeline's shift, element-count and edge-flag columns, two
 derived geometry columns and two roller-detail columns, plus four of the
-component's own (below). 99 columns becomes 76.
+component's own (below) and five derived lay quantities (next paragraph).
+99 columns becomes 71.
 
 DROPPING `Pn_*` LEAVES ONE PIPELINE WINDOW, and the consequence should be
 stated plainly: the surviving `P_*` window is fixed in METRES (item 35 now
@@ -284,6 +347,15 @@ believed -- how far the worst position in that sweep missed force balance.
 (item 33): it drifted 176x worse as the mesh refined while every other
 column looked healthy. A dataset without it looks equally healthy whether
 it is or not.
+
+DROP FIVE MORE, ruled 16 Oct 2026: `eps_pure_bend_pct`, `pitch_angle`,
+`theta_stinger`, `sag_over_OD`, `lift_over_sag`. The user's ground is that
+they can be derived, and that is exactly true -- every one is arithmetic on
+columns that remain (OD, R, spacing, tension, lift_OD), computed by
+`features()` to save a reader the formula. They cost a column each and earn
+nothing a notebook cannot recompute in a line. Noted for the legend: the
+formulas should go in it, so dropping the columns does not drop the
+knowledge.
 
 RULED 16 Oct 2026 ON THE COMPONENT EQUIVALENTS: keep `C_n_elems`, drop
 `C_strain_shift_m`, `C_moment_shift_m`, `C_strain_at_edge` and
