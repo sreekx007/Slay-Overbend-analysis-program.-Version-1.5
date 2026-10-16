@@ -8,6 +8,64 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 40. The sweep step is ruled at 1 x OD, and the cost estimator is wrong
+
+- **Raised:** 16 Oct 2026. The user ruled the step while I was recording
+  item 38 (the sweep spending most of its positions away from the roller).
+- **Related step:** `propose_cases.step_mult` / `seconds`; item 38;
+  `sweep.critical_shifts`
+- **Status:** RULED, NOT YET IMPLEMENTED. The cost consequence is measured
+  and is the largest of any ruling so far.
+
+RULED: "Step size = 1 x OD of Pipeline." A flat diameter for every case,
+replacing `min(2, footprint/4)`, which sized the advance off what the
+roller touches and therefore ranged from 0.25 x OD to 2 x OD across the
+design.
+
+THE COST, ON MEASURED SECONDS RATHER THAN THE DESIGN'S FORMULA. Per
+position, from S1's 3533 good rows: 4.71 s at NPS 8, 3.13 s at 16, 2.80 s
+at 24. Positions from the real schedule, `(L_body + 2.0 m)/step + 3`,
+controls dropped per item 39:
+
+                   current rule      ruled 1 x OD
+        S1          38.8 core-h       45.4 core-h
+        S2          19.9              31.5
+        S3         201.4             370.4
+        TOTAL      260.1 core-h      447.3 core-h      1.72x
+
+87 hours of wall clock on three workers becomes 149. Almost all of the
+increase is S3: the long bodies step at 2 x OD today, so halving the step
+doubles them. S1 partly IMPROVES -- its 1 D bodies were stepping at
+0.25 x OD, four positions per diameter, and now take one.
+
+THE 196.7 CORE-HOUR ESTIMATE IN THE DESIGN SCRIPT IS WRONG AND MUST BE
+REPLACED. `seconds()` uses `2.0 / step_mult(footprint)` as a stand-in for
+the position count. That proxy has no travel in it at all, so it cannot
+see the fixed 2 m of clearance that item 38 shows dominating the short
+cases -- it predicts 8 positions for case A00000, which actually ran 44.
+It was calibrated against measured points and so is not nonsense, but it
+is a fit over the OLD step distribution and the ruling moves every case
+off that distribution. Replace it with the real schedule length times a
+measured per-position cost, per section.
+
+ACCURACY: 1 x OD IS A DEFENSIBLE CHOICE, on the one measurement available.
+`critical_shifts` records a step of one whole element missing the envelope
+by 16% and half an element landing within 3% of the quarter-element value.
+At the ruled mesh an element is 2 x OD away from the component, so 1 x OD
+IS half an element -- the within-3% point. The edge-crossing travels are
+solved exactly whatever the step, and that is where the peak sharpens, so
+the step only sets the sampling between them.
+
+- **Affects:** `step_mult` and `seconds` in `propose_cases.py`, the
+  `step_OD` column and its FEATURES entry, every published core-hour
+  figure, and the batch plan for the re-run.
+- **Note against item 38:** the two interact. Item 38 asks whether the
+  fixed 1 m clearances should scale with diameter; at a flat 1 x OD step
+  that clearance is now the ONLY thing setting how many positions a short
+  case takes. If 38 is ever acted on, this estimate moves again.
+
+---
+
 ### 39. Block A controls are dropped from the ILS-SIMPLE design
 
 - **Raised:** 16 Oct 2026. I put the block A problem to the user; the user
