@@ -660,3 +660,23 @@ ilssimple_runs.shard0.jsonl: 948 selected, 2332 already done, 348 to run  [shard
   [33/348] F02540 S1 NPS 24 L_body    1D EI    4 -> ok           C 0.0278% @ +0.31D  P 0.4584% @ +0.62D  53.8s
   [34/348] F02544 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.2757% @ +1.09D  P 0.2764% @ -6.25D  57.8s
   [35/348] F02548 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.4782% @ -1.09D  P 0.4078% @ -6.26D  63.3s
+  [36/348] F02552 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.3363% @ -1.09D  P 0.2099% @ -42.19D  58.0s
+  [37/348] F02556 S1 NPS 16 L_body  2.5D EI    4 -> ok           C 0.0545% @ -0.16D  P 0.4066% @ -1.50D  36.5s
+  [38/348] F02560 S1 NPS 16 L_body  2.5D EI    4 -> ok           C 0.0930% @ -0.78D  P 0.6257% @ -1.50D  36.9s
+  [39/348] F02564 S1 NPS 16 L_body  2.5D EI    4 -> ok           C 0.0757% @ -0.16D  P 0.2877% @ -1.50D  32.7s
+  [40/348] F02568 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0184% @ -0.47D  P 0.4699% @ -1.50D  27.3s
+  [41/348] F02572 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0307% @ -0.47D  P 0.7050% @ -1.50D  29.6s
+  [42/348] F02576 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0263% @ -0.47D  P 0.3521% @ -1.50D  21.7s
+  [43/348] F02580 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.3270% @ -0.78D  P 0.4046% @ -1.50D  63.5s
+  [44/348] F02584 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.5389% @ -0.78D  P 0.5158% @ -1.50D  66.3s
+  [45/348] F02588 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.4230% @ -0.78D  P 0.2535% @ +1.50D  58.5s
+  [46/348] F02592 S1 NPS 16 L_body  2.5D EI    4 -> ok           C 0.0637% @ -0.47D  P 0.7181% @ -1.50D  34.6s
+  [47/348] F02596 S1 NPS 16 L_body  2.5D EI    4 -> ok           C 0.1051% @ -0.47D  P 1.3563% @ -1.50D  38.4s
+  [48/348] F02600 S1 NPS 16 L_body  2.5D EI    4 -> ok           C 0.0908% @ -0.47D  P 0.4805% @ -1.50D  34.8s
+  [49/348] F02604 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0210% @ -0.78D  P 1.0178% @ -1.50D  30.8s
+  [50/348] F02608 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0343% @ -0.78D  P 1.9490% @ -1.50D  31.5s
+  [51/348] F02612 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0305% @ -0.78D  P 0.6281% @ -1.50D  25.0s
+  [52/348] F02616 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.3213% @ -0.78D  P 0.4121% @ -2.76D  61.0s
+  [53/348] F02620 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.5271% @ -0.78D  P 0.5363% @ -2.74D  66.7s
+  budget 50 min reached after 53 cases
+50 ok, 3 not ok, 50.8 min (57.5 s a case)
