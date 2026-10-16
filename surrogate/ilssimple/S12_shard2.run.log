@@ -196,3 +196,4 @@ ilssimple_runs.shard2.jsonl: 1035 selected, 5 already done, 1034 to run  [shard 
   [195/1034] F02506 S1 NPS 16 L_body    1D EI    4 -> ok                 comp 0.0738% @ +0.25D  pipe 0.2739% @ -1.98D  31.1s
   [196/1034] F02510 S1 NPS 24 L_body    1D EI    4 -> ok                 comp 0.0167% @ +0.25D  pipe 0.4492% @ -0.75D  26.6s
   [197/1034] F02514 S1 NPS 24 L_body    1D EI    4 -> ok                 comp 0.0274% @ +0.25D  pipe 0.7383% @ -2.01D  28.6s
+ilssimple_runs.shard2.jsonl: 1035 selected, 809 already done, 837 to run  [shard 2/4]
