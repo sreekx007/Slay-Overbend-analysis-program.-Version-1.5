@@ -59,14 +59,20 @@ specification:
    in a solve that then settles is not a result and must not stop
    anything.
 
-THE ROW IS RECORDED AS FAILED, with the reason "case exceeds 2%". It joins
-the refusals rather than the good rows. Note what that means for the
-`status` column: `failed` now covers two different things -- a case the
-program could not solve, and a case it solved far enough to know the answer
-is out of range. The reason string has to separate them, because they are
-opposite kinds of event: one is a defect in the program, the other is a
-result. The S1 refusal count was read as the former for weeks when some of
-it was the latter.
+THE ROW IS RECORDED AS `Overstrained, >2%` -- ITS OWN STATUS, ruled by the
+user on 16 Oct 2026 after I pointed out that putting it under `failed`
+would overload that word. It is the right call and it removes the problem
+rather than papering over it. `failed` keeps its single meaning: the
+program could not solve this case, which is a defect to investigate.
+`Overstrained, >2%` means the opposite -- the program solved it well
+enough to know the answer is out of range, which is a RESULT. S1's 96
+refusals were read as defects for weeks when part of the explanation was
+almost certainly this. The status vocabulary is therefore:
+
+    ok                  solved, full sweep, peaks are peaks
+    partial             solved, fewer positions than planned
+    Overstrained, >2%   stopped early on purpose; peak is a LOWER BOUND
+    failed              could not be solved; no targets
 
 THESE ROWS ARE STILL WORTH HAVING, and not as regression targets. The peak
 in an overstrained row is a LOWER BOUND -- the sweep stopped before
