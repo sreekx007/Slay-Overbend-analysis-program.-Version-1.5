@@ -8,6 +8,68 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 36. Column discipline: the dataset carries 23 columns that were never asked for
+
+- **Raised:** 16 Oct 2026, by the user, reading the S1 header in a
+  spreadsheet
+- **Related step:** `FEATURES_ilssimple.csv`, `make_csv.py`, item 34
+- **Status:** RULED, NOT YET IMPLEMENTED.
+
+RULED, AND IT IS A STANDING RULE, NOT A ONE-OFF CLEAN-UP: "Discuss and
+agree with me before adding columns." A column added on my own judgement is
+a column the user has to discover in a spreadsheet and then ask about. The
+default is now NO: a new column is proposed and agreed before it is
+written, and the reason it earns its place is stated when it is proposed.
+
+DROP THESE 19, agreed 16 Oct 2026:
+
+    Pn_strain_pct            Pn_strain_x_OD          Pn_moment_knm
+    Pn_moment_x_OD           Pn_strain_moment_gap_OD Pn_strain_shift_m
+    Pn_moment_shift_m        Pn_n_elems              Pn_strain_at_edge
+    Pn_moment_at_edge        P_strain_shift_m        P_moment_shift_m
+    P_n_elems                P_strain_at_edge        P_moment_at_edge
+    body_covers_shroud       span_over_footprint     active_SR2
+    n_active
+
+That is the WHOLE `Pn_*` block -- the second pipeline window at a fixed
+10 D -- plus the pipeline's shift, element-count and edge-flag columns, two
+derived geometry columns and two roller-detail columns. 99 columns becomes
+80.
+
+DROPPING `Pn_*` LEAVES ONE PIPELINE WINDOW, and the consequence should be
+stated plainly: the surviving `P_*` window is fixed in METRES (item 35 now
+sizes it L_body/2 + one 9 m spacing), so it still spans a different number
+of diameters on each section. The 10 D window existed precisely so a fit
+could choose a window fixed in diameters instead. That choice is now made
+-- one window, sized off the component -- and if a later fit wants the
+diameter-fixed view it must be re-run, not recovered from the file.
+
+DROPPING THE `at_edge` FLAGS LOSES A VALIDITY SIGNAL. A set flag meant the
+peak sat ON the window boundary, so the recorded location was the edge of
+the search box rather than a real turning point in the pipe -- 189 rows
+(5.3%) in S1. Without it a clipped location is indistinguishable from a
+genuine one. Noted here rather than argued: the user has ruled, and item 35
+widens the window, which should reduce the clipping.
+
+KEEP THESE FOUR, confirmed by the user after I asked to reconsider:
+
+    equil_resid_frac   equil_tol   n_unbalanced   equil_resid_max
+
+They are not features. They are the record of whether the row can be
+believed -- how far the worst position in that sweep missed force balance.
+`equil_resid_max` is the ONLY column that saw the sliver mesh failure
+(item 33): it drifted 176x worse as the mesh refined while every other
+column looked healthy. A dataset without it looks equally healthy whether
+it is or not.
+
+STILL OPEN -- the component equivalents were not in the user's list and
+were not ruled on: `C_strain_shift_m`, `C_moment_shift_m`, `C_n_elems`,
+`C_strain_at_edge`, `C_moment_at_edge`. `C_n_elems` is how many elements
+the component was cut into and is the direct check on the item 33 ruling,
+so it should stay somewhere whatever happens to the rest.
+
+---
+
 ### 35. The P window is sized off the roller footprint; it must be sized off the component
 
 - **Raised:** 16 Oct 2026, by the user
@@ -82,11 +144,21 @@ describes. `FEATURES_ilssimple.csv` is the column CONTRACT and already
 holds much of this text, but it is a design document ordered for the
 designer, not a reader's key, and it is not shipped with the CSV.
 
-ALSO PROPOSED, PENDING THE USER: rename the target columns to say what they
-are -- `comp_peak_strain_pct`, `comp_peak_strain_x_OD`,
-`comp_peak_moment_kNm`, `comp_peak_moment_x_OD`, and the matching
-`pipe_bay_*` and `pipe_10D_*`. A legend makes cryptic names legible; plain
-names make the legend a convenience rather than a necessity.
+RULED 16 Oct 2026 -- RENAME THE TARGET COLUMNS. The user asked for
+`comp_peak_strain_pct`, `comp_peak_strain_x_OD`, `comp_peak_moment_kNm`,
+`comp_peak_moment_x_OD` by name, could not find them, and ruled the rename
+when told they existed as `C_strain_pct`, `C_strain_x_OD`, `C_moment_knm`
+and `C_moment_x_OD`. The pipeline columns take the matching treatment; with
+the `Pn_*` block dropped (item 36) there is one pipeline window to name, so
+`pipe_peak_strain_pct`, `pipe_peak_strain_x_OD`, `pipe_peak_moment_kNm`,
+`pipe_peak_moment_x_OD`. A legend makes cryptic names legible; plain names
+make the legend a convenience rather than a necessity, and both are ruled.
+
+THE RENAME REACHES FURTHER THAN THE CSV. The same names are written by
+`run_ilssimple._targets`, read by `summarise_trial`, listed in
+`FEATURES_ilssimple.csv`, and quoted throughout `RESULTS_S1.md` and
+`README.md`. They must move together or the column contract check fails on
+the first row of the re-run.
 
 MUST STATE THE SIGN CONVENTION. Every `*_x_OD` is a signed distance in
 diameters from the component centre, positive toward the vessel. The sign
