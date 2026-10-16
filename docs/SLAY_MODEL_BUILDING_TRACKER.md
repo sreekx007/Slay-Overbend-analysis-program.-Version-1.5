@@ -8,6 +8,65 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 37. Cases that go over 2% strain must stop and be recorded as overstrained
+
+- **Raised:** 16 Oct 2026, by the user
+- **Related step:** `tools/study_simple.py::_sweep`; the `status` column;
+  the 96 refusals of S1
+- **Status:** RULED, NOT YET IMPLEMENTED. Two readings need confirming
+  before it is written.
+
+RULED: "When strains are over 2.0%, stop the runs and record as
+overstrained (>2%) cases."
+
+WHAT IT MEANS IN THE RUNNER. A sweep walks the component past the rollers
+one position at a time and keeps the worst of them. Under this ruling the
+sweep ABANDONS the remaining positions the moment a position reads over
+2% strain, and the row is written with `status = overstrained` rather than
+`ok`, keeping whatever was measured up to that point.
+
+THE RECORDED PEAK IS THEN A LOWER BOUND, NOT A PEAK, and the file must not
+pretend otherwise. We stop looking before the sweep is finished, so the
+true maximum over the full passage is unknown and is at least the value
+recorded. A surrogate trained on these rows as if they were converged peaks
+would be fitting a censored number. They are a separate class: they say
+"this configuration goes past 2% somewhere", which is the engineering
+answer wanted, and they do not say where the maximum is.
+
+WHY 2% IS THE RIGHT PLACE TO STOP. The J2 table runs to 5.26% plastic
+strain and past that the model extrapolates -- which is where S1's absurd
+refusals (strains in the thousands of percent) came from. 2% sits well
+inside the table, so a case is stopped while the material model still
+describes it rather than after it has left it. It should remove most of the
+96 refusals by stopping those cases early instead of letting them run to a
+bad solve. It also saves the most expensive rows in the design: a case
+heading for a refusal currently pays for the whole sweep first.
+
+TWO THINGS TO CONFIRM BEFORE IMPLEMENTING.
+
+1. WHICH BODY DOES THE 2% APPLY TO? The reading taken here is the PIPE.
+   2% is a pipeline strain criterion and the pipe is the thing made of
+   steel. The COMPONENT BODY IS ELASTIC BY CONSTRUCTION -- it has no yield
+   and no strain limit -- so a 2% strain in the body is not a material
+   state, it is a sign the configuration is unreasonable. Whether that
+   should also stop the run is a different question and the user has not
+   answered it. If both trigger, the high-EI short-body cases will stop
+   constantly and the design loses its stiff corner.
+2. IS IT THE PEAK WE ALREADY RECORD, or any strain anywhere on the model?
+   The reading taken here is the peak in the regions already measured
+   (component and pipeline window). A check over EVERY element of the whole
+   kilometre of pipeline would also catch the far sag, which has nothing to
+   do with the component and would stop cases for a reason unrelated to the
+   study.
+
+- **Affects:** the sweep loop in `tools/study_simple.py`, the `status`
+  vocabulary in `run_ilssimple.py` and `make_csv.py` (which currently
+  classifies ok / partial / failed), the legend of item 34, and the
+  core-hour estimate -- stopping early makes the campaign cheaper by an
+  amount that cannot be predicted until it is measured.
+
+---
+
 ### 36. Column discipline: the dataset carries 23 columns that were never asked for
 
 - **Raised:** 16 Oct 2026, by the user, reading the S1 header in a
