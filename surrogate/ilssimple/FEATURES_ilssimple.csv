@@ -17,6 +17,7 @@ NPS,input,YES,"8, 16, 24",int,in,design axis,case,"nominal pipe size; OD 219.1, 
 OD,input,derived,"0.2191, 0.4064, 0.6096",float,m,design axis,case,"outside diameter, from NPS"
 t_wall,input,derived,"OD/15, OD/25",float,m,design axis,case,"wall thickness, set by D_over_t rather than a catalogue schedule"
 D_over_t,input,YES,"15, 25",float,-,design axis,case,"diameter over wall thickness. TWO walls, the extremes: the design asked for 15/20/25 and the middle level was dropped on cost (448 core-hours at three walls against 298 at two). Cost is uniform across walls, so this is the cheapest axis to thin and the only one where thinning leaves a surrogate INTERPOLATING rather than extrapolating"
+D_over_t_nominal,input,YES,"15, 25",float,-,design axis,case,"the SWEPT LEVEL of D/t, exactly 15 or 25. `D_over_t` beside it is the BUILT ratio, OD / t_wall, and reads 14.9997 or 25.0007 because propose_cases rounds t_wall to 6 decimal places (0.2191 / 15 = 0.0146067 -> 0.014607). The difference is 2 parts in 1e5 and physically irrelevant, but a filter on D_over_t == 15 returns nothing, so the level is carried separately rather than rounded into the measurement"
 R,input,YES,"85, 115, 140; 250 in block A",float,m,design axis,case,stinger radius to the roller centreline
 tension_mt,input,YES,"100, 200; 100 in block A",float,MT,design axis,case,"lay tension; two levels, both within normal S-lay practice"
 spacing,setting,no,9,float,m,setting,case,"roller spacing, held at the EA-SB value"

@@ -113,6 +113,28 @@ Section is flat — if anything the largest refuses most. An early reading off
 two cases had both at NPS 8 and asked whether the 219.1 mm section was the
 cause; it is not.
 
+## The CSV
+
+`ilssimple_dataset_S1.csv` — 3,789 rows × 99 columns, with
+`ilssimple_dataset_S1.csv.schema.json` beside it. Produced by
+`make_csv.py --only-set S1`, which merges the eight shard files, orders
+columns by `FEATURES_ilssimple.csv`, and refuses a duplicate `case_id`
+rather than picking one of two rows for the same case.
+
+Refusals and partials are **kept** — a refusal carries `status` and `error`
+and no targets, a partial carries real targets over fewer positions. Filter
+`status == 'ok'` for the 3,533 clean rows.
+
+**`D_over_t` is the built ratio, `D_over_t_nominal` is the swept level.**
+`propose_cases` rounds `t_wall` to six decimals (0.2191 / 15 = 0.0146067 →
+0.014607), so the built ratio reads 14.9997, 15.0002 or 15.0 across the
+8/16/24 in sections rather than exactly 15. The difference is 2 parts in
+10⁵ and physically irrelevant, but a filter on `D_over_t == 15` returns
+nothing — so the level is carried as its own column, recovered from the
+design by `case_id`, and the measured geometry is left untouched. Use
+`D_over_t_nominal` to select a wall; use `D_over_t` if you want the ratio
+of the pipe that was actually solved.
+
 ## Open items
 
 1. **Block A is not a valid control.** Its premise was that at
