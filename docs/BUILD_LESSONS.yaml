@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 137
+# entries: 138
 
 - id: L001
   area: kernel
@@ -4454,3 +4454,68 @@
          rebuild/tests/test_located_peaks.py,
          docs/SLAY_MODEL_BUILDING_TRACKER.md]
   date: 2026-10-15
+
+- id: L138
+  area: model
+  class: ruling
+  symptom: >-
+    A COMPONENT MESH RULE WROTE SLIVERS AND THE GATE PASSED THEM. The
+    ILS-SIMPLE runner meshed the body at min(2 x OD, L_body / 8) -- eight
+    elements whatever the length -- which on a 1 D body is 0.125 x OD, 27.4
+    mm on a 219.1 mm pipe. 3789 rows came back with every `equil_resid_max`
+    inside its 1e-2 gate and nothing flagged.
+  cause: >-
+    The rule was chosen to make a LOCATED peak meaningful (item 31): at the
+    ruled 2 x OD density a body of any length to 10 D gets two elements, and
+    a peak over two elements has two places it can be. Eight elements fixes
+    that and ignores the other constraint -- a beam element an eighth of a
+    diameter long is outside the slenderness the formulation assumes, and
+    transverse stiffness goes as EI/L^3, so it is some 4000x stiffer in
+    bending than its neighbours.
+  cause_detail: >-
+    MEASURED ACROSS S1's 3789 ROWS. Median `equil_resid_max` by component
+    element: 1.59e-05 at 0.625 x OD, 1.06e-04 at 0.313 x OD, 2.80e-03 at
+    0.125 x OD -- 176x WORSE AS THE MESH REFINED, when refining should
+    improve it. Refusals by body length: 74 at 1 D, 22 at 2.5 D, ZERO at
+    5 D, so 74 of 96 sat on the finest mesh. Item 23 records the same
+    failure at a LARGER element, 0.184 m on a 406.4 mm pipe (0.45 x OD),
+    where it cost A2/R70 its convergence and shifted A1/R70's peak by +30%.
+  rule: >-
+    MINIMUM TWO ELEMENTS ON THE BODY, MAXIMUM ELEMENT 2 x OD:
+    `target_len_comp = min(2 x OD, L_body / 2)`. Floor and cap, no target in
+    between. A 1 D body gets 0.5 x OD and two elements; 5 D gets 2 x OD and
+    three; 40 D gets twenty. Ruled 16 Oct 2026.
+  rule_detail: >-
+    TWO IS A FLOOR FOR A REASON AND NOT A RESOLUTION CLAIM. A one-diameter
+    beam body cannot carry a resolved internal strain distribution, so its
+    peak location is good to about a quarter diameter and a dataset must not
+    imply better. The cap at 2 x OD keeps the window from ever COARSENING
+    the ruled density, which an uncapped L_body / n does above n x 2 D.
+  trap: >-
+    A GATE ON A LEVEL CANNOT SEE A TREND UNDERNEATH IT. `equil_resid_max`
+    was checked against a fixed 1e-2 and all 3789 rows passed, while the
+    median drifted 176x across mesh levels in plain view -- the three
+    numbers were in every batch summary and read as "no exceedances". Where
+    a quantity should IMPROVE with refinement, gate the DIRECTION as well as
+    the value.
+  convergence: >-
+    Measured directly on a 1 D body at NPS 8, R=85 m, 100 MT, sweeping the
+    component element alone (50 positions each): 1.000 x OD and 0.500 x OD
+    both give 2 elements and C strain 1.3412 %; 0.250 gives 4 elements and
+    1.3461 %; 0.125 gives 8 and 1.3480 %. So refining 4x past the ruled
+    density moves the target 0.5 % and degrades equil_resid_max 86x
+    (5.98e-06 to 5.16e-04). The target was converged at 2 elements; the
+    refinement bought nothing and paid in conditioning.
+  detect: test_the_component_element_never_becomes_a_sliver,
+    test_the_component_gets_at_least_two_elements
+  detect_detail: >-
+    Beyond the tests: compare median equil_resid_max across
+    target_len_comp_m levels -- it must not RISE as the element shrinks --
+    and cross the refusals with L_body, where a gradient is a mesh artefact
+    and not physics.
+  refs: [surrogate/ilssimple/propose_cases.py,
+         rebuild/tests/test_mesh_window.py,
+         surrogate/ilssimple/RESULTS_S1.md,
+         surrogate/ilssimple/RESULTS_S1.md,
+         docs/SLAY_MODEL_BUILDING_TRACKER.md]
+  date: 2026-10-16

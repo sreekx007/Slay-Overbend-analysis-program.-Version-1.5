@@ -80,13 +80,23 @@ enough for a peak MAGNITUDE and not for a located one -- a located peak
 over two elements has two places it can be -- and the targets of item 31
 are located. So the rule is the resolution target, applied LOCALLY:
 
-    target_len_comp = min(2 x OD, L_body / 8)     >= 8 elements per body
+    target_len_comp = min(2 x OD, L_body / 2)     >= 2 elements per body
     target_len      = 2 x OD                       everywhere else
 
-Measured: 8 elements over the body at every length, 20 at 40 D, for a model
-that grows 6.7% (S1), 6.9% (S2) and 1.7% (S3) in element count. The cap at
-2 x OD matters -- without it, L_body / 8 is COARSER than the ruled density
-above 16 D and the window would make a long body worse.
+RULED 16 Oct 2026, replacing an L_body / 8 target. That one gave eight
+elements at every length -- and 0.125 x OD, 27.4 mm, on a 1 D body. The
+S1 run measured what that costs: the equilibrium residual DEGRADED 176x as
+the mesh refined (median 1.59e-05 at 0.625 x OD, 1.06e-04 at 0.313,
+2.80e-03 at 0.125) and 74 of 96 refusals landed on the 1 D bodies against
+ZERO on the 5 D ones. Transverse stiffness goes as EI/L^3, so a 16x shorter
+element is some 4000x stiffer in bending than its neighbours; item 23
+records the same failure at 0.45 x OD. Tracker item 33.
+
+Two elements is the floor because a peak must have somewhere to be, and the
+cap at 2 x OD keeps the window from ever COARSENING the ruled density. A
+one-diameter beam body cannot carry a resolved internal strain
+distribution, so the location it reports is good to about a quarter
+diameter and the dataset should not imply better.
 
 The same resolution target applied GLOBALLY is what cost 150 of the first
 design's 243 core-hours: it took the 8 in model from 238 elements to 1876.
@@ -158,7 +168,13 @@ CONTROL_TENSION = 100.0
 
 SPACING = 9.0                 # m, held: the EA-SB study's roller spacing
 E_STEEL_GPA = 210.0
-MIN_ELEMS_PER_BODY = 8        # ruling 2, as the resolution target it needs
+# RULED 16 Oct 2026: minimum TWO elements on the body, maximum element
+# 2 x OD. The earlier L_body/8 target is withdrawn -- it put 0.125 x OD
+# (27.4 mm) on a 1 D body, which is a sliver: S1 measured the equilibrium
+# residual DEGRADING 176x as the mesh refined (1.59e-05 at 0.625 x OD to
+# 2.80e-03 at 0.125) and 74 of its 96 refusals landed on the 1 D bodies
+# against zero on the 5 D ones. Tracker item 33.
+MIN_ELEMS_PER_BODY = 2
 MIN_STATIONS_PER_FOOTPRINT = 4
 
 # Cost. T_FIXED and T_PER_POS are calibrated on two measured points: 37.7 s
@@ -167,6 +183,11 @@ MIN_STATIONS_PER_FOOTPRINT = 4
 # all three sections -- and multiplies the PER-POSITION term only, the fixed
 # term being build and mesh rather than solve.
 T_FIXED, T_PER_POS = 22.7, 15.0
+# UPPER BOUND, not a current measurement: these were measured under the
+# withdrawn L_body/8 window (16 Oct 2026, tracker item 33). The ruled
+# min(2 x OD, L_body/2) window adds FEWER elements at every length -- two
+# where the old rule put eight -- so the real factor is at or below these
+# and the core-hour estimate they feed is conservative.
 MESH_FACTOR = {'S1': 1.067, 'S2': 1.069, 'S3': 1.017}
 
 
@@ -176,7 +197,13 @@ def _round_half_up(x: float) -> int:
 
 
 def mesh_comp_mult(L_body_OD: float) -> float:
-    """Element length ON THE COMPONENT, in D. Ruling 2."""
+    """Element length ON THE COMPONENT, in D.
+
+    `min(2 x OD, L_body / 2)`: never coarser than the ruled density, never
+    finer than two elements across the body. The floor is what matters --
+    a 1 D body now gets 0.5 x OD rather than 0.125 x OD, which keeps the
+    element inside the slenderness a beam formulation assumes.
+    """
     return min(2.0, L_body_OD / MIN_ELEMS_PER_BODY)
 
 

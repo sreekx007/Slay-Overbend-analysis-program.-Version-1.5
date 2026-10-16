@@ -189,3 +189,59 @@ def test_run_and_passage_model_mesh_identically():
         'sweep.run must take the window explicitly -- its **problem_kw goes '
         'to build_problem, not build_model, so a window passed there would '
         'be swallowed and the solve would mesh differently from the re-pose')
+
+
+# ---------------------------------------------------------------------------
+# The ILS-SIMPLE component mesh rule (L138, tracker item 33)
+# ---------------------------------------------------------------------------
+
+def _design():
+    """`surrogate/ilssimple/propose_cases`, imported by path.
+
+    It is a design script rather than a library, and it imports no solver,
+    so loading it here costs nothing and keeps the rule it encodes under
+    test instead of under review.
+    """
+    import sys
+    from pathlib import Path
+    d = Path(__file__).resolve().parents[2] / 'surrogate' / 'ilssimple'
+    if str(d) not in sys.path:
+        sys.path.insert(0, str(d))
+    import propose_cases
+    return propose_cases
+
+
+def test_the_component_element_never_becomes_a_sliver():
+    """The floor, and it is the whole of L138.
+
+    `min(2 x OD, L_body / 8)` -- the withdrawn rule -- put 0.125 x OD on a
+    1 D body: 27.4 mm on a 219.1 mm pipe. Measured over S1's 3789 rows, the
+    median equilibrium residual DEGRADED 176x as the element shrank
+    (1.59e-05 at 0.625 x OD to 2.80e-03 at 0.125) and 74 of 96 refusals
+    landed on those bodies against ZERO on the 5 D ones. Transverse
+    stiffness goes as EI/L^3, so a 16x shorter element is ~4000x stiffer in
+    bending than its neighbours; item 23 records the same failure at
+    0.45 x OD.
+    """
+    d = _design()
+    for L_body_OD in (0.5, 1.0, 2.5, 4.0, 5.0, 10.0, 20.0, 40.0, 50.0):
+        m = d.mesh_comp_mult(L_body_OD)
+        assert m >= 0.5 * min(1.0, L_body_OD), (
+            f'L_body {L_body_OD} D gives a {m} x OD element, which is the '
+            f'sliver regime L138 exists to keep out')
+        assert m <= 2.0, (
+            f'L_body {L_body_OD} D gives {m} x OD, coarser than the ruled '
+            f'2 x OD density -- a window must never coarsen the mesh')
+
+
+def test_the_component_gets_at_least_two_elements():
+    """A located peak needs somewhere to be (item 31), and two is the floor
+    ruled on 16 Oct 2026 -- not eight, which bought resolution with
+    slivers."""
+    d = _design()
+    for L_body_OD in (1.0, 2.5, 4.0, 5.0, 10.0, 40.0):
+        m = d.mesh_comp_mult(L_body_OD)
+        n = max(1, int(L_body_OD / m + 0.5))
+        assert n >= 2, (
+            f'L_body {L_body_OD} D gives {n} element(s); a peak over one '
+            f'element has nowhere to be located')
