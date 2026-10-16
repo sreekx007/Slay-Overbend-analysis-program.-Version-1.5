@@ -346,3 +346,5 @@ ilssimple_runs.shard1.jsonl: 947 selected, 845 already done, 747 to run  [shard 
   [129/747] F01325 S1 NPS  8 L_body    5D EI    2 -> ok           C 0.5410% @ -2.19D  P 0.2354% @ -43.72D  36.9s
   [130/747] F01329 S1 NPS 16 L_body    5D EI    2 -> ok           C 0.1253% @ -0.94D  P 1.0171% @ -3.00D  25.1s
   [131/747] F01333 S1 NPS 16 L_body    5D EI    2 -> ok           C 0.1027% @ -0.94D  P 0.3227% @ -2.99D  21.1s
+ilssimple_runs.shard1.jsonl: 947 selected, 1431 already done, 616 to run  [shard 1/4]
+  [1/616] F01337 S1 NPS 16 L_body    5D EI    2 -> ok           C 0.1709% @ -0.94D  P 0.4487% @ -2.99D  26.7s
