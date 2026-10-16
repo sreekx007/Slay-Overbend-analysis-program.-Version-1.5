@@ -13,8 +13,7 @@ Resolved once settled, with the outcome recorded and the date.
 - **Raised:** 16 Oct 2026, by the user
 - **Related step:** `tools/study_simple.py::_sweep`; the `status` column;
   the 96 refusals of S1
-- **Status:** RULED, NOT YET IMPLEMENTED. Two readings need confirming
-  before it is written.
+- **Status:** RULED AND FULLY SPECIFIED, NOT YET IMPLEMENTED.
 
 RULED: "When strains are over 2.0%, stop the runs and record as
 overstrained (>2%) cases."
@@ -42,22 +41,40 @@ describes it rather than after it has left it. It should remove most of the
 bad solve. It also saves the most expensive rows in the design: a case
 heading for a refusal currently pays for the whole sweep first.
 
-TWO THINGS TO CONFIRM BEFORE IMPLEMENTING.
+ANSWERED BY THE USER, 16 Oct 2026. Three points, and they close the item's
+specification:
 
-1. WHICH BODY DOES THE 2% APPLY TO? The reading taken here is the PIPE.
-   2% is a pipeline strain criterion and the pipe is the thing made of
-   steel. The COMPONENT BODY IS ELASTIC BY CONSTRUCTION -- it has no yield
-   and no strain limit -- so a 2% strain in the body is not a material
-   state, it is a sign the configuration is unreasonable. Whether that
-   should also stop the run is a different question and the user has not
-   answered it. If both trigger, the high-EI short-body cases will stop
-   constantly and the design loses its stiff corner.
-2. IS IT THE PEAK WE ALREADY RECORD, or any strain anywhere on the model?
-   The reading taken here is the peak in the regions already measured
-   (component and pipeline window). A check over EVERY element of the whole
-   kilometre of pipeline would also catch the far sag, which has nothing to
-   do with the component and would stop cases for a reason unrelated to the
-   study.
+1. THE 2% APPLIES TO THE PIPE, NOT THE BODY. The component body stays
+   elastic with no limit -- its strain is still recorded, it just never
+   stops a run. So the stiff short-body corner of the design survives,
+   which it would not have if a body reading triggered the stop.
+2. THE STRAIN IS THE ONE IN THE MEASURED WINDOW, which the user restated
+   as 9 m beyond each end of the component. That is exactly the item 35
+   window (`L_body/2 + spacing` from the centre, spacing = 9 m), so the
+   stop criterion and the `P_*` columns read the SAME region and cannot
+   disagree. The far sag is outside it and cannot stop a case.
+3. THE TRIGGER IS ANY CONVERGED POSITION, not just the final worst one.
+   The sweep stops at the first converged position whose pipe strain in
+   that window exceeds 2%. "Converged" matters: a mid-iteration excursion
+   in a solve that then settles is not a result and must not stop
+   anything.
+
+THE ROW IS RECORDED AS FAILED, with the reason "case exceeds 2%". It joins
+the refusals rather than the good rows. Note what that means for the
+`status` column: `failed` now covers two different things -- a case the
+program could not solve, and a case it solved far enough to know the answer
+is out of range. The reason string has to separate them, because they are
+opposite kinds of event: one is a defect in the program, the other is a
+result. The S1 refusal count was read as the former for weeks when some of
+it was the latter.
+
+THESE ROWS ARE STILL WORTH HAVING, and not as regression targets. The peak
+in an overstrained row is a LOWER BOUND -- the sweep stopped before
+finishing, so the true maximum is unknown and at least that value. What the
+row does carry, exactly and usefully, is a yes: this configuration goes
+past 2% somewhere in the window. That is a classification label, and a
+surrogate that predicts WHETHER a configuration overstrains the pipe is
+worth as much as one that predicts how much.
 
 - **Affects:** the sweep loop in `tools/study_simple.py`, the `status`
   vocabulary in `run_ilssimple.py` and `make_csv.py` (which currently
