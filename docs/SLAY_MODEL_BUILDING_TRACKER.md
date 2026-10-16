@@ -8,57 +8,74 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
-### 42. `L_body = 0` as the baseline -- the builder cannot make one
+### 42. `L_body = 0` as the baseline -- RESOLVED, it is the shroud alone
 
 - **Raised:** 16 Oct 2026, by the user: "Instead of EI = 1, what if we
   consider L_body = 0 cases. That is no component, just pure pipeline with
   some offset where applicable"
-- **Related step:** `slay.define.simple.build`; item 41 (no plain-pipe case
-  exists); `propose_cases.SETS['S1']['EI']`
-- **Status:** BLOCKED ON A DECISION, and EI = 1 is held in the design until
-  it is made.
+- **Resolved:** 16 Oct 2026. The user chose option B, shroud-only. Built,
+  solved end to end, tested, and in the design as block B. EI = 1 is
+  dropped. Recorded as L139.
 
-WHY `L_body = 0` IS NOT BUILDABLE AS WRITTEN. GD-Simple is a composite of a
-neutral GD-TP body over a GD-SH shroud, and `build` asserts against the
-BUILT assembly that there is exactly one GD-TP:
+WHAT WAS BLOCKING IT WAS A GUARD, NOT THE STRUCTURE. `build` asserted that
+the built assembly holds exactly one GD-TP body, so a bodyless GD-Simple
+was refused. The structure never required one: THE SHROUD'S ASSOCIATION IS
+TO `pipeline_centreline`, not to the body, so removing the body leaves the
+shroud fully constrained -- `ils_builder` built one on the first attempt
+with the body simply filtered out of the spec. The limit was a validation
+rule written when nobody had wanted the case.
 
-    if len(body) != 1:
-        raise SimpleRuleError('expected exactly one GD-TP body, built ...')
+WHAT CHANGED, five places:
 
-The body is a real part that OWNS a span -- that ownership is what gives it
-an `owner` tag for the modulus override and an extent for the Xb/Xe
-regions. A zero-length body owns nothing and the builder has no
-representation for it.
+1. `simple.spec` -- `L_body = 0` omits the GD-TP and REQUIRES a shroud. No
+   body and no shroud is not a component; it is plain pipe, which is run by
+   building no ILS at all.
+2. `simple.build` -- the body assertion is now `want = 1 if has_body else
+   0`, asserted just as explicitly in both directions: a body arriving from
+   a default would make the baseline a quiet duplicate of an ordinary case.
+   `E` is REFUSED rather than ignored when there is no body. A negative
+   `L_body` is checked FIRST, before the branch treats "not positive" as
+   "absent" -- otherwise `build(L_body=-1, E=...)` reports that a
+   shroud-only component has no body to give a modulus to, which is true of
+   what it decided the caller meant and useless to one who typed a minus.
+3. `Simple` -- gains `has_body`; `E_by_owner` returns `{}` and
+   `elastic_spans` returns `()` with no body, which is the right answer
+   rather than an omission. `body_extent` RAISES instead of returning the
+   zero-length `(centre_x, centre_x)`: a zero-length span matches no
+   element, so it would pass silently into `elastic_spans` and leave the
+   caller believing a body had been made elastic.
+4. `study_simple._sweep` -- `simple_geometry` returning None is CORRECT for
+   a bodyless assembly, since the Xb/Xe scheme keys on a neutral body
+   owning a span. The baseline skips the geometry and the C region and
+   reports the pipeline alone. Anything else with no geometry is still a
+   defect and still raises.
+5. `regions.located_peaks` -- `body_owner=None` returns 'P' for every
+   pipeline element, written as an explicit branch. It would fall through
+   correctly today, since no element carries the owner `None`, but that is
+   a coincidence of how owners are spelled and the next scheme admitting a
+   None would move the whole pipeline into 'C'.
 
-TWO DIFFERENT BASELINES ARE BEING CONFLATED, and they answer different
-questions:
+MEASURED, one case end to end (NPS 8, R = 85 m, 100 MT, V = 0.75 D,
+L1 = 5 D, L2 = V, ruled 1 x OD step):
 
-  A. PLAIN PIPE -- no component, no shroud, pipe straight onto the rollers.
-     Buildable today; the plain campaign already runs this path. 36 cases
-     (3 sections x 2 walls x 3 radii x 2 tensions) and cheap, since there
-     is no component window and no component to step past.
+    positions 19, all converged, passage complete
+    equil_resid_max 5.13e-03, 0 unbalanced
+    C measured=False, 0 elements          <- correct: there is no body
+    P measured=True, 42 elements, 0.5374% at -2.87 D
 
-  B. SHROUD ONLY -- the shroud lifts the pipe, no stiffening body. NOT
-     buildable today: it needs the GD-TP assertion relaxed and, more
-     substantially, an answer to what holds the shroud in place once there
-     is no body to carry it.
+IN THE DESIGN it is block B, one case per DISTINCT SHROUD GEOMETRY rather
+than one per component: with the body gone, EI and L_body name nothing and
+what remains is (V, L1, L2), so components differing only in their bodies
+share a baseline. L1 is still `L_body + excess`, so the L_body levels
+survive as the set of flat lengths rather than as an axis. Zero-lift
+components contribute none -- at V = 0.5 D no shroud is built, so their
+baseline would be plain pipe, which is a different thing.
 
-The user's phrase "with some offset where applicable" points at B, since
-plain pipe has no offset to apply.
-
-B IS THE MORE VALUABLE OF THE TWO. An ILS does two things at once -- it
-lifts the pipe off the roller and it stiffens it -- and in the design as it
-stands those two always arrive together, so no row separates them. A
-shroud-only case holds the lift and removes the stiffening, which is the
-only clean way to attribute an effect to one or the other.
-
-WHY EI = 1 IS HELD RATHER THAN DROPPED. The user agreed EI = 1 is nearly
-useless and asked for the baseline instead. If B turns out to be
-impractical, dropping EI = 1 leaves the set with no near-neutral case at
-all -- and item 41 establishes that EI = 1 is NOT a neutral case anyway
-(the body is elastic in pipe that yields, all 106 such rows past yield), so
-removing it without a replacement would remove the nearest thing to a
-reference the design has. S1 therefore still carries EI = (1, 2, 4, 6).
+S1 GETS SEVEN BASELINES, 252 cases, 2.3 core-hours. S2 AND S3 GET NONE YET:
+the count scales with how many shroud geometries a set has, and switching
+it on everywhere gives S2 twenty-four and S3 seventy-two -- 2592 extra
+cases in S3 alone, a quarter of that set, on a baseline not yet asked for.
+They are sized when those sets are reviewed.
 
 ---
 

@@ -89,8 +89,9 @@ class Simple:
     nowhere to say "this span does not yield".
     """
     ils: object
-    E: float
-    L_body: float
+    E: float                 # None on a SHROUD-ONLY GD-Simple: there is no
+                             # body to give a modulus to.
+    L_body: float            # 0.0 on a shroud-only GD-Simple.
     V: float = None          # None on a body-only GD-Simple: no shroud,
     L1: float = None         # because the thing it stands in for changes
     L2: float = None         # nothing a roller touches (EA-ST).
@@ -101,6 +102,24 @@ class Simple:
         return self.V is not None
 
     @property
+    def has_body(self) -> bool:
+        """False on a SHROUD-ONLY GD-Simple -- the lift without the
+        stiffening.
+
+        It is the baseline the design had no row for: an ILS does two things
+        at once, holding the pipe off the roller and stiffening it, and
+        every other GD-Simple delivers both together. With no body the pipe
+        is ordinary J2 line pipe from end to end and the shroud alone takes
+        the contact, so whatever such a case shows is the LIFT, attributable
+        to nothing else.
+
+        It is coherent because the shroud was never tied to the body: its
+        association is to `pipeline_centreline` (see `spec`), so removing
+        the body leaves the shroud fully constrained.
+        """
+        return self.L_body > 0.0
+
+    @property
     def extent(self) -> tuple[float, float]:
         """The ASSEMBLY's extent -- the longer of body and shroud."""
         return self.ils.extent
@@ -108,7 +127,18 @@ class Simple:
     @property
     def body_extent(self) -> tuple[float, float]:
         """The BODY's extent in ILS-LOCAL x. Not the assembly's: the shroud
-        is independently sized and either one may be the longer."""
+        is independently sized and either one may be the longer.
+
+        RAISES on a shroud-only GD-Simple rather than returning the
+        zero-length span `(centre_x, centre_x)`. A zero-length span matches
+        no element, so it would pass silently into `elastic_spans` and leave
+        the caller believing a body had been made elastic when there is no
+        body at all.
+        """
+        if not self.has_body:
+            raise SimpleRuleError(
+                'GD-Simple: this is a SHROUD-ONLY component (L_body = 0) '
+                'and has no body extent. Guard with `has_body`.')
         return (self.centre_x - self.L_body / 2.0,
                 self.centre_x + self.L_body / 2.0)
 
@@ -128,6 +158,8 @@ class Simple:
         """What `slay.physics.sections.bind_sections` needs to give the body
         its own modulus. The pipeline either side is untouched.
         """
+        if not self.has_body:
+            return {}
         return {BODY_ID: self.E}
 
     def elastic_spans(self, s_centre: float) -> tuple:
@@ -137,7 +169,14 @@ class Simple:
         alone. The sweep forces its feedstock buffer elastic through the
         same argument, and replacing that span lets the buffer yield and
         carry a plastic hinge forward into every later position (L109).
+
+        EMPTY on a shroud-only GD-Simple, and that is the right answer
+        rather than an omission: with no body there is no span that must not
+        yield, and the pipe under the shroud is ordinary J2 line pipe like
+        the pipe either side of it.
         """
+        if not self.has_body:
+            return ()
         return (self.body_span(s_centre),)
 
 
@@ -194,13 +233,24 @@ def spec(*, E: float, L_body: float, V: float = None, L1: float = None,
     t_pipe = float(pipe['t_pipe'])
     OD_pipe = float(pipe['OD_pipe'])
 
-    if not E > 0.0:
+    # L_body = 0 IS THE SHROUD-ONLY BASELINE, ruled 16 Oct 2026 (item 42):
+    # the lift with no stiffening. It is legal only WITH a shroud -- a
+    # GD-Simple with neither body nor shroud is not a component, it is plain
+    # pipe, and plain pipe is run by not building an ILS at all.
+    has_body = L_body > 0.0
+    if not has_body:
+        if L_body < 0.0:
+            raise SimpleRuleError(
+                f'GD-Simple: L_body cannot be negative, got {L_body!r}')
+        if not has_shroud:
+            raise SimpleRuleError(
+                'GD-Simple: L_body = 0 means SHROUD-ONLY and needs a shroud '
+                '-- pass V, L1 and L2. With neither body nor shroud there is '
+                'no component at all; run plain pipe by building no ILS.')
+    elif not E > 0.0:
         raise SimpleRuleError(
             f'GD-Simple: E must be positive, got {E!r}. E is the whole '
             'reason this component exists; there is no default for it.')
-    if L_body <= 0.0:
-        raise SimpleRuleError(
-            f'GD-Simple: L_body must be positive, got {L_body!r}')
     if has_shroud and min(L1, L2, V) <= 0.0:
         raise SimpleRuleError(
             f'GD-Simple: L1, L2 and V must all be positive -- got '
@@ -235,16 +285,20 @@ def spec(*, E: float, L_body: float, V: float = None, L1: float = None,
              # DESIGN, not PAPER: no published study defines a GD-Simple.
              # The PIPELINE above stays PAPER -- it is the same 406.4 x 21
              # line pipe every validated case runs on.
-             'provenance': 'DESIGN'}] if has_shroud else []) + [
+             'provenance': 'DESIGN'}] if has_shroud else []) + ([
             # THE NEUTRAL BODY. t_comp == t_pipe exactly, which is what
             # makes OD_comp == OD_pipe and the stiffness step vanish. It is
             # NOT a thick pipe with a small wall: there is no step at all,
             # and `report.junction` will find no junction to probe, which
             # is why GD-Simple needs the Xb/Xe scheme.
+            #
+            # ABSENT on the shroud-only baseline, which is the whole point
+            # of it: no body means no elastic span and no modulus override,
+            # so the pipe is ordinary J2 from end to end.
             {'code': 'GD-TP', 'id': BODY_ID, 'centre_x': float(centre_x),
              't_comp': t_pipe, 'L_comp': float(L_body),
              'provenance': 'DESIGN'},
-        ],
+        ] if has_body else []),
         # The association ties the SHROUD to the centreline, so a body-only
         # GD-Simple has none to declare.
         'associations': ([
@@ -266,8 +320,31 @@ def build(*, E: float = None, L_body: float, V: float = None,
     it is the one value that makes GD-Simple a CONTROL case, identical to
     plain pipe in stiffness and differing only in that it cannot yield. Any
     other modulus has to be stated.
+
+    `L_body = 0` with a shroud is the SHROUD-ONLY baseline: the lift with no
+    stiffening, pipe that is ordinary J2 from end to end. Pass no `E` with
+    it. See `Simple.has_body` for why it is worth having.
     """
-    E = config.STEEL_E if E is None else float(E)
+    # A NEGATIVE BODY IS CHECKED FIRST, before the shroud-only branch below
+    # treats "not positive" as "absent". Without this, build(L_body=-1, E=...)
+    # reports that a shroud-only component has no body to give a modulus to
+    # -- true of what it decided the caller meant, and useless to a caller
+    # who typed a minus sign. `spec` repeats the check for its own callers.
+    if L_body < 0.0:
+        raise SimpleRuleError(
+            f'GD-Simple: L_body cannot be negative, got {L_body!r}')
+    has_body = L_body > 0.0
+    # E IS MEANINGLESS WITHOUT A BODY and is refused rather than ignored: a
+    # caller who passes one has misunderstood what a shroud-only case is,
+    # and silently dropping it would leave them expecting an elastic span
+    # that was never created.
+    if not has_body:
+        if E is not None:
+            raise SimpleRuleError(
+                f'GD-Simple: L_body = 0 is SHROUD-ONLY and has no body to '
+                f'give a modulus to, but E={E!r} was passed. Omit E.')
+    else:
+        E = config.STEEL_E if E is None else float(E)
     sp = spec(E=E, L_body=L_body, V=V, L1=L1, L2=L2, centre_x=centre_x,
               OD=OD, t_wall=t_wall)
     ils = ils_builder.build_ils(sp)
@@ -275,19 +352,27 @@ def build(*, E: float = None, L_body: float, V: float = None,
     # THE BODY MUST HAVE COME OUT NEUTRAL. Asserted against the BUILT
     # assembly, not against the spec we sent: the point of G7 is that
     # `ils_builder` is the author of what a component is, so the only
-    # trustworthy answer comes from asking it afterwards.
+    # trustworthy answer comes from asking it afterwards. On the shroud-only
+    # baseline the same reasoning says the opposite thing -- the builder
+    # must have made NO body -- and it is asserted just as explicitly,
+    # because a body appearing from a default would make the baseline a
+    # quiet duplicate of an ordinary case.
     body = [c for c in ils.assembly.components
             if getattr(c, 'code', None) == 'GD-TP']
-    if len(body) != 1:
+    want = 1 if has_body else 0
+    if len(body) != want:
         raise SimpleRuleError(
-            f'GD-Simple: expected exactly one GD-TP body, built {len(body)}')
-    b = body[0]
-    if abs(b.OD_comp - ils.assembly.pipe.OD_pipe) > 1.0e-12:
-        raise SimpleRuleError(
-            f'GD-Simple: the body is not neutral -- OD_comp '
-            f'{b.OD_comp * 1000:.3f} mm against pipe OD '
-            f'{ils.assembly.pipe.OD_pipe * 1000:.3f} mm. GD-Simple carries '
-            'the PIPELINE section; a stepped one is a GD-TP study.')
+            f'GD-Simple: expected exactly {want} GD-TP body, built '
+            f'{len(body)}')
+    if has_body:
+        b = body[0]
+        if abs(b.OD_comp - ils.assembly.pipe.OD_pipe) > 1.0e-12:
+            raise SimpleRuleError(
+                f'GD-Simple: the body is not neutral -- OD_comp '
+                f'{b.OD_comp * 1000:.3f} mm against pipe OD '
+                f'{ils.assembly.pipe.OD_pipe * 1000:.3f} mm. GD-Simple '
+                'carries the PIPELINE section; a stepped one is a GD-TP '
+                'study.')
     _f = lambda v: None if v is None else float(v)      # noqa: E731
-    return Simple(ils=ils, E=E, L_body=float(L_body), V=_f(V),
+    return Simple(ils=ils, E=_f(E), L_body=float(L_body), V=_f(V),
                   L1=_f(L1), L2=_f(L2), centre_x=float(centre_x))

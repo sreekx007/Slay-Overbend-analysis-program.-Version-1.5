@@ -124,13 +124,22 @@ HERE = Path(__file__).resolve().parent
 
 # -- the three component sets, verbatim -------------------------------------
 SETS = {
-    # S1's EI ladder lost 3.0 on 16 Oct 2026 (item 41). Measured on S1's own
-    # 3533 good rows, EI = 3 interpolates from 2 and 4 within 1.7% at the
-    # median and 14.6% at the 90th percentile -- it buys resolution the
-    # surrogate can reconstruct. EI = 1.0 is under review for removal in
-    # favour of an L_body = 0 baseline and is NOT dropped here; see item 42.
-    'S1': dict(name='short thick', EI=(1.0, 2.0, 4.0, 6.0),
-               L_body=(1.0, 2.5, 5.0), V=(0.5, 0.75), L2=(1.0,)),
+    # S1's EI ladder lost BOTH 3.0 and 1.0 on 16 Oct 2026 (items 41, 42).
+    #
+    # 3.0 went on interpolation: measured on S1's own 3533 good rows it
+    # reconstructs from 2 and 4 within 1.7% at the median and 14.6% at the
+    # 90th percentile, so it buys resolution the surrogate can recover.
+    #
+    # 1.0 went because it was never the baseline it looked like. At EI = 1
+    # the body carries the pipe's diameter, wall and modulus -- but it is
+    # ELASTIC BY CONSTRUCTION, and all 106 such rows in S1 ran past yield
+    # (peak 0.207 to 1.694% against a yield strain of 0.171%). So it was a
+    # patch that cannot yield inside pipe that has, which is why its LENGTH
+    # still moved the answer 33.7% at the median. It is replaced by the
+    # genuine baseline the design never had: `baselines()` below.
+    'S1': dict(name='short thick', EI=(2.0, 4.0, 6.0),
+               L_body=(1.0, 2.5, 5.0), V=(0.5, 0.75), L2=(1.0,),
+               baseline=True),
     'S2': dict(name='short large-OD', EI=(5.0, 10.0, 20.0),
                L_body=(2.0, 4.0), V=(1.5, 3.0), L2=(1.0, 2.0)),
     'S3': dict(name='long simplified', EI=(1.0, 2.0, 4.0, 8.0),
@@ -200,6 +209,7 @@ E_STEEL_GPA = 210.0
 # residual DEGRADING 176x as the mesh refined (1.59e-05 at 0.625 x OD to
 # 2.80e-03 at 0.125) and 74 of its 96 refusals landed on the 1 D bodies
 # against zero on the 5 D ones. Tracker item 33.
+STEP_OD = 1.0                 # D; the ruled sweep advance (item 40)
 MIN_ELEMS_PER_BODY = 2
 MIN_STATIONS_PER_FOOTPRINT = 4
 
@@ -234,8 +244,29 @@ def mesh_comp_mult(L_body_OD: float) -> float:
 
 
 def step_mult(footprint_OD: float) -> float:
-    """Sweep advance, in D."""
-    return min(2.0, footprint_OD / MIN_STATIONS_PER_FOOTPRINT)
+    """Sweep advance, in D. A FLAT `STEP_OD` -- the argument is ignored.
+
+    RULED 16 Oct 2026 (item 40): "Step size = 1 x OD of Pipeline." The old
+    rule was `min(2, footprint/4)`, which sized the advance off what the
+    ROLLER touches and so ranged from 0.25 x OD to 2 x OD across the design.
+    Sizing the schedule off the stinger rather than off the pipe made two
+    cases with the same component and different radii sample differently,
+    and the shortest components paid four positions per diameter for it.
+
+    THE ARGUMENT IS KEPT so every caller and every stored column keeps
+    working while the rule is flat, and so the cost model can still be
+    expressed per footprint. Deleting the parameter would touch a dozen
+    call sites to express the same constant.
+
+    ON ACCURACY: `sweep.critical_shifts` measures a step of ONE WHOLE
+    ELEMENT missing the envelope by 16%, and HALF an element landing within
+    3% of the quarter-element answer. At the ruled mesh an element away from
+    the component is 2 x OD, so 1 x OD is half an element -- the within-3%
+    point. The edge crossings are solved exactly whatever the step, and that
+    is where the peak sharpens, so the step only sets the sampling between
+    them.
+    """
+    return STEP_OD
 
 
 def seconds(footprint_OD: float, tag: str) -> float:
@@ -268,6 +299,63 @@ def _component(tag, name, ei, lb, v, k, excess):
         mesh_comp_OD=round(mc, 4), step_OD=round(step_mult(footprint), 4),
         n_elem_body=max(1, _round_half_up(lb / mc)),
         sec_est=round(seconds(footprint, tag), 1))
+
+
+def baselines():
+    """SHROUD-ONLY components: the lift with no stiffening (item 42).
+
+    RULED 16 Oct 2026 by the user, in place of EI = 1: "no component, just
+    shroud". An ILS does two things at once -- it holds the pipe off the
+    roller and it stiffens it -- and every other row in this design delivers
+    both together, so nothing in it attributes an effect to one or the
+    other. A shroud with no body holds the lift and removes the stiffening,
+    and the pipe under it is ordinary J2 line pipe from end to end.
+
+    ONE PER DISTINCT SHROUD GEOMETRY, not one per component. The body is
+    gone, so EI and L_body name nothing; what remains is (V, L1, L2), and
+    two components that differ only in their bodies share a baseline. L1 is
+    still `L_body + excess`, so the L_body levels survive here as the SET of
+    flat lengths the design uses rather than as an axis of their own.
+
+    Zero-lift components contribute NOTHING here. At V = 0.5 D the shroud
+    lifts nothing and is not built at all, so its baseline would be plain
+    pipe -- which is a different thing, is not an ILS, and is not reached by
+    removing a body from a component that never had a shroud.
+    """
+    out, seen = [], set()
+    for tag, s in SETS.items():
+        # ONE SET AT A TIME. S1 is the only set reviewed so far, and the
+        # baseline count scales with how many shroud geometries a set has:
+        # switching it on everywhere gives S1 seven, S2 twenty-four and S3
+        # seventy-two, which is 2592 extra cases in S3 alone -- a quarter of
+        # that set, spent on a baseline nobody has asked for yet. S2 and S3
+        # get theirs when they are reviewed, sized then.
+        if not s.get('baseline'):
+            continue
+        for lb, v, k, ex in itertools.product(
+                s['L_body'], s['V'], s.get('L2', L2_OVER_V), L1_EXCESS):
+            if v <= V_FLUSH:                 # no shroud to keep
+                continue
+            l1, l2 = lb + ex, k * v
+            key = (tag, round(v, 6), round(l1, 6), round(l2, 6))
+            if key in seen:
+                continue
+            seen.add(key)
+            footprint = l1 + 2.0 * l2
+            out.append(dict(
+                set=tag, set_name=s['name'],
+                EI_ratio='', E_body_GPa='',   # no body, so no modulus
+                L_body_OD=0.0,                # THE marker of a baseline
+                L1_OD=round(l1, 4), L1_excess_OD=ex,
+                L2_over_V=k, L2_OD=round(l2, 4),
+                V_OD=v, lift_OD=round(v - 0.5, 4),
+                has_shroud=1, footprint_OD=round(footprint, 4),
+                overhang_OD=round(0.5 * ex, 4),
+                mesh_comp_OD='',              # no body span to refine
+                step_OD=round(STEP_OD, 4),
+                n_elem_body=0,
+                sec_est=round(seconds(footprint, tag), 1)))
+    return out
 
 
 def components():
@@ -311,29 +399,42 @@ def _resolve(c, g, block):
     r['L_body'] = round(c['L_body_OD'] * OD, 6)
     r['L1'], r['L2'], r['V'] = m('L1_OD'), m('L2_OD'), m('V_OD')
     r['target_len_m'] = round(2.0 * OD, 6)
-    r['target_len_comp_m'] = round(c['mesh_comp_OD'] * OD, 6)
+    # BLANK ON A BASELINE, which carries no body to refine. The window is
+    # what refines the component span, and with no component there is no
+    # window -- the whole model meshes at the ruled 2 x OD density.
+    r['target_len_comp_m'] = m('mesh_comp_OD')
     r['step_m'] = round(c['step_OD'] * OD, 6)
     return r
 
 
 def cases():
-    """The cross, controls first. `case_id` is numbered over the WHOLE
-    design and only then filtered -- never the other way (L134)."""
+    """The cross, BASELINES FIRST. `case_id` is numbered over the WHOLE
+    design and only then filtered -- never the other way (L134).
+
+    BLOCK A IS GONE, ruled 16 Oct 2026 (item 39): "controls are not
+    required here. We already benchmark tested the program against various
+    cases." It could not have worked anyway -- it compared the largest
+    strain over the COMPONENT against the largest over the WINDOW, and
+    since strain varies along the pipe the longer stretch wins whatever the
+    component does, so the control could never pass and would have read as
+    a defect in the program.
+
+    BLOCK B REPLACES IT, and it is not a control: `baselines()` is the
+    shroud with no body, carried across the same lay block as every
+    training case, so it trains as well as calibrates.
+    """
     comps, n_spec = components()
+    base = baselines()
     out = []
-    for c in comps:
-        if c['EI_ratio'] == 1.0 and not c['has_shroud']:
-            for nps, OD in SECTIONS:
-                out.append(_resolve(c, dict(
-                    NPS=nps, OD=OD, D_over_t=CONTROL_DT,
-                    t_wall=round(OD / CONTROL_DT, 6), R=CONTROL_R,
-                    tension_mt=CONTROL_TENSION, spacing=SPACING), 'A'))
+    for c in base:
+        for g in lay():
+            out.append(_resolve(c, g, 'B'))
     for c in comps:
         for g in lay():
             out.append(_resolve(c, g, 'F'))
     for i, r in enumerate(out):
         r['case_id'] = f'{r["block"]}{i:05d}'
-    return out, comps, n_spec
+    return out, comps + base, n_spec + len(base)
 
 
 COMP_COLS = ('set', 'set_name', 'EI_ratio', 'E_body_GPa', 'L_body_OD',
@@ -352,6 +453,7 @@ def main() -> int:
     cs, comps, n_spec = cases()
     lays = lay()
     n_a = sum(1 for r in cs if r['block'] == 'A')
+    n_b = sum(1 for r in cs if r['block'] == 'B')
 
     with open(HERE / 'COMPONENTS_ilssimple.csv', 'w', newline='') as fh:
         fh.write(f'# ILS-SIMPLE component configurations -- {len(comps)} '

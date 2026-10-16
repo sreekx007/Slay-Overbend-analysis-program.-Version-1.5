@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 138
+# entries: 139
 
 - id: L001
   area: kernel
@@ -4519,3 +4519,62 @@
          surrogate/ilssimple/RESULTS_S1.md,
          docs/SLAY_MODEL_BUILDING_TRACKER.md]
   date: 2026-10-16
+
+- id: L139
+  date: 2026-10-16
+  area: model
+  class: ruling
+  symptom: >-
+    The ILS-SIMPLE design had no reference case and nobody noticed, because
+    one case looked exactly like one. At EI_ratio = 1 the GD-Simple body
+    carries the pipe's diameter, the pipe's wall and the pipe's modulus, so
+    it reads as plain pipe in every column of the dataset.
+  cause: >-
+    THE BODY IS ELASTIC BY CONSTRUCTION -- that is how its modulus is made a
+    free parameter -- so at EI_ratio = 1 it is not plain pipe, it is a patch
+    that CANNOT YIELD inside pipe that can.
+  cause_detail: >-
+    Measured over S1's rows, all 106 of them ran past yield: peak strain
+    0.207 to 1.694% against a yield strain of 0.171%. The proof that the
+    case was never neutral is that the body LENGTH still moved the answer
+    33.7% at the median across those rows. A length that changes nothing
+    would have been the giveaway; a length that changes everything is what a
+    stiffener does, and the column had been read for weeks as a control.
+  rule: >-
+    The baseline is a SHROUD WITH NO BODY -- `L_body = 0` with V, L1 and L2
+    -- ruled by the user on 16 Oct 2026 in place of EI_ratio = 1. The pipe
+    under it is ordinary J2 from end to end, so whatever the case shows is
+    the LIFT and is attributable to nothing else.
+  rule_detail: >-
+    It is better than a plain-pipe run, which was the obvious alternative.
+    An ILS does two things at once, holding the pipe off the roller and
+    stiffening it, and every row in the design delivers both together, so
+    nothing in it attributes an effect to either one. Shroud-only removes
+    the stiffening and keeps the lift. Plain pipe would have removed both
+    and answered a question nobody asked.
+  trap: >-
+    IT WAS ALREADY BUILDABLE AND THE STRUCTURE SAID SO. The shroud's
+    association is to `pipeline_centreline` and never to the body, so
+    removing the body leaves it fully constrained -- `ils_builder` built one
+    on the first attempt. The only obstacle was an assertion in GD-Simple's
+    own `build` that there is exactly one GD-TP. What looked like a
+    modelling limit was a validation rule written when nobody had wanted the
+    case. Read what the structure requires before believing what the guard
+    forbids.
+  detect: test_a_shroud_with_no_body_builds_and_knows_it_has_none,
+    test_the_baseline_leaves_the_pipe_FULLY_PLASTIC,
+    test_asking_a_bodyless_component_for_its_body_extent_RAISES,
+    test_a_modulus_on_a_bodyless_component_is_REFUSED_not_ignored,
+    test_no_body_AND_no_shroud_is_refused,
+    test_an_ordinary_GD_Simple_is_UNCHANGED_by_all_of_this
+  detect_detail: >-
+    Beyond the tests: any case called neutral or control whose target still
+    responds to a geometry that ought to be inert is not neutral. Cross the
+    reference rows against the axis that should do nothing before trusting
+    them.
+  refs: [rebuild/slay/define/simple.py,
+         rebuild/slay/report/regions.py,
+         tools/study_simple.py,
+         surrogate/ilssimple/propose_cases.py,
+         rebuild/tests/test_simple_component.py,
+         docs/SLAY_MODEL_BUILDING_TRACKER.md]

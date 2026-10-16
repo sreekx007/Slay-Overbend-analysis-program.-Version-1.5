@@ -471,6 +471,15 @@ def located_peaks(positions, problem, *, body_owner, s_centre, OD,
     def side(idx):
         if not on_pipeline(line_of[idx]):
             return None
+        # `body_owner=None` IS THE SHROUD-ONLY BASELINE, and it is written
+        # as an explicit branch rather than left to fall through. It would
+        # fall through correctly today -- no element carries the owner
+        # `None`, so every pipeline element would land in 'P' anyway -- but
+        # that is a coincidence of how owners happen to be spelled, not a
+        # rule, and the next owner scheme that admits a None would silently
+        # move the whole pipeline into 'C'.
+        if body_owner is None:
+            return 'P'
         return 'C' if owner_of[idx] == body_owner else 'P'
 
     def x_OD(s_mid):

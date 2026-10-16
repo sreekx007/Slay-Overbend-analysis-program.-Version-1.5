@@ -223,10 +223,18 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                       s_centre=s_centre, problem_kw=pkw, ils=sm.ils,
                       tension=tension_mt * TON, material=material('j2'))
     geom = rg.simple_geometry(sm.ils, s_centre)
-    if geom is None:
+    # A SHROUD-ONLY GD-Simple HAS NO BODY GEOMETRY, and `simple_geometry`
+    # returning None for it is correct rather than a failure. The Xb/Xe
+    # scheme keys on a neutral body owning a span; with no body there is no
+    # span to own and no C region to report. So the baseline skips both and
+    # reports the PIPELINE alone, which is the entire point of it: the lift
+    # with no stiffening. Anything else with no geometry is still a defect.
+    body_owner = sp.BODY_ID if sm.has_body else None
+    if geom is None and sm.has_body:
         raise SystemExit('simple_geometry did not recognise this assembly')
     return dict(geom=geom,
-                peaks=rg.region_peaks(positions, p0, geom, env.zone_s_max),
+                peaks=(rg.region_peaks(positions, p0, geom, env.zone_s_max)
+                       if geom is not None else None),
                 # The ILS-SIMPLE targets (item 31): peak strain and peak
                 # moment on the body and on the pipeline, each located from
                 # the component centre. Reported alongside the Xb/Xe band
@@ -234,7 +242,7 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                 # produced both can be read either way while the datasets
                 # move over.
                 located=rg.located_peaks(
-                    positions, p0, body_owner=sp.BODY_ID,
+                    positions, p0, body_owner=body_owner,
                     s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
                     centre_x=sm.centre_x, x_window=x_window),
                 # THE SAME PEAKS OVER A SECOND, NARROWER WINDOW, fixed in
@@ -253,7 +261,7 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                 # nothing, while picking the wrong one costs the whole run
                 # again. The fit can use either.
                 located_near=rg.located_peaks(
-                    positions, p0, body_owner=sp.BODY_ID,
+                    positions, p0, body_owner=body_owner,
                     s_centre=s_centre, OD=OD, zone_s_max=env.zone_s_max,
                     centre_x=sm.centre_x,
                     x_window=(X_NEAR_OD * OD if x_window is not None
