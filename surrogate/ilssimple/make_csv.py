@@ -95,19 +95,25 @@ def main() -> int:
 
     tag = f'_{only}' if only else ''
     out = HERE / arg('--out', str, f'ilssimple_dataset{tag}.csv')
+    # FOUR VALUES NOW, not three. `Overstrained, >2%` is its own status
+    # (item 37) and must not be counted as a refusal: a refusal is a case
+    # the program could not solve, and an overstrained row is one it solved
+    # far enough to know the answer is out of range.
     st = Counter('ok' if r['status'] == 'ok'
                  else ('partial' if r['status'].startswith('partial')
-                       else 'failed') for r in rows)
+                       else ('overstrained'
+                             if r['status'].startswith('Overstrained')
+                             else 'failed')) for r in rows)
+    # THE HEADER IS LINE 1. It used to be line 2, under a `#` provenance
+    # banner, and that one line cost the user the whole dataset: a
+    # spreadsheet takes the banner as the header, every real column name
+    # drops a row, and the file reads as scrambled. The user went looking
+    # for the peak strain and moment columns, could not find them, and
+    # reported the targets missing when all twelve were present (item 34).
+    #
+    # The provenance has not been lost -- the sidecar `.schema.json` and the
+    # legend below both carry it, and neither is parsed as data by anything.
     with open(out, 'w', newline='') as fh:
-        # The provenance travels WITH the file: a CSV whose own header
-        # cannot say which shards it came from or how many rows are
-        # refusals is indistinguishable from a short run.
-        fh.write(f'# ILS-SIMPLE{" set " + only if only else ""} -- '
-                 f'{len(rows)} rows, {st["ok"]} ok, {st["partial"]} partial, '
-                 f'{st["failed"]} refused. '
-                 f'Merged {datetime.now(timezone.utc).isoformat(timespec="seconds")} '
-                 f'from {", ".join(src)}. Columns and their order are '
-                 f'FEATURES_ilssimple.csv.\n')
         w = csv.DictWriter(fh, fieldnames=names, extrasaction='ignore')
         w.writeheader()
         for r in rows:
@@ -146,6 +152,108 @@ def main() -> int:
     }
     (out.parent / (out.name + '.schema.json')).write_text(
         json.dumps(schema, indent=2) + '\n')
+
+    _legend(out, names, rows, st, src, only)
+
+
+# ---------------------------------------------------------------------------
+# the legend
+# ---------------------------------------------------------------------------
+
+DERIVED = (
+    ('eps_pure_bend_pct', 'OD / (2 R), x 100',
+     'strain from following the stinger arc alone, no rollers'),
+    ('pitch_angle', 'spacing / R',
+     'angle subtended by one roller bay, radians'),
+    ('theta_stinger', '4 x spacing / R',
+     'angle over the four stations the scene builds, radians'),
+    ('sag_over_OD', 'w x spacing^4 / (384 x EI_pipe x OD)',
+     'roller-to-roller sag in diameters; w is pipe weight per metre'),
+    ('lift_over_sag', 'lift_OD / sag_over_OD',
+     'is the shroud lift a perturbation on the sag or does it dominate'),
+    ('span_over_footprint', 'L_body_OD / footprint_OD',
+     'how much of what the roller touches is stiffened'),
+    ('EI_pipe', 'E_steel x pi x (OD^4 - ID^4) / 64',
+     "the pipe's own bending stiffness; the RATIO is "
+     'EI_comp_by_EI_pipe'),
+)
+
+
+def _legend(out, names, rows, st, src, only):
+    """A plain-English key to every column, written BESIDE the dataset.
+
+    RULED 16 Oct 2026 (item 34): "Add a legend file explaining the meaning
+    of columns." `FEATURES_ilssimple.csv` is the column CONTRACT and holds
+    most of this text already, but it is ordered for the designer, it is
+    not shipped with the data, and it describes the design rather than the
+    file. This is the reader's key: one line per column, IN FILE ORDER, so
+    a reader can count across a spreadsheet and land on the right row.
+
+    It also carries the provenance that used to sit on line 1 of the CSV
+    itself, and the formulas for the columns dropped on 16 Oct -- so
+    dropping those columns did not drop the knowledge of how to get them
+    back.
+    """
+    import csv as _csv
+    with open(HERE / 'FEATURES_ilssimple.csv') as fh:
+        meta = {r['name']: r for r in _csv.DictReader(
+            l for l in fh if not l.startswith('#'))}
+    path = out.parent / (out.stem + '_LEGEND.md')
+    L = []
+    L.append(f'# {out.name} -- what every column means\n')
+    L.append(f'{len(rows)} rows, {len(names)} columns. '
+             f'{st["ok"]} ok, {st["partial"]} partial, '
+             f'{st["overstrained"]} overstrained, {st["failed"]} refused.')
+    L.append(f'Merged {datetime.now(timezone.utc).isoformat(timespec="seconds")} '
+             f'from {", ".join(src)}.\n')
+    L.append('## How to read it\n')
+    L.append('* The header is row 1. There is no banner line above it.')
+    L.append('* **`status`** says what a row is, and the four values mean '
+             'different things:\n'
+             '  * `ok` -- solved, swept its whole travel, the peaks are peaks.\n'
+             '  * `partial N/M` -- solved fewer positions than planned; the '
+             'peaks are over what was swept.\n'
+             '  * `Overstrained, >2%` -- the pipe went past 2% strain inside '
+             'the window and the sweep was STOPPED there on purpose. **The '
+             'peak in such a row is a LOWER BOUND, not the maximum** -- we '
+             'stopped looking. Use these rows to predict WHETHER a '
+             'configuration overstrains, not by how much.\n'
+             '  * `failed` -- the program could not solve it. A defect or a '
+             'state outside the material model, never a result.')
+    L.append('* **Positions** (`*_x_OD`) are signed distances in pipe '
+             'diameters from the CENTRE of the component, positive toward '
+             'the vessel. The sign is the only thing saying which end, so '
+             'do not take the absolute value.')
+    L.append('* **Blank cells** are honest: a shroud-only baseline row '
+             '(block B) has no component, so every `comp_*` column is '
+             'empty; a refused row has no targets at all.')
+    L.append('* `block` is **F** for a training case and **B** for a '
+             'shroud-only baseline -- the lift with no stiffening.\n')
+    L.append('## The columns, in file order\n')
+    L.append('| # | column | unit | role | meaning |')
+    L.append('|---|---|---|---|---|')
+    for i, n in enumerate(names, 1):
+        m = meta.get(n, {})
+        unit = (m.get('unit') or '-').strip()
+        note = (m.get('about') or '').strip()
+        lev = (m.get('levels') or '').strip()
+        if lev:
+            note = f'**{lev}.** {note}' if note else f'**{lev}**'
+        note = note.replace('|', '/').replace('\n', ' ')
+        if len(note) > 400:
+            note = note[:397] + '...'
+        role = (m.get('role') or '-').strip()
+        L.append(f'| {i} | `{n}` | {unit} | {role} | {note} |')
+    L.append('\n## Columns that were dropped, and how to get them back\n')
+    L.append('These were removed on 16 Oct 2026 because each is arithmetic '
+             'on columns that remain. The formulas are kept here so the '
+             'knowledge was not dropped with them.\n')
+    L.append('| column | formula | what it meant |')
+    L.append('|---|---|---|')
+    for n, f, w in DERIVED:
+        L.append(f'| `{n}` | `{f}` | {w} |')
+    path.write_text('\n'.join(L) + '\n')
+    print(f'  legend -> {path.name}')
 
     print(f'{out.name}: {len(rows)} rows x {len(names)} columns')
     print(f'  {dict(st)}')

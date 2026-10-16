@@ -112,7 +112,8 @@ def _equil_resid(problem, result, scene) -> float:
 
 
 def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
-           mesh_comp_OD=None, OD=None, x_window=None, equil_tol=None):
+           mesh_comp_OD=None, OD=None, x_window=None, equil_tol=None,
+           strain_stop=None):
     """Solve the passage and measure it. Pure; prints nothing.
 
     `mesh_OD` is the ELEMENT LENGTH in diameters, not the sweep advance.
@@ -140,6 +141,14 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                E_by_owner=sm.E_by_owner())
     mkw = {} if mesh_OD is None else dict(target_len=mesh_OD * OD)
     if mesh_comp_OD is not None:
+        # A WINDOW OVER A BODY THAT DOES NOT EXIST is a caller error, not
+        # something to quietly skip: the caller believes it is refining the
+        # component mesh and would read the result as if it had.
+        if not sm.has_body:
+            raise ValueError(
+                'mesh_comp_OD refines the BODY span and this GD-Simple is '
+                'shroud-only (L_body = 0), so there is no body to refine. '
+                'Pass mesh_comp_OD=None for a baseline.')
         lo, hi = sm.body_span(s_centre)
         # The SAME window to the solve and to the re-pose. `passage_model`
         # exists so a re-posed position agrees with the solved one; a window
@@ -147,9 +156,36 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
         # sections table would carry strains against the wrong ones.
         mkw['extra_segments'] = (MeshWindow(
             s_lo=lo, s_hi=hi, target_elem_len=mesh_comp_OD * OD),)
+    # THE OVER-2% STOP (tracker item 37, ruled 16 Oct 2026). The sweep is
+    # abandoned at the first CONVERGED position whose PIPE strain, inside
+    # the same window the P columns use, goes over `strain_stop`.
+    #
+    # `zone` takes only the scene, so the reporting band is known BEFORE
+    # the passage runs -- which is the only reason the criterion can be
+    # applied while it is still running rather than afterwards.
+    #
+    # The body is excluded from the measurement: see `window_peak_strain`.
+    # A shroud-only baseline has no body to exclude and passes None.
+    body_owner = sp.BODY_ID if sm.has_body else None
+    stop = None
+    if strain_stop is not None:
+        zone_s_max, _lab = rp.zone(scene, rp.DROP_AT_TIP)
+
+        def stop(p_):
+            return rg.window_peak_strain(
+                p_, p_.problem, s_centre=s_centre, centre_x=sm.centre_x,
+                x_window=x_window, zone_s_max=zone_s_max,
+                body_owner=body_owner) > strain_stop
+
     positions = sweep.run(scene, sm.ils, L_comp=L, step=step_OD * OD,
                           tension=tension_mt * TON, material=material('j2'),
-                          **pkw, **mkw)
+                          stop_when=stop, **pkw, **mkw)
+    # WHETHER IT FIRED, decided on the LAST position rather than tracked
+    # through the loop: `sweep.run` breaks immediately after the position
+    # that trips it, so the last one solved is the one that did -- unless
+    # the passage simply ran out of travel, which `completion` reports
+    # separately below.
+    overstrained = bool(positions and stop is not None and stop(positions[-1]))
     recs = rp.measure(positions, scene, L_comp=L)
     positions_all, recs_all = list(positions), list(recs)
     model = sweep.passage_model(scene, sm.ils, s_centre=s_centre, **mkw)
@@ -229,7 +265,6 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
     # span to own and no C region to report. So the baseline skips both and
     # reports the PIPELINE alone, which is the entire point of it: the lift
     # with no stiffening. Anything else with no geometry is still a defect.
-    body_owner = sp.BODY_ID if sm.has_body else None
     if geom is None and sm.has_body:
         raise SystemExit('simple_geometry did not recognise this assembly')
     return dict(geom=geom,
@@ -268,6 +303,8 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
                               else None)),
                 done=sweep.completion(positions_all, L, clear_before=1.0,
                                       clear_after=1.0),
+                overstrained=overstrained,
+                strain_stop=strain_stop,
                 env=env, n=len(positions_all),
                 # CONVERGENCE IS COUNTED OVER EVERY POSITION, not over the
                 # survivors. Counted on the filtered list, a passage where

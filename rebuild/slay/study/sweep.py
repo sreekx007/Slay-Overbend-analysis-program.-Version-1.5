@@ -509,7 +509,7 @@ def run(scene, ils=None, *, L_comp=0.0, step=None,
         clear_before=CLEAR_BEFORE, clear_after=CLEAR_AFTER,
         station=STATION, mode='A', s_centre=None,
         target_len=None, extra_segments=(),
-        include_critical=True, seed=True, verbose=False,
+        include_critical=True, seed=True, verbose=False, stop_when=None,
         emit_unenforced_conn_types=frozenset(), **problem_kw) -> list:
     """Solve the passage. Returns a list of `Position`, one per lay position.
 
@@ -527,6 +527,16 @@ def run(scene, ils=None, *, L_comp=0.0, step=None,
     `include_critical` adds the edge-crossing travels (`critical_shifts`) to
     the schedule whatever `step` lands on. On by default because without them
     the envelope depends on the step -- see that function for the numbers.
+
+    `stop_when(position)` ABANDONS THE REST OF THE PASSAGE when it returns
+    true, keeping every position solved so far. It exists for the over-2%
+    rule (tracker item 37): once a converged position shows the pipe past
+    the strain the study cares about, the remaining positions cost real
+    time to tell us something we already know. IT IS CALLED ONLY ON
+    CONVERGED POSITIONS -- an excursion inside a solve that then settles is
+    not a result and must not abandon anything -- and the caller is told
+    which position tripped it, because the recorded peak is then a LOWER
+    BOUND on the passage rather than its maximum.
     """
     if mode not in ('A', 'B'):
         raise ValueError(f"mode must be 'A' or 'B', got {mode!r}")
@@ -721,4 +731,10 @@ def run(scene, ils=None, *, L_comp=0.0, step=None,
         if not result.converged:
             break
         done_shift = shift
+        # AFTER the position is recorded, never before: the position that
+        # trips the rule is a real lay position the pipe reached, it solved,
+        # and it carries the evidence for the decision. Dropping it would
+        # leave a row that says "stopped" with nothing to say why.
+        if stop_when is not None and stop_when(out[-1]):
+            break
     return out

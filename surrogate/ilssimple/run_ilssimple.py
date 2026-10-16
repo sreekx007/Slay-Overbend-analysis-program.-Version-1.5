@@ -128,6 +128,13 @@ STATION = 'SR2'
 # rows). `n_unbalanced` goes on every row, so a case that loses more than
 # the start state says so rather than looking like the others.
 EQUIL_TOL = 1.0e-2
+# THE OVER-2% STOP (item 37), ruled 16 Oct 2026: "When strains are over
+# 2.0%, stop the runs and record as overstrained (>2%) cases." It applies
+# to the PIPE, inside the same window the P_ columns use, at any CONVERGED
+# position. The row's status becomes OVERSTRAINED and its peak is then a
+# LOWER BOUND on the passage, not its maximum -- the sweep stopped looking.
+STRAIN_STOP = 0.02
+OVERSTRAINED = 'Overstrained, >2%'
 
 
 # ---------------------------------------------------------------------------
@@ -181,23 +188,25 @@ def features(c: dict) -> dict:
     return dict(
         D_over_t=OD / t,
         curvature=1.0 / R,
-        EI_pipe=EI,
-        eps_pure_bend_pct=100.0 * eps_bend,
+        # THE RATIO, not the pipe's absolute stiffness. Ruled 16 Oct 2026.
+        # EI_comp/EI_pipe is exactly `EI_ratio`, because the body carries
+        # the pipeline's own section and only its modulus is changed -- so
+        # the two columns were the same number twice, and the one that read
+        # as a ratio was the one the user wanted. A shroud-only baseline has
+        # no body and so no ratio.
+        EI_comp_by_EI_pipe=(c['EI_ratio'] if c['EI_ratio'] != '' else None),
         eps_yield_pct=100.0 * eps_yield,
         bend_over_yield=eps_bend / eps_yield,
         axial_over_yield=sigma_axial / SIGMA_Y0,
-        pitch_angle=spc / R,
-        theta_stinger=n_sr * spc / R,
-        sag_over_OD=sag,
-        # lift over sag says whether the shroud's lift is a perturbation on
-        # the roller-to-roller sag or the thing that dominates it. Zero lift
-        # is a legitimate answer, not a missing one.
-        lift_over_sag=(c['lift_OD'] * OD / (sag * OD)) if sag > 0 else None,
-        # how much of what the roller touches is stiffened. 1.0 means the
-        # flat ends with the body; below that, lifted pipe runs past it.
-        span_over_footprint=(c['L_body_OD'] / foot) if foot else None,
-        body_covers_shroud=int(c['L_body_OD'] >= foot - 1e-9),
     )
+    # DROPPED 16 Oct 2026 (item 36), all derivable from columns that remain
+    # and so not worth a column each: eps_pure_bend_pct = OD/(2R),
+    # pitch_angle = spacing/R, theta_stinger = 4 x spacing/R,
+    # sag_over_OD = w.spacing^4/(384.EI.OD), lift_over_sag = lift/sag,
+    # span_over_footprint = L_body/footprint, and body_covers_shroud. The
+    # formulas live in the legend so dropping the columns does not drop the
+    # knowledge. `sag` and `foot` are kept above because the formulas in the
+    # legend are checked against them.
 
 
 # ---------------------------------------------------------------------------
@@ -233,7 +242,9 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
         produced_at=datetime.now(timezone.utc).isoformat(timespec='seconds'),
         NPS=c['NPS'], OD=OD, t_wall=c['t_wall'], D_over_t=c['D_over_t'],
         R=c['R'], tension_mt=c['tension_mt'], spacing=c['spacing'],
-        EI_ratio=c['EI_ratio'], E_body=c['E_body_GPa'] * 1.0e9,
+        # `EI_comp_by_EI_pipe` is set by `features()`, not here, so the
+        # ratio has ONE source. A baseline has no body and so no modulus.
+        E_body=(c['E_body_GPa'] * 1.0e9 if c['E_body_GPa'] != '' else None),
         L_body_OD=c['L_body_OD'], L_body=c['L_body'],
         L1_OD=c['L1_OD'] or None, L1=c['L1'] or None,
         L1_excess_OD=c['L1_excess_OD'] if c['L1_excess_OD'] != '' else None,
@@ -245,7 +256,7 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
         step_OD=c['step_OD'] * step_scale,
         target_len_m=c['target_len_m'],
         target_len_comp_m=c['target_len_comp_m'] if window else None,
-        mesh_rule=('component min(2 x OD, L_body/8), 2 x OD elsewhere'
+        mesh_rule=('component min(2 x OD, L_body/2), 2 x OD elsewhere'
                    if window else '2 x OD, uniform (--no-window)'),
         material='j2', error=None)
     # `travel_OD` is the sweep's own clearance, not a case axis here: the
@@ -259,15 +270,30 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
     # it. One bay is chosen because the span between two rollers is the
     # length over which a component's presence is felt; it is recorded per
     # row rather than assumed, in metres and in diameters.
-    x_window = 0.5 * c['footprint_OD'] * OD + c['spacing']
+    # SIZED OFF THE COMPONENT, not the roller footprint. Ruled 16 Oct 2026
+    # (item 35): "P_window shall be component length + 1 x roller spacing on
+    # both sides of the component", confirmed as a half-width of
+    # L_body/2 + spacing. The footprint varies with radius and section
+    # INDEPENDENTLY of the component, so sizing the window off it made two
+    # cases with the same component at different radii use different search
+    # boxes -- a stinger effect inside a component target.
+    #
+    # The over-2% stop reads this same window (item 37), so the criterion
+    # and the P_ columns cannot disagree about what region they mean.
+    x_window = 0.5 * c['L_body'] + c['spacing']
     row['P_window_m'] = x_window
     row['P_window_OD'] = x_window / OD
     row.update(features({**c, 'lift_OD': c['lift_OD']}))
 
     t0 = time.time()
     try:
-        kw = dict(E=c['EI_ratio'] * E_STEEL, L_body=c['L_body'],
-                  OD=OD, t_wall=c['t_wall'])
+        # BLOCK B IS SHROUD-ONLY: L_body = 0 and no modulus, because there
+        # is no body to give one to (item 42). `build` REFUSES an E here
+        # rather than ignoring it, so this cannot be papered over by
+        # passing the pipeline's own value.
+        kw = dict(L_body=c['L_body'], OD=OD, t_wall=c['t_wall'])
+        if c['EI_ratio'] != '':
+            kw['E'] = c['EI_ratio'] * E_STEEL
         if c['has_shroud']:
             kw.update(V=c['V'], L1=c['L1'], L2=c['L2'])
         with warnings.catch_warnings():
@@ -284,10 +310,17 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
                           # was meshed that way and `elem_over_OD` is what
                           # said so, which is the column's whole purpose.
                           mesh_OD=2.0,
-                          mesh_comp_OD=(c['mesh_comp_OD'] if window
+                          # NONE ON A BASELINE, which has no body span to
+                          # refine: `mesh_comp_OD` is '' there, and '' is
+                          # not None, so the plain `if window` test sent an
+                          # empty string into the window branch and asked a
+                          # bodyless component for its extent.
+                          mesh_comp_OD=(c['mesh_comp_OD']
+                                        if window and c['mesh_comp_OD'] != ''
                                         else None),
                           x_window=x_window, OD=OD,
-                          equil_tol=EQUIL_TOL)
+                          equil_tol=EQUIL_TOL,
+                          strain_stop=STRAIN_STOP)
         pos, recs, sc = r['positions'], r['recs'], r['scene']
         ok = [p for p in pos if p.converged]
         row.update(n_positions=r['n'], n_converged=r['n_ok'],
@@ -295,6 +328,23 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
                    elem_over_OD=_elem_over_OD(r['model'], OD))
         if not ok:
             row.update(status='failed', error='no position converged')
+        elif r['overstrained']:
+            # ITS OWN STATUS, not `failed`, ruled by the user on 16 Oct
+            # 2026 after I proposed overloading `failed` with a reason
+            # string. `failed` keeps ONE meaning -- the program could not
+            # solve this case, which is a defect to investigate -- and this
+            # means the opposite: it solved far enough to know the answer is
+            # out of range, which is a RESULT. S1's 96 refusals were read as
+            # defects for weeks when part of the explanation was this.
+            #
+            # The passage is INCOMPLETE by construction here, so this branch
+            # must come before the `partial` test or every overstrained row
+            # would read `partial` instead.
+            row.update(status=OVERSTRAINED,
+                       error=f'pipe strain over '
+                             f'{100 * STRAIN_STOP:g}% in the window at '
+                             f'position {r["n"] - 1}; the recorded peak is a '
+                             f'LOWER BOUND, the sweep stopped there')
         elif r['n_ok'] < r['n'] or not r['done'].complete:
             row['status'] = f'partial {r["n_ok"]}/{r["n"]}'
         else:
@@ -314,9 +364,9 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
             react = {n: f for (n, f, _a) in worst.result.reactions}
             row[f'react_{STATION}_kN'] = (
                 react[STATION] / 1.0e3 if STATION in react else None)
-            row[f'active_{STATION}'] = int(STATION in react
-                                           and abs(react[STATION]) > 1.0)
-            row['n_active'] = sum(1 for f in react.values() if abs(f) > 1.0)
+            # `active_SR2` and `n_active` dropped 16 Oct 2026 (item 36):
+            # which rollers carry load is stinger housekeeping, and
+            # `react_SR2_kN` already says whether SR2 is one of them.
             # STRUCTURE-OWNED TARGETS ONLY. `ContactTarget.lift` is a
             # signed geometric offset in the y-down frame, not "the lift":
             # on plain pipe every target reads -0.09365 m on an 8 in
@@ -336,38 +386,55 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
 
 
 def _targets(r: dict, OD: float) -> dict:
-    """The located targets, over both P windows, plus the overall peak.
+    """The located peaks on the component and on the pipeline, plus the
+    overall peak and which of the two it sits on.
 
-    `Pn_*` is the pipeline over a NARROW window fixed in diameters; `P_*` is
-    the same over one roller bay, which is fixed in METRES and therefore
-    spans 41.6 D at 8 in against 15.0 D at 24 in. Both are carried so the
-    fit can choose; see `study_simple.X_NEAR_OD` for why one choice would
-    have been a guess.
+    ONE PIPELINE WINDOW, not two. Until 16 Oct 2026 this returned a second
+    set over a window fixed at 10 D, because the first was fixed in METRES
+    (one roller bay) and so spanned 41.6 D at 8 in against 15.0 D at 24 in
+    -- the same column meaning two different physical things by section,
+    which a surrogate would read as the section mattering. Both were
+    carried because choosing between them would have been a guess and the
+    located peaks cost no extra solving.
+
+    The guess is no longer needed: item 35 sizes the one window off the
+    COMPONENT (L_body/2 + one roller spacing each side), so it no longer
+    varies with the stinger, and item 36 drops the second.
     """
     lo = dict(r['located'])
-    lo['Pn'] = r['located_near']['P']
     out = {}
-    for k, tag in (('C', 'C'), ('P', 'P'), ('Pn', 'Pn')):
-        d = lo[k]
+    # PLAIN NAMES, ruled 16 Oct 2026 (item 34). The user asked for
+    # `comp_peak_strain_pct` and the rest by name, could not find them, and
+    # ruled the rename when told they existed as `C_strain_pct` -- a name
+    # that says neither "peak" nor "component" nor "position".
+    #
+    # THE SECOND PIPELINE WINDOW IS GONE (item 36). `Pn_*` held the same
+    # peaks over a window fixed at 10 D, carried because choosing one
+    # window would have been a guess. The choice is now made: item 35 sizes
+    # the single window off the COMPONENT, so it no longer varies with the
+    # stinger, and `located_near` is not read.
+    for key, tag in (('C', 'comp'), ('P', 'pipe')):
+        d = lo[key]
         m = d['measured']
         out.update({
-            f'{tag}_strain_pct': 100.0 * d['peak_strain'] if m else None,
-            f'{tag}_strain_x_OD': d['strain_x_OD'] if m else None,
-            f'{tag}_moment_knm': d['peak_moment'] / 1.0e3 if m else None,
-            f'{tag}_moment_x_OD': d['moment_x_OD'] if m else None,
+            f'{tag}_peak_strain_pct': 100.0 * d['peak_strain'] if m else None,
+            f'{tag}_peak_strain_x_OD': d['strain_x_OD'] if m else None,
+            f'{tag}_peak_moment_kNm': d['peak_moment'] / 1.0e3 if m else None,
+            f'{tag}_peak_moment_x_OD': d['moment_x_OD'] if m else None,
             f'{tag}_strain_moment_gap_OD': (d['strain_moment_gap_OD']
                                             if m else None),
-            f'{tag}_strain_shift_m': d['strain_shift'] if m else None,
-            f'{tag}_moment_shift_m': d['moment_shift'] if m else None,
-            f'{tag}_n_elems': d['n_elements'],
-            f'{tag}_strain_at_edge': int(d['strain_at_edge']),
-            f'{tag}_moment_at_edge': int(d['moment_at_edge']),
         })
+    # KEPT ALONE out of the component's housekeeping columns (item 36): it
+    # is how many elements the body was cut into, and so the direct check
+    # that the item 33 mesh ruling came out as ruled rather than as
+    # intended. Zero on a shroud-only baseline, which has no body.
+    out['comp_n_elems'] = lo['C']['n_elements']
+
     # THE OVERALL PEAK IS TAKEN FROM THE TWO REGIONS, not from the passage
     # envelope, so it cannot disagree with the columns beside it. An
     # unmeasured region is not a zero and must not win by default.
-    cand = [(out[f'{k}_strain_pct'], k) for k in ('C', 'P')
-            if out[f'{k}_strain_pct'] is not None]
+    cand = [(out[f'{t}_peak_strain_pct'], t) for t in ('comp', 'pipe')
+            if out[f'{t}_peak_strain_pct'] is not None]
     if cand:
         best = max(cand)
         out['peak_strain_pct'], out['peak_strain_on'] = best[0], best[1]
@@ -384,14 +451,20 @@ def trial_pick(cases: list, n: int) -> list:
     """`n` cases STRATIFIED over block, set and section, not the first `n`.
 
     The case list is ordered controls-first then component-major, so the
-    first 20 rows are all block A and one section -- a trial on them would
+    first rows are all block B and one section -- a trial on them would
     exercise one corner and report it as a pass. This walks the three sets
     and the three sections round-robin, keeping one control, and takes the
     extremes of L_body and EI_ratio within each set first so a short trial
     still spans the design rather than its middle.
     """
     picked, seen = [], set()
-    ctrl = [c for c in cases if c['block'] == 'A']
+    # BLOCK B, THE SHROUD-ONLY BASELINE, not block A -- the controls were
+    # dropped on 16 Oct 2026 (item 39) and the baseline replaced them
+    # (item 42). One is taken into every trial because it is the ONLY case
+    # with no body, and so the only one that exercises the bodyless build,
+    # the empty elastic span and the unmeasured C region. A trial without
+    # one cannot see that path break.
+    ctrl = [c for c in cases if c['block'] == 'B']
     if ctrl and n > 0:
         picked.append(ctrl[0])
         seen.add(ctrl[0]['case_id'])
@@ -526,16 +599,23 @@ def main() -> int:
             ok = row['status'] == 'ok'
             n_ok += ok
             n_fail += not ok
+            # A BASELINE HAS NO EI AND NO COMPONENT PEAK, so neither can
+            # be formatted as a number. They print as `--`, which is what
+            # the row itself says.
+            ei = c['EI_ratio']
+            ei_s = f'{ei:>4g}' if ei != '' else '  --'
+            cs, cx = row.get('comp_peak_strain_pct'), row.get(
+                'comp_peak_strain_x_OD')
+            ps, px = row.get('pipe_peak_strain_pct'), row.get(
+                'pipe_peak_strain_x_OD')
+            comp_s = (f'comp {cs:.4f}% @ {cx:+.2f}D  ' if cs is not None
+                      else 'comp      --         ')
+            pipe_s = (f'pipe {ps:.4f}% @ {px:+.2f}D  ' if ps is not None
+                      else f'{row["error"]}  ')
             print(f'  [{k}/{len(todo)}] {row["case_id"]} {c["set"]} '
                   f'NPS{c["NPS"]:>3} L_body {c["L_body_OD"]:>4g}D '
-                  f'EI {c["EI_ratio"]:>4g} -> {row["status"]:<12s} '
-                  + (f'C {row["C_strain_pct"]:.4f}% @ '
-                     f'{row["C_strain_x_OD"]:+.2f}D  '
-                     f'P {row["P_strain_pct"]:.4f}% @ '
-                     f'{row["P_strain_x_OD"]:+.2f}D  '
-                     if row.get('C_strain_pct') is not None
-                     and row.get('P_strain_pct') is not None
-                     else f'{row["error"]}  ')
+                  f'EI {ei_s} -> {row["status"]:<18s} '
+                  + comp_s + pipe_s
                   + f'{row["seconds"]:.1f}s', flush=True)
             if a.budget and (time.time() - t_start) / 60.0 >= a.budget:
                 print(f'  budget {a.budget:g} min reached after {k} cases')

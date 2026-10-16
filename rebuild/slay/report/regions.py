@@ -777,3 +777,43 @@ def case_columns(geom, peaks) -> dict:
         out[f'{k}_s_hi'] = '' if r['s_hi'] == float('inf') else r['s_hi']
         out[f'{k}_n_elements'] = r['n_elements']
     return out
+
+
+def window_peak_strain(position, problem, *, s_centre, centre_x, x_window,
+                       zone_s_max, body_owner=None):
+    """Peak |strain| ON THE PIPE, inside the window, at ONE position.
+
+    The measurement behind the over-2% stop (tracker item 37). It differs
+    from `located_peaks` in exactly one way that matters: it reads ONE
+    position against ITS OWN problem, because a sweep that is going to be
+    abandoned has to be judged while it is still running. `located_peaks`
+    is a post-mortem over a finished passage and cannot stop anything.
+
+    THE BODY IS EXCLUDED, which is the user's ruling of 16 Oct 2026 and not
+    a detail. 2% is a PIPELINE strain criterion and the pipe is the part
+    made of steel; the component body is elastic by construction, has no
+    yield and no strain limit, so a large strain there is a sign the
+    configuration is unreasonable rather than a material state. Letting the
+    body trigger the stop would abandon the stiff short-body cases
+    constantly and take that corner of the design with it.
+
+    The window is the same one the `P_*` columns use, so the criterion and
+    the reported peak cannot disagree about what region they mean.
+    """
+    ends = _ends(problem)
+    owner_of = {idx: owner for (idx, _n1, _n2, owner, _l) in problem.elements}
+    shift = position.shift
+    best = 0.0
+    for (idx, _s_mid, eps) in getattr(position.result, 'strains', ()):
+        if idx not in ends:
+            continue                       # not on the pipeline run
+        if body_owner is not None and owner_of.get(idx) == body_owner:
+            continue                       # the body: elastic, not the pipe
+        lo, hi = ends[idx]
+        if hi + shift >= zone_s_max:       # outside the reporting band
+            continue
+        if x_window is not None:
+            if abs((s_centre - 0.5 * (lo + hi)) - centre_x) > x_window + 1e-9:
+                continue
+        best = max(best, abs(eps))
+    return best
