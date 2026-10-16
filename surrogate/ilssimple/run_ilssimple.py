@@ -539,7 +539,12 @@ def main() -> int:
     ap.add_argument('--out', type=Path, default=None)
     ap.add_argument('--trial', type=int, default=None, metavar='N',
                     help='solve N cases stratified over set and section')
-    ap.add_argument('--only-set', default=None, choices=('S1', 'S2', 'S3'))
+    # REPEATABLE. It was a single value, and `--only-set S1 --only-set S2`
+    # then silently ran S2 ALONE -- a batch that looks like it is running
+    # 4140 cases and is running 2592. Caught by reading the shard sizes,
+    # not by any message, which is the whole reason it is `append` now.
+    ap.add_argument('--only-set', default=None, action='append',
+                    choices=('S1', 'S2', 'S3'))
     ap.add_argument('--only-nps', type=int, default=None)
     ap.add_argument('--shard', default=None, metavar='I/N')
     ap.add_argument('--budget', type=float, default=None, metavar='MIN',
@@ -558,7 +563,8 @@ def main() -> int:
     # filtered -- never the other way (L134). A filter that renumbered would
     # write one section's rows under another's ids and pass every merge check.
     if a.only_set:
-        cases = [c for c in cases if c['set'] == a.only_set]
+        want = set(a.only_set)
+        cases = [c for c in cases if c['set'] in want]
     if a.only_nps:
         cases = [c for c in cases if c['NPS'] == a.only_nps]
     if a.trial:
