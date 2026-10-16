@@ -26,14 +26,11 @@ of its ends:
 
     half-width from centre = L_body / 2 + spacing          (spacing = 9 m)
 
-READ THIS BACK BEFORE IMPLEMENTING. The ruling says "component length ...
-on both sides", which could also mean a half-width of `L_body + spacing`
--- a window two component lengths wide plus the bays. The reading above is
-the narrower one, taken because it keeps the window an envelope AROUND the
-component rather than twice its length, and because it is the direct
-substitution of L_body for footprint in the existing formula. Confirm with
-the user before the dataset is re-run; the two differ by L_body/2, which on
-a 40 D body is 20 diameters of pipeline.
+CONFIRMED BY THE USER, 16 Oct 2026. The ruling was ambiguous between this
+half-width and `L_body + spacing` -- a window two component lengths wide
+plus the bays, which on a 40 D body is 20 diameters of pipeline further out
+-- and the user confirmed the narrower reading above: the component, with
+one roller spacing beyond each of its ends.
 
 WHY IT MATTERS. The footprint is what the ROLLER touches and it varies with
 radius and section independently of the component -- so the present window
