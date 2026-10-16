@@ -8,6 +8,78 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 33. The ILS-SIMPLE component mesh over-refines short bodies into slivers
+
+- **Raised:** 16 Oct 2026, by the user looking at `target_len_comp_m` and
+  asking whether 0.03 m on a 219 mm pipe is a sliver
+- **Related step:** item 30 (`MeshWindow`), item 23 (taper grading and the
+  sliver convergence failure); the ILS-SIMPLE S1 dataset
+- **Status:** Evidence gathered, cause identified, FIX NOT YET CHOSEN. A
+  mesh-convergence study is running to decide whether the surviving rows
+  are converged or artefacts.
+
+`run_ilssimple` meshes the component span at `min(2 x OD, L_body / 8)` --
+eight elements over the body whatever its length -- so a 1 D body gets an
+element of **0.125 x OD**, 27.4 mm on a 219.1 mm pipe. That is an eighth of
+a diameter, and for a beam element it is well outside the slenderness the
+formulation assumes.
+
+**THREE PIECES OF EVIDENCE, all from the 3789-row S1 dataset.**
+
+1. THE EQUILIBRIUM RESIDUAL DEGRADES AS THE MESH REFINES, which is
+   backwards. Median `equil_resid_max` by component element length:
+
+       0.625 x OD   1.59e-05
+       0.313 x OD   1.06e-04
+       0.125 x OD   2.80e-03
+
+   176x worse at the finest mesh. Refining should IMPROVE equilibrium.
+   Transverse stiffness goes as EI/L^3, so a 16x shorter element is some
+   4000x stiffer in bending than its neighbours, and that is what
+   ill-conditioning looks like from the outside.
+
+2. THE REFUSALS CONCENTRATE ON THE FINEST MESH: 74 at L_body = 1 D, 22 at
+   2.5 D, ZERO at 5 D. 74 of the 96 refusals in S1 sit on the shortest
+   bodies. I had broken those refusals down by radius and EI_ratio and
+   reported them as the program correctly declining states its material
+   model does not describe -- but I never crossed them with L_body, which
+   is where the gradient actually is. A 5292% strain is not a physical
+   state the table fails to cover; it is a solve going bad.
+
+3. ITEM 23 ALREADY DOCUMENTS THIS FAILURE AT A LARGER ELEMENT. A 0.184 m
+   sliver on a 406.4 mm pipe -- 0.45 x OD -- made A2/R70 fail to converge
+   outright and shifted A1/R70's peak by +30% on numerical artefact alone.
+   0.125 x OD is well past that, and the gate at 1e-2 never complained
+   because I set the threshold and then never looked at the trend inside
+   it.
+
+**WHY THE GATES MISSED IT.** `equil_resid_max` was checked against a fixed
+1e-2 and every row passed. A fixed threshold cannot see a monotone
+degradation underneath it, and a 176x drift between mesh levels is exactly
+the thing a gate on the LEVEL will not catch.
+
+**THE TENSION THAT HAS TO BE RESOLVED.** The located-peak targets need
+elements across the body: at the ruled 2 x OD a body of any length to 10 D
+gets two, and a peak over two elements has two places it can be (item 31).
+Beam validity and conditioning need elements no shorter than roughly half a
+diameter. For a 1 D body both cannot hold -- a component one diameter long
+simply cannot carry a resolved internal strain DISTRIBUTION in a beam
+model, and pretending to 0.125 D precision on its peak location is false
+precision whatever the solver returns.
+
+**LIKELY FIX, pending the convergence study:** floor the component element
+at about 0.5 x OD. That gives 2 elements on a 1 D body, 5 on 2.5 D, 10 on
+5 D -- still 4x finer than the ruled density where it bites -- and records
+the location resolution honestly instead of inventing it.
+
+**WHAT IS AT STAKE IN THE DATA.** 1263 of S1's 3789 rows are L_body = 1 D,
+a third of the set, and they carry both the degraded residuals and 77% of
+the refusals. If the convergence study shows the strains walking with mesh
+refinement, those rows are artefacts and must be re-run; if it shows them
+settling, they stand and only the location precision is overstated.
+
+---
+
 ### 32. `sweep.repose` at shift 0 does not reproduce what the sweep solved
 
 - **Raised:** 15 Oct 2026
