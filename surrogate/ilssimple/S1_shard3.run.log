@@ -704,3 +704,8 @@ ilssimple_runs.shard3.jsonl: 947 selected, 2524 already done, 324 to run  [shard
   [52/324] F02711 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0180% @ -0.47D  P 0.5340% @ -1.50D  32.5s
   budget 45 min reached after 52 cases
 47 ok, 5 not ok, 45.3 min (52.3 s a case)
+ilssimple_runs.shard3.jsonl: 947 selected, 2736 already done, 272 to run  [shard 3/4]
+  [1/272] F02715 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0297% @ -0.47D  P 0.9885% @ -1.50D  36.7s
+  [2/272] F02719 S1 NPS 24 L_body  2.5D EI    4 -> ok           C 0.0259% @ -0.47D  P 0.3813% @ +1.50D  27.1s
+  [3/272] F02723 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.2972% @ +0.47D  P 0.2858% @ -1.50D  73.7s
+  [4/272] F02727 S1 NPS  8 L_body  2.5D EI    4 -> ok           C 0.5096% @ -1.09D  P 0.4249% @ -1.50D  72.0s
