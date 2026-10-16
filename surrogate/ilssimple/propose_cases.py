@@ -239,7 +239,13 @@ E_STEEL_GPA = 210.0
 # somebody would build. So the cap bites per SECTION and the L_body levels
 # become section-dependent: the design is still specified in D and then
 # filtered in metres.
-L_BODY_MAX_M = 12.0
+# 12.2, NOT 12.0, ruled 16 Oct 2026. The user set the cap at 12 m; two
+# cases miss that by 19 CENTIMETRES -- 30 D at 16 in and 20 D at 24 in are
+# both 12.192 m -- and losing them left NPS 24 with a single body length,
+# so nothing in the set varied length on the largest pipe and a surrogate
+# would have had to carry that behaviour over from the 8 in cases. 0.2% on
+# the cap decides whether the dataset can see length on large pipe at all.
+L_BODY_MAX_M = 12.2
 STEP_OD = 1.0                 # D; the ruled sweep advance (item 40)
 MIN_ELEMS_PER_BODY = 2
 MIN_STATIONS_PER_FOOTPRINT = 4

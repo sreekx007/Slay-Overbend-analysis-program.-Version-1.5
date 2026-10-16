@@ -13,8 +13,8 @@ Resolved once settled, with the outcome recorded and the date.
 - **Raised:** 16 Oct 2026, the user reviewing S3 after S1 and S2
 - **Related step:** `propose_cases.SETS['S3']`, `L_BODY_MAX_M`; item 42
   (EI = 1 is not a baseline); item 43 (the lift cap)
-- **Status:** BOTH RULINGS APPLIED. ONE DECISION OUTSTANDING -- the cap's
-  value, 12.0 m against 12.2 m, which is not a rounding question.
+- **Resolved:** 16 Oct 2026. Both rulings applied and the cap settled at
+  12.2 m after the coverage hole at 12.0 m was put to the user.
 
 WHERE S3'S COST ACTUALLY SAT, measured per-position before these rulings.
 Every axis spread its 253 core-hours evenly except the body length, which
@@ -37,7 +37,8 @@ it is worth not restating loosely: the body at EI = 1 carries the pipe's
 diameter, wall and modulus, so it READS as plain pipe, but it is elastic by
 construction and so is a patch that cannot yield inside pipe that can.
 
-RULED, 2: `L_BODY_MAX_M = 12.0`. The first PHYSICAL constraint in a design
+RULED, 2: `L_BODY_MAX_M = 12.2` (asked as 12 m; see the coverage hole
+below for the 0.2). The first PHYSICAL constraint in a design
 that is otherwise specified entirely in diameters, and that is the point of
 it -- a 40 D body is 8.8 m of steel on an 8 in line and 24.4 m on a 24 in
 one, and only one of those is a component anybody would build. The cap is
@@ -46,35 +47,39 @@ place a length in diameters becomes a length. It removes CASES, not
 components: the same 30 D component is legal at 8 in (6.6 m) and not at
 24 in (18.3 m).
 
-THE DESIGN NOW:
+AT THE 12.0 m CAP FIRST TRIED, the design was 9144 cases and 180.9
+core-hours. The cap moved to 12.2 m for the reason below; the final figures
+are there.
+
+THE COVERAGE HOLE AND HOW IT WAS CLOSED. The cap is in metres and the
+ladder is in diameters, so at 12.0 m it bit unevenly by section and left
+NPS 24 with a SINGLE body length -- nothing in the set varying length on
+the largest pipe, so a surrogate could only have carried that behaviour
+over from the 8 in cases, which is exactly the transfer item 43 refuses to
+make for the taper.
+
+TWO CASES MISSED BY 19 CENTIMETRES: 30 D at 16 in and 20 D at 24 in are
+both 12.192 m. Put back to the user rather than rounded away, and the cap
+was moved to 12.2 m on their word. 0.2% on the cap decided whether the
+dataset can see length on large pipe at all.
+
+        cap          8 in              16 in         24 in
+        12.0 m    10,20,30,40 D      10,20 D       10 D ONLY
+        12.2 m    10,20,30,40 D      10,20,30 D    10,20 D
+
+Every section now carries at least two lengths. The 19 cm cost 936 cases
+and 25 core-hours.
+
+THE DESIGN AT THE 12.2 m CAP:
 
         S1    1548 cases     17.9 core-h
         S2    2592 cases     31.5 core-h
-        S3    5004 cases    131.4 core-h
-        TOTAL  9144 cases    180.9 core-h   = 60 h on three workers
+        S3    5940 cases    156.4 core-h
+        TOTAL 10080 cases    205.9 core-h   = 69 h on three workers
 
-Against 17,337 cases and 447 core-hours at the start of the day: about 40%
-of the campaign that was proposed, and that is after absorbing the 1 x OD
-step.
+Against 17,337 cases and 447 core-hours at the start of the day, and after
+absorbing the 1 x OD step which by itself cost 1.72x.
 
-THE COVERAGE HOLE, WHICH IS THE PART THAT NEEDS A DECISION. The cap is in
-metres and the ladder is in diameters, so it bites unevenly by section:
-
-        NPS  8   10, 20, 30, 40 D
-        NPS 16   10, 20 D
-        NPS 24   10 D ONLY
-
-AT 24 IN THERE IS NOW A SINGLE BODY LENGTH. Nothing in the set varies
-length on the largest pipe, so a surrogate cannot learn the length
-behaviour there at all -- it would have to carry it over from the 8 in
-cases, which is precisely the kind of transfer item 43 refuses to make for
-the taper.
-
-AND TWO CASES MISS BY 19 CENTIMETRES: 30 D at 16 in and 20 D at 24 in are
-both 12.192 m. A cap of 12.2 m keeps both, giving 24 in a second length and
-16 in a third. The 12.0 m figure was the user's and is applied as given;
-the 19 cm is put to them rather than rounded away, because moving the cap
-by 0.2% changes whether the dataset can see length on large pipe.
 
 ---
 
