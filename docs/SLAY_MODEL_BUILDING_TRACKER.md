@@ -48,9 +48,23 @@ sections, one radius and one tension: 216 cases, about 2.6 core-hours, 8%
 of what S2 costs in full. That measures every S2 axis directly and lets the
 set be cut on its own evidence instead of by analogy.
 
-- **Carried question:** S3 still carries V = 2.5 D, which is 2 D of lift --
-  0.44 m at 8 in, 0.81 at 16, 1.22 at 24. The cap ruled here would catch
-  it. Not applied: the user capped S2, and S3 is reviewed next.
+- **EXTENDED TO S3, 16 Oct 2026** on the user's word ("Yes apply same cap
+  on S3"). S3 carried V = 2.5 D -- 2 D of lift, 1.22 m under a 24 in pipe
+  -- and unlike the S2 cap, which only MOVED a level, this one REMOVES one:
+  four lift levels become three. S3 falls from 304 components and 10,944
+  cases to 208 and 7488, and from 370.4 core-hours to 253.4.
+
+THE DESIGN AFTER A DAY OF RULINGS, measured per-position and with the
+controls gone:
+
+        S1    1548 cases     17.9 core-h
+        S2    2592 cases     31.5 core-h
+        S3    7488 cases    253.4 core-h
+        TOTAL 11628 cases    302.8 core-h   = 101 h on three workers
+
+Against 17,337 cases and 447 core-hours this morning: a third off both. And
+that is AFTER absorbing the 1 x OD step, which on its own made the campaign
+1.72x more expensive. S3 remains 84% of the bill.
 
 ---
 

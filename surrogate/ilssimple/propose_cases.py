@@ -154,8 +154,13 @@ SETS = {
     # what the sweep step and the cost are sized against.
     'S2': dict(name='short large-OD', EI=(5.0, 10.0, 20.0),
                L_body=(2.0, 4.0), V=(1.5, 2.0), L2=(1.0, 2.0)),
+    # S3's V = 2.5 D level is DROPPED by the same cap, ruled 16 Oct 2026:
+    # 2.5 D is 2 D of lift, 0.44 m under an 8 in pipe and 1.22 m under
+    # 24 in. Unlike the S2 cap, which only moved a level, this one REMOVES
+    # one -- four lift levels become three -- so it takes a quarter of the
+    # set's components with it.
     'S3': dict(name='long simplified', EI=(1.0, 2.0, 4.0, 8.0),
-               L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0, 2.5),
+               L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0),
                L2=(1.0, 2.0)),
 }
 # THE TAPER AXIS IS NOW PER-SET, and only S1 has been thinned.
