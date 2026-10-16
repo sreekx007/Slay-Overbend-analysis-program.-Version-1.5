@@ -235,3 +235,15 @@ ilssimple_runs.shard2.jsonl: 947 selected, 819 already done, 736 to run  [shard 
   [5/736] F00874 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0403% @ -0.44D  P 1.1380% @ -0.56D  40.8s
   [6/736] F00878 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0367% @ -0.06D  P 0.4942% @ -1.25D  27.7s
   [7/736] F00882 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0600% @ -0.06D  P 0.6857% @ -1.26D  40.8s
+ilssimple_runs.shard2.jsonl: 947 selected, 845 already done, 729 to run  [shard 2/4]
+  [1/729] F00886 S1 NPS  8 L_body    1D EI    2 -> ok           C 0.6889% @ -0.06D  P 0.5503% @ -3.48D  73.2s
+  [2/729] F00890 S1 NPS  8 L_body    1D EI    2 -> ok           C 0.5504% @ +0.06D  P 0.3506% @ -9.54D  92.7s
+  [3/729] F00894 S1 NPS  8 L_body    1D EI    2 -> ok           C 0.9175% @ -0.06D  P 0.3448% @ -3.52D  72.7s
+  [4/729] F00898 S1 NPS 16 L_body    1D EI    2 -> ok           C 0.1238% @ +0.19D  P 0.7435% @ -3.48D  49.0s
+  [5/729] F00902 S1 NPS 16 L_body    1D EI    2 -> ok           C 0.1104% @ +0.19D  P 0.4155% @ -1.98D  50.2s
+  [6/729] F00906 S1 NPS 16 L_body    1D EI    2 -> ok           C 0.1804% @ +0.19D  P 0.5204% @ -1.98D  42.1s
+  [7/729] F00910 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0402% @ -0.19D  P 1.0476% @ -0.56D  49.5s
+  [8/729] F00914 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0350% @ -0.44D  P 0.4991% @ -0.88D  43.8s
+  [9/729] F00918 S1 NPS 24 L_body    1D EI    2 -> ok           C 0.0570% @ -0.44D  P 0.6650% @ -0.88D  43.5s
+  [10/729] F00922 S1 NPS  8 L_body    1D EI    2 -> ok           C 0.7127% @ +0.19D  P 0.5652% @ +0.56D  77.7s
+  [11/729] F00926 S1 NPS  8 L_body    1D EI    2 -> ok           C 0.5874% @ +0.31D  P 0.2973% @ +0.56D  77.6s
