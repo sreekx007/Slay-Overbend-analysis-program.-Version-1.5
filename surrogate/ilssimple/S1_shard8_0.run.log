@@ -1,0 +1,7 @@
+ilssimple_runs.shard0.jsonl: 474 selected, 3458 already done, 17 to run  [shard 0/8]
+  [1/17] F03668 S1 NPS  8 L_body    5D EI    6 -> ok           C 0.2778% @ -2.19D  P 0.2694% @ -5.51D  136.5s
+  [2/17] F03676 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0719% @ +0.31D  P 1.0492% @ -3.00D  89.7s
+  [3/17] F03684 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0145% @ -0.94D  P 0.8460% @ -3.00D  77.0s
+  [4/17] F03692 S1 NPS 24 L_body    5D EI    6 -> ok           C 0.0213% @ -0.94D  P 0.6555% @ -3.00D  63.4s
+  [5/17] F03700 S1 NPS  8 L_body    5D EI    6 -> ok           C 0.3591% @ -0.94D  P 0.5097% @ -3.00D  127.5s
+  [6/17] F03708 S1 NPS 16 L_body    5D EI    6 -> ok           C 0.0441% @ -0.31D  P 1.0002% @ -3.00D  66.1s
