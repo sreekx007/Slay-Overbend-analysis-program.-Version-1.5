@@ -8,6 +8,89 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 39. Block A controls are dropped from the ILS-SIMPLE design
+
+- **Raised:** 16 Oct 2026. I put the block A problem to the user; the user
+  ruled the controls out altogether.
+- **Related step:** `propose_cases.CONTROL_R / CONTROL_DT /
+  CONTROL_TENSION`; `RESULTS_S1.md`
+- **Status:** RULED, NOT YET IMPLEMENTED.
+
+RULED: "controls are not required here. We already benchmark tested the
+program against various cases."
+
+WHAT WAS WRONG WITH THEM ANYWAY, which is why I raised it. The 21 block A
+cases ran at R = 250 m where nothing yields, and the check they were
+supposed to support was that the component reading and the pipeline
+reading agree where the component does nothing. They cannot agree, for a
+reason that has nothing to do with the model: the component figure is the
+largest strain over the COMPONENT (1 D of length) and the pipeline figure
+is the largest over the WINDOW (tens of diameters). Strain varies along
+the pipe, and the largest value over a long stretch beats the largest over
+a short stretch inside it, every time. The control could never pass and
+would have been read as a defect in the program.
+
+THE USER'S GROUND FOR DROPPING THEM IS DIFFERENT AND STRONGER: the program
+is already benchmarked against the Abaqus cases, so a control embedded in
+a training design is not where that confidence comes from. A control that
+tests the window sizes rather than the physics adds cost and a standing
+source of false alarm.
+
+- **Effect on the design:** 21 cases and 0.35 core-hours out of 17,337 and
+  196.7. The design becomes 17,316 cases in three sets with no block A, and
+  `block` as a column goes with it unless something else needs it.
+- **Effect on S1:** the 21 control rows already in the CSV are dropped with
+  the re-run rather than kept.
+- **NOT superseded:** item 32 and the `equil_*` columns remain the standing
+  check that a row can be believed. Dropping the controls removes a
+  comparison that never worked; it does not remove the evidence columns,
+  which the user has explicitly kept.
+
+---
+
+### 38. The sweep spends most of its positions with the component nowhere near the roller
+
+- **Raised:** 16 Oct 2026, by the user asking why the first row of the S1
+  dataset carries 44 positions
+- **Related step:** `sweep.sweep_length`, `CLEAR_BEFORE` / `CLEAR_AFTER`,
+  `step_OD` in `propose_cases`
+- **Status:** OBSERVED AND COSTED, NOT RULED ON. Nothing changed.
+
+THE ARITHMETIC ON THAT ROW (case A00000, NPS 8, L_body = 1 D):
+
+    component length                      0.219 m
+    travel = L_comp + 1.0 + 1.0           2.219 m
+    step   = footprint/4 = 0.25 x OD      0.055 m
+    positions = travel/step + 1 + edges      44
+    measured cost                         206 s
+
+THE CLEARANCES ARE FIXED IN METRES AND THE COMPONENT IS NOT. `CLEAR_BEFORE`
+and `CLEAR_AFTER` are 1.0 m each, chosen so the component starts clear of
+the station and finishes clear of it. On a 40 D body at 24 in that is a
+sensible fraction of the travel. On a 1 D body at 8 in the travel is TEN
+TIMES the component length, so roughly 90% of the positions have the
+component far from the station with nothing to measure, and about four of
+the 44 have it actually over the roller.
+
+WHY IT IS NOT OBVIOUSLY WASTE. The pipeline peak can sit away from the
+component, so a position with the component clear is not measuring nothing
+-- it is measuring the pipe. But those positions are near-duplicates of
+each other: with the component far from SR2 the state barely changes from
+one 55 mm step to the next, and the envelope takes the same answer 40
+times.
+
+THE OBVIOUS CHANGE, NOT MADE: scale the clearances with the pipe diameter
+or the footprint instead of fixing them at 1 m. It would cut S1 hardest,
+which is the set of short bodies, and S1 is 3780 of the 17,337 cases.
+
+DO NOT CHANGE IT ON THIS REASONING ALONE. The envelope is sensitive to the
+schedule -- `critical_shifts` exists because a whole-element step
+undersampled the peak by 16% -- so a shorter travel has to be shown not to
+move the answer before it is adopted, on the same footing as the mesh
+convergence study of item 33. Measure first, then rule.
+
+---
+
 ### 37. Cases that go over 2% strain must stop and be recorded as overstrained
 
 - **Raised:** 16 Oct 2026, by the user
@@ -115,8 +198,8 @@ DROP THESE 19, agreed 16 Oct 2026:
 
 That is the WHOLE `Pn_*` block -- the second pipeline window at a fixed
 10 D -- plus the pipeline's shift, element-count and edge-flag columns, two
-derived geometry columns and two roller-detail columns. 99 columns becomes
-80.
+derived geometry columns and two roller-detail columns, plus four of the
+component's own (below). 99 columns becomes 76.
 
 DROPPING `Pn_*` LEAVES ONE PIPELINE WINDOW, and the consequence should be
 stated plainly: the surviving `P_*` window is fixed in METRES (item 35 now
@@ -144,11 +227,12 @@ believed -- how far the worst position in that sweep missed force balance.
 column looked healthy. A dataset without it looks equally healthy whether
 it is or not.
 
-STILL OPEN -- the component equivalents were not in the user's list and
-were not ruled on: `C_strain_shift_m`, `C_moment_shift_m`, `C_n_elems`,
-`C_strain_at_edge`, `C_moment_at_edge`. `C_n_elems` is how many elements
-the component was cut into and is the direct check on the item 33 ruling,
-so it should stay somewhere whatever happens to the rest.
+RULED 16 Oct 2026 ON THE COMPONENT EQUIVALENTS: keep `C_n_elems`, drop
+`C_strain_shift_m`, `C_moment_shift_m`, `C_strain_at_edge` and
+`C_moment_at_edge`. `C_n_elems` is how many elements the component was cut
+into and is the direct check on the item 33 mesh ruling -- the column that
+proves the mesh actually came out as ruled rather than as intended. The
+drop list is therefore 23 columns and 99 becomes 76.
 
 ---
 
