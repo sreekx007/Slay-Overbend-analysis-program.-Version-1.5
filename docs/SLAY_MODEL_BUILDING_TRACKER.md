@@ -8,6 +8,96 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 35. The P window is sized off the roller footprint; it must be sized off the component
+
+- **Raised:** 16 Oct 2026, by the user
+- **Related step:** item 31 (located peaks); `P_window_m` / `P_window_OD`;
+  `run_ilssimple` passes `x_window`
+- **Status:** RULED, NOT YET IMPLEMENTED. No runs pending the change.
+
+RULED: "P_window shall be component length + 1 x roller spacing on both
+sides of the component."
+
+As built, the half-width from the component centre is
+`footprint/2 + spacing` -- half the length of pipe the ROLLER touches, plus
+one 9 m bay each side. The ruling replaces the footprint with the COMPONENT
+length, so the window is the component plus one roller spacing beyond each
+of its ends:
+
+    half-width from centre = L_body / 2 + spacing          (spacing = 9 m)
+
+READ THIS BACK BEFORE IMPLEMENTING. The ruling says "component length ...
+on both sides", which could also mean a half-width of `L_body + spacing`
+-- a window two component lengths wide plus the bays. The reading above is
+the narrower one, taken because it keeps the window an envelope AROUND the
+component rather than twice its length, and because it is the direct
+substitution of L_body for footprint in the existing formula. Confirm with
+the user before the dataset is re-run; the two differ by L_body/2, which on
+a 40 D body is 20 diameters of pipeline.
+
+WHY IT MATTERS. The footprint is what the ROLLER touches and it varies with
+radius and section independently of the component -- so the present window
+is sized by the stinger geometry, not by the thing being studied. Two cases
+with the same component and different radii get different search boxes,
+which puts a stinger effect into a component target. Sizing it off L_body
+removes that.
+
+IT DOES NOT FIX THE UNITS PROBLEM. The 9 m spacing is a fixed LENGTH, so
+the window is still much wider in diameters on a small pipe (42 D at 8 in)
+than a large one (15 D at 24 in). The `Pn_*` columns at a fixed 10 D exist
+for that reason and are unaffected by this ruling. Whether both windows
+stay is a separate open question put to the user.
+
+- **Affects:** `surrogate/ilssimple/run_ilssimple.py` (the `x_window`
+  argument), `FEATURES_ilssimple.csv` (`P_window_m`, `P_window_OD`),
+  `tools/study_simple.py` docstrings, and every `P_*` column of a re-run
+  dataset. S1's existing `P_*` columns were measured on the old window.
+
+---
+
+### 34. The dataset has no legend -- the column names are not readable on their own
+
+- **Raised:** 16 Oct 2026, by the user, who could not find the peak strain
+  and peak moment columns in the S1 CSV although they were there
+- **Related step:** `make_csv.py`, `FEATURES_ilssimple.csv`
+- **Status:** RULED, NOT YET IMPLEMENTED.
+
+RULED: "Add a legend file explaining the meaning of columns."
+
+TWO SEPARATE FAULTS MADE THE TARGETS INVISIBLE, and the legend only
+answers the second.
+
+1. THE HEADER IS NOT ON LINE 1. `make_csv` writes a `#` provenance banner
+   first -- which shards, how many refusals -- and a spreadsheet takes that
+   line as the header. Every real column name then sits one row down and
+   the sheet reads as scrambled. The banner must move to the sidecar (the
+   `.schema.json` already carries all of it) and the header must be line 1.
+2. THE NAMES ARE CRYPTIC. `C_strain_pct` is the peak strain on the
+   component body and `C_strain_x_OD` is where that peak is. Nothing in the
+   name says "peak", "component" or "position". `P_` is the pipeline over
+   the roller-bay window and `Pn_` the same over a fixed 10 D window, which
+   no reader could infer.
+
+THE LEGEND. A standalone file -- one row per column, in file order, with
+the plain-English meaning, the unit and the sign convention -- written
+beside the dataset by `make_csv` so it cannot drift from the columns it
+describes. `FEATURES_ilssimple.csv` is the column CONTRACT and already
+holds much of this text, but it is a design document ordered for the
+designer, not a reader's key, and it is not shipped with the CSV.
+
+ALSO PROPOSED, PENDING THE USER: rename the target columns to say what they
+are -- `comp_peak_strain_pct`, `comp_peak_strain_x_OD`,
+`comp_peak_moment_kNm`, `comp_peak_moment_x_OD`, and the matching
+`pipe_bay_*` and `pipe_10D_*`. A legend makes cryptic names legible; plain
+names make the legend a convenience rather than a necessity.
+
+MUST STATE THE SIGN CONVENTION. Every `*_x_OD` is a signed distance in
+diameters from the component centre, positive toward the vessel. The sign
+is the only thing carrying WHICH END the peak is at, so a legend that omits
+it loses half the information in the column.
+
+---
+
 ### 32. `sweep.repose` at shift 0 does not reproduce what the sweep solved
 
 - **Raised:** 15 Oct 2026
