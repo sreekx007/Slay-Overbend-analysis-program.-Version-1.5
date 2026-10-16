@@ -870,3 +870,21 @@ ilssimple_runs.shard0.jsonl: 948 selected, 3018 already done, 168 to run  [shard
   [54/168] F03344 S1 NPS  8 L_body  2.5D EI    6 -> ok           C 0.3048% @ -0.78D  P 0.2998% @ +1.50D  68.3s
   budget 60 min reached after 54 cases
 48 ok, 6 not ok, 60.3 min (67.1 s a case)
+ilssimple_runs.shard0.jsonl: 948 selected, 3220 already done, 114 to run  [shard 0/4]
+  [1/114] F03348 S1 NPS 16 L_body  2.5D EI    6 -> ok           C 0.0426% @ -0.47D  P 0.7321% @ -1.50D  48.1s
+  [2/114] F03352 S1 NPS 16 L_body  2.5D EI    6 -> ok           C 0.0703% @ -0.47D  P 1.3936% @ -1.50D  50.3s
+  [3/114] F03356 S1 NPS 16 L_body  2.5D EI    6 -> ok           C 0.0609% @ -0.47D  P 0.4907% @ -1.50D  35.7s
+  [4/114] F03360 S1 NPS 24 L_body  2.5D EI    6 -> ok           C 0.0139% @ -0.78D  P 0.9647% @ -1.50D  32.6s
+  [5/114] F03364 S1 NPS 24 L_body  2.5D EI    6 -> ok           C 0.0229% @ -0.78D  P 1.9479% @ -1.50D  35.8s
+  [6/114] F03368 S1 NPS 24 L_body  2.5D EI    6 -> ok           C 0.0204% @ -0.78D  P 0.6339% @ -1.50D  30.7s
+  [7/114] F03372 S1 NPS  8 L_body  2.5D EI    6 -> ok           C 0.2234% @ -0.78D  P 0.4677% @ -2.76D  72.6s
+  [8/114] F03376 S1 NPS  8 L_body  2.5D EI    6 -> failed       ValueError: no converged position in this passage: 0:STRAIN 76.01% AT s=45.887 IS BEYOND THE MATERIAL DATA (limit 10.52%): converged, but not to anything the material model describes  44.5s
+  [9/114] F03380 S1 NPS  8 L_body  2.5D EI    6 -> ok           C 0.3016% @ -0.78D  P 0.3106% @ -2.76D  67.8s
+  [10/114] F03384 S1 NPS 16 L_body  2.5D EI    6 -> ok           C 0.0413% @ -0.47D  P 0.6429% @ -2.73D  47.0s
+  [11/114] F03388 S1 NPS 16 L_body  2.5D EI    6 -> ok           C 0.0670% @ -0.47D  P 1.0334% @ -1.50D  67.5s
+  [12/114] F03392 S1 NPS 16 L_body  2.5D EI    6 -> ok           C 0.0598% @ -0.47D  P 0.4875% @ -2.73D  37.4s
+  [13/114] F03396 S1 NPS 24 L_body  2.5D EI    6 -> ok           C 0.0134% @ +0.16D  P 0.9429% @ -1.50D  34.3s
+  [14/114] F03400 S1 NPS 24 L_body  2.5D EI    6 -> ok           C 0.0220% @ +0.16D  P 1.4991% @ -1.50D  37.2s
+  [15/114] F03404 S1 NPS 24 L_body  2.5D EI    6 -> ok           C 0.0198% @ +0.16D  P 0.6448% @ -1.50D  25.5s
+  [16/114] F03408 S1 NPS  8 L_body  2.5D EI    6 -> ok           C 0.2187% @ -0.78D  P 0.4299% @ -4.27D  80.5s
+  [17/114] F03412 S1 NPS  8 L_body  2.5D EI    6 -> ok           C 0.3581% @ -0.78D  P 0.5685% @ -4.23D  82.4s
