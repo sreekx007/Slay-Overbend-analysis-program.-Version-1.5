@@ -316,3 +316,8 @@ ilssimple_runs.shard0.jsonl: 783 selected, 4920 already done, 368 to run  [shard
   [109/368] F06232 S3 NPS  8 L_body   20D EI    4 -> partial 48/49      comp 0.2554% @ -9.00D  pipe 0.2299% @ -14.99D  119.7s
 ilssimple_runs.shard0.jsonl: 783 selected, 5366 already done, 259 to run  [shard 0/4]
   [1/259] F06236 S3 NPS  8 L_body   20D EI    4 -> partial 49/50      comp 0.3709% @ -9.00D  pipe 0.2250% @ -15.00D  126.7s
+ilssimple_runs.shard0.jsonl: 783 selected, 5368 already done, 258 to run  [shard 0/4]
+  [1/258] F06240 S3 NPS 16 L_body   20D EI    4 -> Overstrained, >2%  comp 0.0906% @ +1.00D  pipe 2.1493% @ -11.01D  49.3s
+  [2/258] F06244 S3 NPS 16 L_body   20D EI    4 -> ok                 comp 0.0785% @ -3.00D  pipe 1.3599% @ -11.00D  43.0s
+  [3/258] F06248 S3 NPS 16 L_body   20D EI    4 -> ok                 comp 0.1235% @ -3.00D  pipe 1.5820% @ -11.01D  40.5s
+every converged position is out of equilibrium beyond 0.01: 0:1.43e-02
