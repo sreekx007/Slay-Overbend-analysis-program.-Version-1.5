@@ -235,7 +235,15 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
         bad = {i for i, d in equil.items() if d > equil_tol}
         kept = [r for r in recs if r.index not in bad]
         if not kept:
-            raise SystemExit(
+            # ValueError, NOT SystemExit. This is a property of the CASE
+            # -- every position it reached is out of balance -- so it is a
+            # row the caller should record and move past, exactly like a
+            # divergence. SystemExit derives from BaseException, so the
+            # runner's `except Exception` could not catch it: it killed the
+            # worker instead, the row was never written, and the shard hit
+            # the same case again on restart. Three of four S3 shards sat
+            # in that loop on 17 Oct 2026 making no progress at all.
+            raise ValueError(
                 f'every converged position is out of equilibrium beyond '
                 f'{equil_tol:g}: ' + ', '.join(f'{i}:{equil[i]:.2e}'
                                                for i in sorted(equil)))
@@ -266,7 +274,10 @@ def _sweep(sm, R, spacing, tension_mt, step_OD, mesh_OD=None,
     # reports the PIPELINE alone, which is the entire point of it: the lift
     # with no stiffening. Anything else with no geometry is still a defect.
     if geom is None and sm.has_body:
-        raise SystemExit('simple_geometry did not recognise this assembly')
+        # Also a ValueError, and for the same reason: whatever it says
+        # about the assembly, it must reach the caller as a row rather than
+        # as the end of the process.
+        raise ValueError('simple_geometry did not recognise this assembly')
     return dict(geom=geom,
                 peaks=(rg.region_peaks(positions, p0, geom, env.zone_s_max)
                        if geom is not None else None),

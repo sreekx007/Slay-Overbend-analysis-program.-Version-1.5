@@ -377,7 +377,23 @@ def run_case(c: dict, sha: str, window=True, step_scale=1.0) -> dict:
             row['contact_lift_max'] = max(
                 (t.lift for t in p0.contacts
                  if t.surface_owner not in ('pipe', '')), default=0.0)
-    except Exception as ex:                 # noqa: BLE001 -- a row, not a crash
+    except KeyboardInterrupt:
+        raise                               # the operator meant it
+    except BaseException as ex:             # noqa: BLE001 -- a row, not a crash
+        # BaseException, NOT Exception, and the difference cost a batch.
+        # `study_simple._sweep` raised SystemExit on two DATA conditions --
+        # a case whose every position is out of equilibrium, and an
+        # assembly `simple_geometry` does not recognise. SystemExit is not
+        # an Exception, so this handler never saw it: the worker died, the
+        # row was never written, and `done_ids` therefore did not know to
+        # skip it, so the next batch hit the same case and died again.
+        # Three of four S3 shards sat in that loop on 17 Oct 2026, exiting
+        # 0 and making no progress.
+        #
+        # The raises are now ValueErrors, which is the real fix. This is
+        # the second line of defence: NO single case may kill a shard,
+        # whatever it raises, because the cost is never one row -- it is
+        # the rest of the batch plus every batch after it.
         row.update(status='failed', error=f'{type(ex).__name__}: {ex}',
                    trace=traceback.format_exc()[-800:])
     row['seconds'] = round(time.time() - t0, 2)
