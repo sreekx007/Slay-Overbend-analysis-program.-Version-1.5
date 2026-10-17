@@ -8,6 +8,66 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 46. The axis rankings were measured on the wrong target, and the taper drop extends to S3
+
+- **Raised:** 17 Oct 2026, measuring the S2 axes against the finished run
+- **Related step:** item 41 (the S1 rankings); `SETS[*]['L2']`
+- **Status:** THE ERROR IS CORRECTED AND RECORDED. The S3 taper drop is
+  ruled and applied.
+
+I RANKED EVERY AXIS AGAINST THE WRONG COLUMN. Item 41's table, and the
+advice built on it, measured sensitivity on `peak_strain_pct` -- the
+OVERALL peak. That column is the PIPELINE peak on 92% of rows, so the
+ranking answered "how much does this axis move the pipeline" while being
+presented as a ranking for the dataset.
+
+THE TWO TARGETS HAVE NEARLY OPPOSITE DRIVERS, which is exactly why one
+column cannot stand for both. Old S1 data, each target measured
+separately:
+
+        axis              overall    COMPONENT   PIPELINE
+        EI ratio           19.8 %       82.3 %     16.1 %
+        taper L2            1.8 %        0.5 %      2.8 %
+        shroud excess L1    9.3 %        2.7 %      9.5 %
+        body length        20.7 %       10.4 %     19.3 %
+
+EI barely touches the pipeline and dominates the component; the shroud
+geometry does the reverse. S2 agrees: EI moves the component peak 74.9%
+and the pipeline peak 2.15%.
+
+WHAT THE ERROR COST. Dropping EI = 3 was justified at 1.74% interpolation
+error -- which is the figure for the overall peak. On the COMPONENT peak
+strain it is 11.72% (90th percentile 12.46%). S1 has already run at
+EI = (2, 4, 6). It is a loss of RESOLUTION on one target, not a bias, and
+a fit can still interpolate -- but the number quoted at the time was wrong
+by a factor of seven and the user decided on it.
+
+WHAT THE ERROR DID NOT COST. The taper drop stands on its own evidence:
+0.5% on the component and 2.8% on the pipeline in S1, 0.38% and 5.59% in
+S2. Weak on BOTH targets in BOTH sets.
+
+RULED 17 Oct 2026: S3 KEEPS L2 = V ONLY. The case is strongest there, and
+for a reason that is a property of S3 rather than an extrapolation -- the
+taper is a smaller share of what the roller touches in S3 than in either
+other set:
+
+        S2   0.20 - 0.80 of the footprint   (median 0.43)
+        S1   0.10 - 0.60                    (median 0.19)
+        S3   0.04 - 0.44                    (median 0.12)
+
+An axis already weak where it is largest is weakest here. S3 falls from
+5940 cases and 156.4 core-hours to 3132 and 83.6.
+
+THE EI LADDER IS EXPLICITLY NOT CUT. S3 runs 2, 4, 8 -- already a wide
+jump from 4 to 8 -- and EI is the axis the COMPONENT target depends on
+most. Each level costs 46.8 core-hours and is worth paying.
+
+THE RULE THIS LEAVES BEHIND: a design with more than one target cannot be
+thinned on a summary of them. Measure each axis against each target, and
+keep an axis that any target needs.
+
+---
+
 ### 45. Every partial row in S1+S2 is NPS 24, and each loses exactly one position
 
 - **Raised:** 17 Oct 2026, reading the finished S1+S2 dataset

@@ -165,9 +165,28 @@ SETS = {
     # 24 in. Unlike the S2 cap, which only moved a level, this one REMOVES
     # one -- four lift levels become three -- so it takes a quarter of the
     # set's components with it.
+    # S3 KEEPS ONE TAPER, L2 = V, ruled 17 Oct 2026 -- and unlike S1's drop
+    # this one rests on measurements from BOTH completed sets rather than
+    # from S1 alone.
+    #
+    # Measured on each target separately (which S1's original analysis did
+    # not do -- it ranked axes on the overall peak, and the overall peak is
+    # the PIPELINE peak on 92% of rows):
+    #
+    #   S1 old data   taper moves the component peak 0.5%, the pipeline 2.8%
+    #   S2 run        0.38% component, 5.59% pipeline
+    #
+    # Weak on both, in both sets. And S3 is where the case is strongest:
+    # the taper is a SMALLER share of what the roller touches there than
+    # anywhere else -- a median of 0.12 of the footprint against 0.19 in S1
+    # and 0.43 in S2 -- so the axis that was already weak where it was
+    # largest is weakest here.
+    #
+    # L2 = V is kept rather than 2V because it is the level S1 and S2
+    # already share, so the three sets agree on the one taper they carry.
     'S3': dict(name='long simplified', EI=(2.0, 4.0, 8.0),
                L_body=(10.0, 20.0, 30.0, 40.0), V=(0.5, 1.0, 2.0),
-               L2=(1.0, 2.0), baseline=True),
+               L2=(1.0,), baseline=True),
 }
 # THE TAPER AXIS IS NOW PER-SET, and only S1 has been thinned.
 #
