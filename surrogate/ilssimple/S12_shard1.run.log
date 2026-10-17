@@ -830,3 +830,135 @@ ilssimple_runs.shard1.jsonl: 1035 selected, 2721 already done, 351 to run  [shar
   [142/351] F05029 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0043% @ -0.50D  pipe 1.6573% @ -1.99D  24.5s
   [143/351] F05033 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0041% @ -0.50D  pipe 0.9516% @ -1.98D  20.3s
 ilssimple_runs.shard1.jsonl: 1035 selected, 3295 already done, 208 to run  [shard 1/4]
+  [1/208] F05037 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0065% @ -0.50D  pipe 1.1891% @ -1.98D  22.1s
+  [2/208] F05041 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0784% @ -0.50D  pipe 1.3424% @ -2.00D  75.1s
+  [3/208] F05045 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0698% @ -0.50D  pipe 0.5363% @ -2.00D  67.3s
+  [4/208] F05049 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1135% @ -0.50D  pipe 0.7526% @ -2.00D  79.9s
+  [5/208] F05053 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0129% @ -0.50D  pipe 1.6078% @ -2.50D  48.7s
+  [6/208] F05057 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0123% @ -0.50D  pipe 0.7498% @ -2.00D  34.3s
+  [7/208] F05061 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0194% @ -0.50D  pipe 0.9767% @ -2.00D  35.7s
+  [8/208] F05065 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0041% @ +0.50D  pipe 1.4263% @ -1.99D  34.1s
+  [9/208] F05069 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0040% @ -0.50D  pipe 0.9042% @ -1.98D  26.8s
+  [10/208] F05073 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0062% @ -0.50D  pipe 1.0770% @ -1.98D  27.7s
+  [11/208] F05077 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0766% @ -0.50D  pipe 1.1827% @ -4.00D  89.5s
+  [12/208] F05081 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0689% @ -0.50D  pipe 0.5188% @ -3.99D  76.6s
+  [13/208] F05085 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1115% @ -0.50D  pipe 0.7129% @ -3.99D  79.8s
+  [14/208] F05089 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0127% @ +0.50D  pipe 1.2138% @ -4.00D  47.4s
+  [15/208] F05093 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0120% @ -0.50D  pipe 0.6724% @ -3.99D  38.8s
+  [16/208] F05097 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0190% @ -0.50D  pipe 0.8601% @ -4.00D  39.8s
+  [17/208] F05101 S2 NPS 24 L_body    2D EI   20 -> partial 22/23      comp 0.0041% @ +0.50D  pipe 1.1246% @ -5.93D  64.0s
+  [18/208] F05105 S2 NPS 24 L_body    2D EI   20 -> partial 23/24      comp 0.0039% @ -0.50D  pipe 0.7428% @ -3.95D  68.0s
+  [19/208] F05109 S2 NPS 24 L_body    2D EI   20 -> partial 24/25      comp 0.0062% @ -0.50D  pipe 0.8733% @ -3.95D  72.8s
+  [20/208] F05113 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0807% @ -0.50D  pipe 1.4312% @ -2.00D  73.0s
+  [21/208] F05117 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0710% @ -0.50D  pipe 0.5601% @ -1.50D  67.6s
+  [22/208] F05121 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1162% @ -0.50D  pipe 0.7583% @ -1.99D  68.5s
+  [23/208] F05125 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0136% @ -0.50D  pipe 1.4503% @ -1.99D  39.7s
+  [24/208] F05129 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0127% @ -0.50D  pipe 0.7266% @ -1.99D  33.3s
+  [25/208] F05133 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0203% @ -0.50D  pipe 0.9540% @ -1.99D  33.9s
+  [26/208] F05137 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0043% @ -0.50D  pipe 1.8260% @ -1.51D  34.5s
+  [27/208] F05141 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0041% @ -0.50D  pipe 1.1863% @ -1.51D  26.6s
+  [28/208] F05145 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0065% @ -0.50D  pipe 1.4370% @ -1.51D  28.2s
+  [29/208] F05149 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0781% @ -0.50D  pipe 1.2577% @ -2.00D  83.6s
+  [30/208] F05153 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0698% @ -0.50D  pipe 0.5591% @ -2.51D  73.7s
+  [31/208] F05157 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1134% @ -0.50D  pipe 0.7398% @ -1.99D  75.2s
+  [32/208] F05161 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0131% @ -0.50D  pipe 1.2100% @ -2.00D  44.9s
+  [33/208] F05165 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0123% @ -0.50D  pipe 0.7255% @ -1.99D  38.2s
+  [34/208] F05169 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0195% @ -0.50D  pipe 0.9089% @ -1.99D  39.9s
+  [35/208] F05173 S2 NPS 24 L_body    2D EI   20 -> partial 25/26      comp 0.0041% @ -0.50D  pipe 1.3693% @ -2.52D  62.0s
+  [36/208] F05177 S2 NPS 24 L_body    2D EI   20 -> partial 22/23      comp 0.0040% @ -0.50D  pipe 0.9640% @ -2.51D  44.5s
+  [37/208] F05181 S2 NPS 24 L_body    2D EI   20 -> partial 23/24      comp 0.0062% @ -0.50D  pipe 1.1357% @ -2.52D  50.6s
+  [38/208] F05185 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0766% @ -0.50D  pipe 1.1618% @ -5.98D  97.4s
+  [39/208] F05189 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0689% @ -0.50D  pipe 0.5205% @ -2.51D  86.8s
+  [40/208] F05193 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1115% @ -0.50D  pipe 0.7111% @ -3.98D  87.8s
+  [41/208] F05197 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0129% @ -0.50D  pipe 1.1480% @ -5.98D  49.7s
+  [42/208] F05201 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0121% @ -0.50D  pipe 0.6568% @ -3.97D  42.3s
+  [43/208] F05205 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0192% @ -0.50D  pipe 0.8118% @ -3.98D  44.3s
+  [44/208] F05209 S2 NPS 24 L_body    2D EI   20 -> partial 22/23      comp 0.0041% @ +0.50D  pipe 0.9969% @ -6.07D  60.0s
+  [45/208] F05213 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0039% @ -0.50D  pipe 0.7072% @ -1.50D  61.7s
+  [46/208] F05217 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0061% @ -0.50D  pipe 0.8016% @ -1.51D  45.0s
+  [47/208] F05221 S2 NPS  8 L_body    2D EI   20 -> Overstrained, >2%  comp 0.0822% @ -0.50D  pipe 2.0455% @ -1.50D  53.2s
+  [48/208] F05225 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0741% @ -0.50D  pipe 0.6505% @ -2.00D  63.7s
+  [49/208] F05229 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1198% @ -0.50D  pipe 1.0819% @ -1.50D  64.8s
+  [50/208] F05233 S2 NPS 16 L_body    2D EI   20 -> Overstrained, >2%  comp 0.0131% @ -0.50D  pipe 2.1281% @ -1.50D  25.6s
+  [51/208] F05237 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0133% @ -0.50D  pipe 1.2204% @ -1.50D  31.6s
+  [52/208] F05241 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0209% @ -0.50D  pipe 1.6434% @ -1.50D  36.1s
+  [53/208] F05245 S2 NPS 24 L_body    2D EI   20 -> Overstrained, >2%  comp 0.0044% @ -0.50D  pipe 2.0403% @ -1.99D  18.6s
+  [54/208] F05249 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0043% @ -0.50D  pipe 1.2824% @ -1.99D  25.8s
+  [55/208] F05253 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0067% @ -0.50D  pipe 1.6079% @ -1.99D  26.0s
+  [56/208] F05257 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0788% @ -0.50D  pipe 1.7150% @ -2.50D  86.6s
+  [57/208] F05261 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0725% @ -0.50D  pipe 0.6550% @ -2.00D  69.6s
+  [58/208] F05265 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1159% @ -0.50D  pipe 0.9980% @ -2.50D  73.9s
+  [59/208] F05269 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0131% @ -0.50D  pipe 1.8593% @ -2.51D  53.0s
+  [60/208] F05273 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0127% @ -0.50D  pipe 1.0908% @ -2.51D  37.7s
+  [61/208] F05277 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0198% @ -0.50D  pipe 1.3741% @ -2.51D  47.8s
+  [62/208] F05281 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0043% @ -0.50D  pipe 1.6644% @ -2.00D  36.0s
+  [63/208] F05285 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0041% @ -0.50D  pipe 1.1128% @ -1.99D  32.0s
+  [64/208] F05289 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0065% @ -0.50D  pipe 1.3371% @ -1.99D  34.8s
+  [65/208] F05293 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0771% @ -0.50D  pipe 1.3748% @ -4.01D  91.6s
+  [66/208] F05297 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0713% @ -0.50D  pipe 0.6319% @ -4.00D  84.2s
+  [67/208] F05301 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1136% @ -0.50D  pipe 0.8634% @ -4.00D  84.9s
+  [68/208] F05305 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0130% @ -0.50D  pipe 1.3884% @ -4.02D  49.1s
+  [69/208] F05309 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0124% @ -0.50D  pipe 0.8667% @ -4.01D  40.3s
+  [70/208] F05313 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0195% @ -0.50D  pipe 1.0617% @ -4.02D  48.5s
+  [71/208] F05317 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0042% @ -0.50D  pipe 1.3578% @ -3.99D  46.3s
+  [72/208] F05321 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0040% @ -0.50D  pipe 0.9525% @ -3.97D  41.5s
+  [73/208] F05325 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0064% @ -0.50D  pipe 1.1216% @ -3.98D  48.4s
+  [74/208] F05329 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0807% @ -0.50D  pipe 1.7830% @ -1.50D  85.0s
+  [75/208] F05333 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0739% @ -0.50D  pipe 0.6416% @ -2.00D  71.4s
+  [76/208] F05337 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1186% @ -0.50D  pipe 1.0088% @ -1.50D  75.7s
+  [77/208] F05341 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0136% @ -0.50D  pipe 1.8194% @ -1.50D  56.2s
+  [78/208] F05345 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0131% @ -0.50D  pipe 1.1452% @ -1.50D  41.8s
+  [79/208] F05349 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0206% @ -0.50D  pipe 1.4157% @ -1.50D  40.7s
+  [80/208] F05353 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0044% @ -0.50D  pipe 1.7796% @ -2.00D  32.5s
+  [81/208] F05357 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0042% @ -0.50D  pipe 1.1821% @ -1.99D  38.5s
+  [82/208] F05361 S2 NPS 24 L_body    2D EI   20 -> ok                 comp 0.0066% @ -0.50D  pipe 1.4249% @ -1.99D  34.2s
+  [83/208] F05365 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0782% @ -0.50D  pipe 1.4939% @ -2.50D  101.9s
+  [84/208] F05369 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0723% @ -0.50D  pipe 0.6453% @ -2.00D  81.6s
+  [85/208] F05373 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1153% @ -0.50D  pipe 0.9350% @ -2.50D  86.7s
+  [86/208] F05377 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0131% @ -0.50D  pipe 1.4342% @ -2.51D  50.0s
+  [87/208] F05381 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0126% @ -0.50D  pipe 0.9967% @ -2.51D  42.5s
+  [88/208] F05385 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0196% @ -0.50D  pipe 1.1615% @ -2.51D  44.6s
+  [89/208] F05389 S2 NPS 24 L_body    2D EI   20 -> partial 26/27      comp 0.0043% @ -0.50D  pipe 1.3750% @ -2.00D  73.1s
+  [90/208] F05393 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0041% @ -0.50D  pipe 1.0174% @ -1.99D  53.0s
+  [91/208] F05397 S2 NPS 24 L_body    2D EI   20 -> partial 21/22      comp 0.0064% @ -0.50D  pipe 1.1806% @ -1.99D  49.6s
+  [92/208] F05401 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0768% @ -0.50D  pipe 1.2860% @ -6.01D  110.0s
+  [93/208] F05405 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.0712% @ -0.50D  pipe 0.6232% @ -4.00D  92.7s
+  [94/208] F05409 S2 NPS  8 L_body    2D EI   20 -> ok                 comp 0.1131% @ -0.50D  pipe 0.8186% @ -4.00D  97.5s
+  [95/208] F05413 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0130% @ -0.50D  pipe 1.2982% @ -6.04D  55.0s
+  [96/208] F05417 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0124% @ -0.50D  pipe 0.8174% @ -4.01D  45.4s
+  [97/208] F05421 S2 NPS 16 L_body    2D EI   20 -> ok                 comp 0.0194% @ -0.50D  pipe 0.9393% @ -4.01D  47.7s
+  [98/208] F05425 S2 NPS 24 L_body    2D EI   20 -> partial 28/29      comp 0.0041% @ +0.50D  pipe 1.1128% @ -5.98D  75.5s
+  [99/208] F05429 S2 NPS 24 L_body    2D EI   20 -> partial 27/28      comp 0.0039% @ +0.50D  pipe 0.7523% @ -3.98D  62.8s
+  [100/208] F05433 S2 NPS 24 L_body    2D EI   20 -> partial 29/30      comp 0.0062% @ +0.50D  pipe 0.8738% @ -5.97D  76.9s
+  [101/208] F05437 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0819% @ -1.00D  pipe 1.6223% @ -3.00D  68.0s
+  [102/208] F05441 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0716% @ -1.00D  pipe 0.5581% @ -3.00D  55.6s
+  [103/208] F05445 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.1168% @ -1.00D  pipe 0.8138% @ -3.00D  56.8s
+  [104/208] F05449 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0136% @ -1.00D  pipe 1.9603% @ -3.00D  35.8s
+  [105/208] F05453 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0127% @ -1.00D  pipe 0.9866% @ -3.00D  30.1s
+  [106/208] F05457 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0202% @ -1.00D  pipe 1.3152% @ -3.00D  30.4s
+  [107/208] F05461 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0045% @ -1.00D  pipe 1.8811% @ -2.99D  24.5s
+  [108/208] F05465 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0043% @ -1.00D  pipe 1.1500% @ -2.98D  22.2s
+  [109/208] F05469 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0067% @ -1.00D  pipe 1.3854% @ -2.98D  22.7s
+  [110/208] F05473 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0787% @ -1.00D  pipe 1.5044% @ -3.00D  79.5s
+  [111/208] F05477 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0703% @ -1.00D  pipe 0.5808% @ -3.00D  65.0s
+  [112/208] F05481 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.1136% @ -1.00D  pipe 0.8131% @ -3.00D  70.1s
+  [113/208] F05485 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0132% @ +1.00D  pipe 1.5843% @ -3.00D  41.5s
+  [114/208] F05489 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0124% @ +1.00D  pipe 0.8822% @ -3.00D  35.6s
+  [115/208] F05493 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0196% @ +1.00D  pipe 1.1264% @ -3.00D  34.4s
+  [116/208] F05497 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0043% @ +1.00D  pipe 1.5705% @ -2.99D  46.6s
+  [117/208] F05501 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0041% @ +1.00D  pipe 1.0584% @ -2.98D  36.8s
+  [118/208] F05505 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0065% @ +1.00D  pipe 1.2363% @ -2.98D  36.1s
+  [119/208] F05509 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0770% @ -1.00D  pipe 1.2416% @ -5.00D  88.2s
+  [120/208] F05513 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0693% @ -1.00D  pipe 0.5475% @ -4.99D  73.8s
+  [121/208] F05517 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.1115% @ -1.00D  pipe 0.7418% @ -4.99D  77.9s
+  [122/208] F05521 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0131% @ +1.00D  pipe 1.2723% @ -5.00D  46.6s
+  [123/208] F05525 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0122% @ +1.00D  pipe 0.7318% @ -4.99D  39.5s
+  [124/208] F05529 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0194% @ +1.00D  pipe 0.9193% @ -5.00D  39.8s
+  [125/208] F05533 S2 NPS 24 L_body    4D EI   20 -> partial 22/23      comp 0.0043% @ +1.00D  pipe 1.0696% @ -6.93D  57.9s
+  [126/208] F05537 S2 NPS 24 L_body    4D EI   20 -> partial 23/24      comp 0.0040% @ +1.00D  pipe 0.7673% @ -2.98D  61.2s
+  [127/208] F05541 S2 NPS 24 L_body    4D EI   20 -> partial 22/23      comp 0.0064% @ +1.00D  pipe 0.8557% @ -2.98D  53.3s
+  [128/208] F05545 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0808% @ -1.00D  pipe 1.6870% @ -3.00D  71.2s
+  [129/208] F05549 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0715% @ -1.00D  pipe 0.5774% @ -3.01D  59.8s
+  [130/208] F05553 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.1162% @ -1.00D  pipe 0.8393% @ -2.99D  61.6s
+  [131/208] F05557 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0136% @ -1.00D  pipe 1.7721% @ -2.99D  37.7s
+  [132/208] F05561 S2 NPS 16 L_body    4D EI   20 -> ok                 comp 0.0128% @ -1.00D  pipe 0.9142% @ -2.99D  32.0s
