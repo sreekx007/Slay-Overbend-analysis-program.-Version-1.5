@@ -995,3 +995,4 @@ ilssimple_runs.shard3.jsonl: 1035 selected, 3837 already done, 62 to run  [shard
   [16/62] F05683 S2 NPS 24 L_body    4D EI   20 -> Overstrained, >2%  comp 0.0065% @ -1.00D  pipe 2.2586% @ -2.99D  18.3s
   [17/62] F05687 S2 NPS 24 L_body    4D EI   20 -> ok                 comp 0.0065% @ +1.00D  pipe 1.5687% @ -2.99D  22.1s
   [18/62] F05691 S2 NPS  8 L_body    4D EI   20 -> ok                 comp 0.0758% @ -1.00D  pipe 1.0200% @ -3.00D  70.3s
+ilssimple_runs.shard3.jsonl: 1035 selected, 3907 already done, 44 to run  [shard 3/4]
