@@ -1,1 +1,121 @@
 ilssimple_runs.shard0.jsonl: 783 selected, 4141 already done, 566 to run  [shard 0/4]
+  [1/566] B00256 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2607% @ -4.65D  51.6s
+  [2/566] B00260 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3604% @ -4.76D  54.7s
+  [3/566] B00264 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6707% @ -4.01D  27.2s
+  [4/566] B00268 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2947% @ -5.00D  18.1s
+  [5/566] B00272 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.4014% @ -5.06D  20.9s
+  [6/566] B00276 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.6909% @ -4.99D  31.5s
+  [7/566] B00280 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.3339% @ -4.87D  30.4s
+  [8/566] B00284 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.4452% @ -4.91D  29.6s
+  [9/566] B00288 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6350% @ -6.99D  73.8s
+  [10/566] B00292 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2607% @ -6.65D  57.2s
+  [11/566] B00296 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3604% @ -6.77D  61.5s
+  [12/566] B00300 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6703% @ -6.00D  33.6s
+  [13/566] B00304 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2947% @ -7.01D  22.8s
+  [14/566] B00308 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.4014% @ -7.07D  24.8s
+  [15/566] B00312 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.7141% @ -6.99D  46.1s
+  [16/566] B00316 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.3340% @ -6.86D  41.4s
+  [17/566] B00320 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.4450% @ -6.90D  32.9s
+  [18/566] B00324 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6351% @ -9.00D  82.7s
+  [19/566] B00328 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2607% @ -8.66D  68.5s
+  [20/566] B00332 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3604% @ -8.77D  72.0s
+  [21/566] B00336 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6725% @ -7.99D  38.2s
+  [22/566] B00340 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2947% @ -9.01D  27.0s
+  [23/566] B00344 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.4015% @ -9.08D  29.7s
+  [24/566] B00348 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 0.6078% @ -8.98D  37.3s
+  [25/566] B00352 S3 NPS 24 L_body    0D EI   -- -> partial 25/26      comp      --         pipe 0.3213% @ -4.88D  39.4s
+  [26/566] B00356 S3 NPS 24 L_body    0D EI   -- -> partial 25/26      comp      --         pipe 0.3989% @ -4.92D  37.5s
+  [27/566] B00360 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.8877% @ -3.98D  66.0s
+  [28/566] B00364 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3761% @ -3.65D  51.3s
+  [29/566] B00368 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5325% @ -3.76D  56.3s
+  [30/566] B00372 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 1.0430% @ -5.00D  31.1s
+  [31/566] B00376 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5408% @ -4.00D  22.6s
+  [32/566] B00380 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.7185% @ -4.06D  24.2s
+  [33/566] B00384 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 1.0716% @ -4.00D  34.4s
+  [34/566] B00388 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 0.6425% @ -3.88D  37.9s
+  [35/566] B00392 S3 NPS 24 L_body    0D EI   -- -> partial 22/23      comp      --         pipe 0.7901% @ -3.92D  30.0s
+  [36/566] B00396 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.8878% @ -5.99D  78.3s
+  [37/566] B00400 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3761% @ -5.65D  62.6s
+  [38/566] B00404 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5324% @ -5.77D  66.6s
+  [39/566] B00408 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 1.0426% @ -6.99D  33.7s
+  [40/566] B00412 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5410% @ -6.00D  27.5s
+  [41/566] B00416 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.7187% @ -6.07D  28.6s
+  [42/566] B00420 S3 NPS 24 L_body    0D EI   -- -> partial 31/32      comp      --         pipe 0.9830% @ -5.99D  76.3s
+  [43/566] B00424 S3 NPS 24 L_body    0D EI   -- -> partial 30/31      comp      --         pipe 0.5807% @ -5.87D  76.8s
+  [44/566] B00428 S3 NPS 24 L_body    0D EI   -- -> partial 31/32      comp      --         pipe 0.7143% @ -5.91D  70.9s
+  [45/566] B00432 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.8881% @ -7.99D  89.5s
+  [46/566] B00436 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3762% @ -7.66D  76.0s
+  [47/566] B00440 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5324% @ -7.77D  80.8s
+  [48/566] B00444 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.9828% @ -8.99D  40.6s
+  [49/566] B00448 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6001% @ -10.02D  32.7s
+  [50/566] B00452 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.7555% @ -8.07D  35.7s
+  [51/566] B00456 S3 NPS 24 L_body    0D EI   -- -> partial 18/19      comp      --         pipe 0.8885% @ -9.48D  37.8s
+  [52/566] B00460 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 0.4730% @ -5.34D  42.7s
+  [53/566] B00464 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 0.6099% @ -9.40D  47.8s
+  [54/566] B00468 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6351% @ -10.00D  89.5s
+  [55/566] B00472 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2607% @ -9.66D  72.2s
+  [56/566] B00476 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3604% @ -9.77D  76.4s
+  [57/566] B00480 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6803% @ -8.99D  43.7s
+  [58/566] B00484 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3592% @ -10.02D  30.7s
+  [59/566] B00488 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.4398% @ -10.08D  34.7s
+  [60/566] B00492 S3 NPS 24 L_body    0D EI   -- -> partial 24/25      comp      --         pipe 0.6008% @ -9.48D  57.5s
+  [61/566] B00496 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 0.3248% @ -3.33D  46.6s
+  [62/566] B00500 S3 NPS 24 L_body    0D EI   -- -> partial 23/24      comp      --         pipe 0.4046% @ -3.37D  52.8s
+  [63/566] B00504 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6352% @ -12.00D  105.4s
+  [64/566] B00508 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.2607% @ -11.66D  83.7s
+  [65/566] B00512 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3603% @ -11.77D  93.0s
+  [66/566] B00516 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6545% @ -10.98D  47.8s
+  [67/566] B00520 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3611% @ -10.02D  33.5s
+  [68/566] B00524 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.4326% @ -10.08D  36.9s
+  [69/566] B00528 S3 NPS 24 L_body    0D EI   -- -> partial 28/29      comp      --         pipe 0.6008% @ -11.48D  73.6s
+  [70/566] B00532 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.3145% @ -1.32D  30.9s
+  [71/566] B00536 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.3985% @ -11.40D  28.2s
+  [72/566] B00540 S3 NPS  8 L_body    0D EI   -- -> partial 46/47      comp      --         pipe 0.6352% @ -14.01D  157.6s
+  [73/566] B00544 S3 NPS  8 L_body    0D EI   -- -> partial 49/50      comp      --         pipe 0.2607% @ -13.66D  181.1s
+  [74/566] B00548 S3 NPS  8 L_body    0D EI   -- -> partial 49/50      comp      --         pipe 0.3603% @ -13.78D  180.0s
+  [75/566] B00552 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6032% @ -12.97D  52.6s
+  [76/566] B00556 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3545% @ -8.01D  36.6s
+  [77/566] B00560 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.4167% @ -6.06D  39.8s
+  [78/566] B00564 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.6010% @ -13.48D  37.1s
+  [79/566] B00568 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.3058% @ -13.35D  32.3s
+  [80/566] B00572 S3 NPS 24 L_body    0D EI   -- -> partial 21/22      comp      --         pipe 0.3985% @ -13.40D  33.5s
+  [81/566] B00576 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.8882% @ -8.99D  98.0s
+  [82/566] B00580 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3762% @ -8.66D  81.6s
+  [83/566] B00584 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5323% @ -8.77D  82.5s
+  [84/566] B00588 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 1.0085% @ -9.98D  42.1s
+  [85/566] B00592 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6227% @ -9.01D  37.9s
+  [86/566] B00596 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.7789% @ -9.08D  37.8s
+  [87/566] B00600 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.8885% @ -10.48D  40.7s
+  [88/566] B00604 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.4945% @ -0.32D  33.4s
+  [89/566] B00608 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.6099% @ -10.40D  36.3s
+  [90/566] B00612 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.8883% @ -11.00D  110.2s
+  [91/566] B00616 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.3762% @ -10.66D  102.8s
+  [92/566] B00620 S3 NPS  8 L_body    0D EI   -- -> ok                 comp      --         pipe 0.5322% @ -10.77D  109.7s
+  [93/566] B00624 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.8768% @ -11.97D  49.0s
+  [94/566] B00628 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6210% @ -9.01D  43.4s
+  [95/566] B00632 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.7255% @ -9.07D  48.0s
+  [96/566] B00636 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.8885% @ -12.48D  34.9s
+  [97/566] B00640 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.5581% @ -2.32D  33.0s
+  [98/566] B00644 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.6462% @ -2.36D  42.7s
+  [99/566] B00648 S3 NPS  8 L_body    0D EI   -- -> partial 48/49      comp      --         pipe 0.8885% @ -13.00D  194.1s
+  [100/566] B00652 S3 NPS  8 L_body    0D EI   -- -> partial 49/50      comp      --         pipe 0.3762% @ -12.66D  188.3s
+  [101/566] B00656 S3 NPS  8 L_body    0D EI   -- -> partial 47/48      comp      --         pipe 0.5321% @ -12.77D  180.5s
+  [102/566] B00660 S3 NPS 16 L_body    0D EI   -- -> failed             comp      --         ValueError: VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A restraint needs a node under it -- ask the model for the station.  0.0s
+  [103/566] B00664 S3 NPS 16 L_body    0D EI   -- -> failed             comp      --         ValueError: VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A restraint needs a node under it -- ask the model for the station.  0.0s
+  [104/566] B00668 S3 NPS 16 L_body    0D EI   -- -> failed             comp      --         ValueError: VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A restraint needs a node under it -- ask the model for the station.  0.0s
+  [105/566] B00672 S3 NPS 24 L_body    0D EI   -- -> partial 21/22      comp      --         pipe 0.8976% @ -14.48D  41.4s
+  [106/566] B00676 S3 NPS 24 L_body    0D EI   -- -> partial 21/22      comp      --         pipe 0.4834% @ -14.35D  44.5s
+  [107/566] B00680 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.6234% @ -14.40D  33.7s
+  [108/566] B00684 S3 NPS  8 L_body    0D EI   -- -> partial 45/46      comp      --         pipe 0.6352% @ -15.01D  185.9s
+  [109/566] B00688 S3 NPS  8 L_body    0D EI   -- -> partial 48/49      comp      --         pipe 0.2607% @ -14.66D  196.2s
+  [110/566] B00692 S3 NPS  8 L_body    0D EI   -- -> partial 47/48      comp      --         pipe 0.3603% @ -14.78D  174.8s
+  [111/566] B00696 S3 NPS 16 L_body    0D EI   -- -> failed             comp      --         ValueError: VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A restraint needs a node under it -- ask the model for the station.  0.0s
+  [112/566] B00700 S3 NPS 16 L_body    0D EI   -- -> failed             comp      --         ValueError: VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A restraint needs a node under it -- ask the model for the station.  0.0s
+  [113/566] B00704 S3 NPS 16 L_body    0D EI   -- -> failed             comp      --         ValueError: VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A restraint needs a node under it -- ask the model for the station.  0.0s
+  [114/566] B00708 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.6022% @ -14.48D  41.9s
+  [115/566] B00712 S3 NPS 24 L_body    0D EI   -- -> partial 20/21      comp      --         pipe 0.2992% @ -14.35D  42.2s
+  [116/566] B00716 S3 NPS 24 L_body    0D EI   -- -> partial 21/22      comp      --         pipe 0.3902% @ -14.40D  33.4s
+  [117/566] B00720 S3 NPS  8 L_body    0D EI   -- -> partial 45/46      comp      --         pipe 0.6353% @ -17.01D  161.6s
+  [118/566] B00724 S3 NPS  8 L_body    0D EI   -- -> partial 46/47      comp      --         pipe 0.2607% @ -16.66D  142.9s
+  [119/566] B00728 S3 NPS  8 L_body    0D EI   -- -> partial 46/47      comp      --         pipe 0.3602% @ -16.78D  163.3s
+  [120/566] B00732 S3 NPS 16 L_body    0D EI   -- -> ok                 comp      --         pipe 0.6032% @ -15.97D  59.2s
