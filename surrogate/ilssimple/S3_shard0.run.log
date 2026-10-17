@@ -325,3 +325,5 @@ ilssimple_runs.shard0.jsonl: 783 selected, 5576 already done, 255 to run  [shard
 every converged position is out of equilibrium beyond 0.01: 0:1.43e-02
 ilssimple_runs.shard0.jsonl: 783 selected, 5962 already done, 255 to run  [shard 0/4]
 every converged position is out of equilibrium beyond 0.01: 0:1.43e-02
+ilssimple_runs.shard0.jsonl: 783 selected, 6023 already done, 255 to run  [shard 0/4]
+  [1/255] F06252 S3 NPS 24 L_body   20D EI    4 -> failed             comp      --         ValueError: every converged position is out of equilibrium beyond 0.01: 0:1.43e-02  8.5s
