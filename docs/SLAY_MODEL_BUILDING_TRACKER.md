@@ -8,6 +8,55 @@ Resolved once settled, with the outcome recorded and the date.
 
 ## Open
 
+### 45. Every partial row in S1+S2 is NPS 24, and each loses exactly one position
+
+- **Raised:** 17 Oct 2026, reading the finished S1+S2 dataset
+- **Related step:** `sweep.run`'s bisection and `sweep.completion`;
+  `material_margin`; the 1 x OD step of item 40
+- **Status:** MEASURED, NOT DIAGNOSED. Not blocking: the rows carry real
+  targets and are correctly not marked `ok`.
+
+THE PATTERN IS TOO CLEAN TO BE NOISE.
+
+        NPS  8      0 partial of 1380   ( 0.0%)
+        NPS 16      0 partial of 1380   ( 0.0%)
+        NPS 24    593 partial of 1380   (43.0%)
+
+All 593 are the largest section and not one is anything else. They split
+96 in S1 and 497 in S2, so it is not a property of either set, and they
+spread evenly over the three radii (194 / 199 / 200), so it is not the
+stinger curvature either.
+
+EVERY ONE LOSES EXACTLY ONE POSITION. `n_positions - n_converged` is 1 on
+all 593 -- never 2, never half a passage -- and `complete` is False on all
+of them, so the position that fails is the LAST one. The passage stops one
+step before it has swept its full travel.
+
+WHAT THAT MEANS FOR THE ROWS. A truncated passage is a different quantity
+from a complete one (L101): the envelope is taken over slightly less
+travel than the design asked for. One step in twenty-odd is a small
+truncation and the targets are real, which is why these rows are kept --
+but they are `partial` and not `ok`, and a fit that wants only complete
+passages should filter on that.
+
+WHAT IT IS NOT. Not equilibrium: `n_unbalanced` splits 88/99 across the
+partials and 210/309 across the NPS 24 rows that are fine, so the
+unrelaxed start state is as common in one as the other. Not a refusal: the
+solve does not diverge into nonsense, it simply fails to take the last
+advance.
+
+WHERE TO LOOK FIRST. The last advance is where `material_margin` and the
+terminal slot live, and item 40's flat 1 x OD step makes the final advance
+a FIXED fraction of a diameter at every section -- which in METRES is
+0.61 m at 24 in against 0.22 m at 8 in. L106 records mode A failing to
+take a large advance in one step once a hinge has formed, and the
+bisection that exists for it has a floor. A 24 in passage taking the
+largest absolute final step is the obvious suspect, and the test is cheap:
+re-run a handful of the partials at a halved step and see whether they
+complete.
+
+---
+
 ### 44. S3: EI = 1 dropped, a 12 m physical cap on the body, and the hole it leaves
 
 - **Raised:** 16 Oct 2026, the user reviewing S3 after S1 and S2
