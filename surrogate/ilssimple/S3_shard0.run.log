@@ -321,3 +321,4 @@ ilssimple_runs.shard0.jsonl: 783 selected, 5368 already done, 258 to run  [shard
   [2/258] F06244 S3 NPS 16 L_body   20D EI    4 -> ok                 comp 0.0785% @ -3.00D  pipe 1.3599% @ -11.00D  43.0s
   [3/258] F06248 S3 NPS 16 L_body   20D EI    4 -> ok                 comp 0.1235% @ -3.00D  pipe 1.5820% @ -11.01D  40.5s
 every converged position is out of equilibrium beyond 0.01: 0:1.43e-02
+ilssimple_runs.shard0.jsonl: 783 selected, 5576 already done, 255 to run  [shard 0/4]
