@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 139
+# entries: 140
 
 - id: L001
   area: kernel
@@ -4578,3 +4578,50 @@
          surrogate/ilssimple/propose_cases.py,
          rebuild/tests/test_simple_component.py,
          docs/SLAY_MODEL_BUILDING_TRACKER.md]
+
+- id: L140
+  date: 2026-10-17
+  area: physics
+  class: defect
+  symptom: >-
+    24 ILS-SIMPLE S3 baselines, every one of them NPS 16, refused to build:
+    "VR5 is at s=-45.0000 and the nearest header node is at -45.0048. A
+    restraint needs a node under it." The station WAS requested as a
+    mandatory node and a node WAS there -- 4.8 mm away.
+  cause: >-
+    A CHECK TIGHTER THAN THE LAYER IT CHECKS. `boundary_conditions` demanded
+    a node within 1e-6 m of the FIXED station, while `parts.py` merges
+    coincident part nodes at MERGE_TOL = 0.01 m by design. The mesher is
+    therefore ALLOWED to move a node up to 10 mm, and the check then refused
+    the model it had just been handed.
+  cause_detail: >-
+    The trigger is a coincidence of extents. A shroud-only baseline at
+    L1 = 28 D on 406.4 mm pipe has an extent of 13.0048 m, which puts the
+    vessel end of the scene 4.8 mm from VR5. The station's mandatory node
+    and the line end are then inside the merge window, they merge, and the
+    survivor takes the line end's position. It is NPS 16 only because it
+    takes that particular diameter to land the end inside the window --
+    nothing is special about 16 in otherwise, which is exactly why the
+    pattern looked like a section effect and was not one.
+  rule: >-
+    `boundary_conditions(tol=MERGE_TOL)`. A tolerance on a check must not be
+    tighter than the tolerance of the operation it verifies. 4.8 mm on a 9 m
+    roller bay is 0.05%, far below the element the restraint sits in; what
+    the check exists to catch is a restraint with NO node near it, a mistake
+    of metres, and the message now reports the distance so that still fails
+    loudly.
+  trap: >-
+    THE FAILURE LOOKED LIKE PHYSICS AND WAS ARITHMETIC. All 24 were one
+    section and one block, which reads as "something about NPS 16
+    baselines". The section is incidental; the cause is where two floating
+    point extents happen to land relative to a merge window. Before
+    accepting a pattern in a failure, check whether the grouping variable
+    is the cause or just correlates with the arithmetic.
+  detect: test_the_restraint_tolerance_is_the_MERGE_tolerance_not_a_micron
+  detect_detail: >-
+    Beyond the test: any refusal whose reported miss distance is SMALLER
+    than a tolerance used upstream is this bug, not a model error. The
+    message now prints both numbers so the comparison is on the face of it.
+  refs: [rebuild/slay/physics/loads.py,
+         rebuild/slay/model/parts.py,
+         rebuild/tests/test_physics.py]

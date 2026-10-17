@@ -27,6 +27,7 @@ import config
 
 from slay.physics.contact import (DEFAULT_SURFACE, _bracket,
                                   header_nodes, station_material)
+from slay.model.parts import MERGE_TOL
 from slay.physics.frame import to_model_frame
 from slay.scene.rollers import StationRole
 
@@ -180,7 +181,7 @@ def lay_tension(model, scene, tension: float, shift: float = 0.0,
     return out
 
 
-def boundary_conditions(model, scene, tol: float = 1e-6,
+def boundary_conditions(model, scene, tol: float = MERGE_TOL,
                         vertical_at=()) -> list:
     """All DOF at the FIXED station, plus any VERTICAL-only supports asked
     for.
@@ -198,6 +199,23 @@ def boundary_conditions(model, scene, tol: float = 1e-6,
     `role` is what says so. A station list read through `one_sided` alone
     cannot tell an anchor from a bidirectional roller, because neither is in
     it.
+
+    `tol` IS THE MESHER'S MERGE TOLERANCE, NOT A MICRON, and that is a
+    correction rather than a loosening. It was 1e-6, which contradicted the
+    layer below it: `parts.py` merges coincident part nodes at
+    `MERGE_TOL` = 0.01 m by design, so the mesher is ALLOWED to move a node
+    up to 10 mm and this check then refused the model it had just been
+    handed. Measured on ILS-SIMPLE S3 (17 Oct 2026), 24 shroud-only
+    baselines at NPS 16 died exactly that way: the vessel end of the scene
+    fell 4.8 mm from the FIXED station VR5, the mandatory node for the
+    station merged into the line end, and a restraint that HAD a node under
+    it was reported as having none.
+
+    4.8 mm on a 9 m roller bay is 0.05% -- below anything this model
+    resolves, and far below the element it sits in. What the check exists to
+    catch is a restraint with NO node near it, which is a structural
+    mistake of metres, and the message below reports the distance so that
+    case still fails loudly.
     """
     fixed = [st for st in scene.stations if st.role is StationRole.FIXED]
     if not fixed:
@@ -211,7 +229,9 @@ def boundary_conditions(model, scene, tol: float = 1e-6,
         if abs(at[node].s - st.s_arc) > tol:
             raise ValueError(
                 f'{st.name} is at s={st.s_arc:.4f} and the nearest header '
-                f'node is at {at[node].s:.4f}. A restraint needs a node '
+                f'node is at {at[node].s:.4f}, '
+                f'{abs(at[node].s - st.s_arc) * 1000:.1f} mm away against a '
+                f'tolerance of {tol * 1000:.1f} mm. A restraint needs a node '
                 f'under it -- ask the model for the station.')
         out.append(Restraint(node=node, source=st.name))
 
@@ -220,7 +240,9 @@ def boundary_conditions(model, scene, tol: float = 1e-6,
         if abs(at[node].s - s_v) > tol:
             raise ValueError(
                 f'vertical support asked for at s={s_v:.4f} and the nearest '
-                f'header node is at {at[node].s:.4f}. A support needs a node '
+                f'header node is at {at[node].s:.4f}, '
+                f'{abs(at[node].s - s_v) * 1000:.1f} mm away against a '
+                f'tolerance of {tol * 1000:.1f} mm. A support needs a node '
                 f'under it -- ask the model for the station.')
         out.append(Restraint(node=node, ux=False, uy=True, rz=False,
                              source=f'vertical@{s_v:+.3f}'))

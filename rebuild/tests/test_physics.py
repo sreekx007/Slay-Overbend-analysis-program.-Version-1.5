@@ -447,3 +447,40 @@ def test_gravity_can_be_switched_off(scene, plain):
     p = build_problem(plain, scene, gravity=False, tension=120e3)
     assert not [v for v in p.loads if v.source == 'self_weight']
     assert [v for v in p.loads if v.source.startswith('tension')]
+
+
+# ---------------------------------------------------------------------------
+# the restraint tolerance must agree with the mesher's merge tolerance
+# ---------------------------------------------------------------------------
+
+def test_the_restraint_tolerance_is_the_MERGE_tolerance_not_a_micron():
+    """A check cannot be tighter than the layer it checks.
+
+    `boundary_conditions` used to demand a node within 1e-6 m of the FIXED
+    station. `parts.py` merges coincident part nodes at MERGE_TOL = 0.01 m
+    BY DESIGN, so the mesher is allowed to move a node up to 10 mm and this
+    check then refused the model it had just been handed.
+
+    MEASURED, 17 Oct 2026: 24 shroud-only baselines at NPS 16 in ILS-SIMPLE
+    S3 died exactly that way. The vessel end of the scene fell 4.8 mm from
+    the station VR5, the station's mandatory node merged into the line end,
+    and a restraint that HAD a node under it was reported as having none.
+    Every one of the 24 was NPS 16 and every one was a baseline, because it
+    takes a particular component extent to land the line end inside the
+    merge window.
+
+    The check still catches what it is for -- a restraint with no node
+    near it, which is a mistake of metres, not millimetres.
+    """
+    import inspect
+    from slay.model.parts import MERGE_TOL
+    sig = inspect.signature(ld.boundary_conditions)
+    assert sig.parameters['tol'].default == MERGE_TOL, (
+        f'boundary_conditions defaults to tol='
+        f'{sig.parameters["tol"].default!r}, which does not match the '
+        f'mesher\'s MERGE_TOL of {MERGE_TOL}. A node the mesher may legally '
+        f'move further than this check allows is a model that builds and '
+        f'then refuses itself.')
+    assert MERGE_TOL >= 1e-3, (
+        'MERGE_TOL has become tiny; re-read this test, it assumes the '
+        'merge window is the looser of the two')
