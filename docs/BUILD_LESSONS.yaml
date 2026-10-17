@@ -18,7 +18,7 @@
 #   date       when recorded
 #
 # version: 1
-# entries: 140
+# entries: 141
 
 - id: L001
   area: kernel
@@ -4625,3 +4625,50 @@
   refs: [rebuild/slay/physics/loads.py,
          rebuild/slay/model/parts.py,
          rebuild/tests/test_physics.py]
+
+- id: L141
+  date: 2026-10-17
+  area: measure
+  class: defect
+  symptom: >-
+    S3 reported itself finished at 2268 of 3132 cases. Every shard said
+    "0 to run" while 864 training cases had never been solved, and the
+    batch exited 0.
+  cause: >-
+    `case_id` IS POSITIONAL OVER THE WHOLE DESIGN, and the design was
+    edited between runs. S1 and S2 ran, then the user ruled S3's taper axis
+    down to one level, which removed S3 components and RENUMBERED every
+    case after them. The 4140 rows already on disk kept their old labels,
+    so 3888 of them carried a `case_id` that now named a different case --
+    and `done_ids`, which resumes by `case_id`, read those stale labels as
+    proof that 864 S3 cases were already done.
+  cause_detail: >-
+    L134 established that `case_id` is numbered over the WHOLE design and
+    only then filtered, so that a `--only-set` run does not renumber. That
+    is still right. What it does not survive is the design CHANGING: the
+    numbering is a function of the design, so any edit to the design
+    invalidates every id issued before it. Nothing warned, because a stale
+    id is a perfectly well-formed id.
+  rule: >-
+    A RESUME KEY MUST NAME THE CASE, NOT ITS POSITION. Until the runner
+    keys on the case parameters, the design is FROZEN once a campaign
+    starts: no axis may be added, dropped or reordered until every set that
+    shares the numbering has finished. The repair, when it is already too
+    late, is to re-derive each row's id by matching its recorded parameters
+    against the current design -- which works only because every row stores
+    the geometry it solved.
+  trap: >-
+    THE DATA WAS NEVER WRONG AND THAT IS WHY IT WAS HARD TO SEE. All 6408
+    rows matched a real current design case on parameters, with no
+    duplicates and no orphans; every row described exactly what it solved.
+    Only the LABEL was stale, and the label was what the bookkeeping
+    trusted. Check completeness against the design by the physical case,
+    not by counting ids.
+  detect: test_case_id_is_a_function_of_the_whole_design
+  detect_detail: >-
+    Beyond the test: reconcile rows to the design on the case PARAMETERS
+    before declaring a set complete. A set that reports "0 to run" below
+    its designed count has this bug, not a finished run.
+  refs: [surrogate/ilssimple/run_ilssimple.py,
+         surrogate/ilssimple/propose_cases.py,
+         docs/SLAY_MODEL_BUILDING_TRACKER.md]

@@ -245,3 +245,34 @@ def test_the_component_gets_at_least_two_elements():
         assert n >= 2, (
             f'L_body {L_body_OD} D gives {n} element(s); a peak over one '
             f'element has nowhere to be located')
+
+
+def test_case_id_is_a_function_of_the_whole_design():
+    """L141: the id names a POSITION, so a design edit renames every case.
+
+    This is not a bug to fix in `propose_cases` -- numbering over the whole
+    design and filtering afterwards is L134, and it is what keeps a
+    `--only-set` run from renumbering. The hazard is that the numbering is
+    a function of the DESIGN, so editing the design invalidates every id
+    already issued, silently, because a stale id is a well-formed id.
+
+    Measured 17 Oct 2026: dropping S3's taper level after S1 and S2 had run
+    left 3888 rows carrying ids that named other cases, and the resume
+    logic read them as proof that 864 S3 cases were done.
+
+    The test pins the property so nobody mistakes it for stability.
+    """
+    d = _design()
+    base = [c['case_id'] for c in d.cases()[0]]
+    saved = dict(d.SETS['S3'])
+    try:
+        d.SETS['S3'] = dict(saved, L_body=saved['L_body'][:-1])
+        after = [c['case_id'] for c in d.cases()[0]]
+    finally:
+        d.SETS['S3'] = saved
+    assert base != after, (
+        'the design changed and no case_id moved -- if that is now true, '
+        'the ids have become stable and L141 can be relaxed')
+    assert [c['case_id'] for c in d.cases()[0]] == base, (
+        'restoring the design did not restore the ids: the numbering is '
+        'not deterministic, which is worse than being positional')
