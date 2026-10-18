@@ -1,7 +1,7 @@
-# ilssimple_dataset_S1S2.csv -- what every column means
+# ilssimple_dataset_S2.csv -- what every column means
 
-4140 rows, 70 columns. 3497 ok, 593 partial, 49 overstrained, 1 refused.
-Merged 2026-10-17T03:14:26+00:00 from ilssimple_runs.shard0.jsonl:1035, ilssimple_runs.shard1.jsonl:1035, ilssimple_runs.shard2.jsonl:1035, ilssimple_runs.shard3.jsonl:1035.
+2592 rows, 70 columns. 2047 ok, 497 partial, 48 overstrained, 0 refused.
+Merged 2026-10-18T01:58:26+00:00 from ilssimple_runs.shard0.jsonl:648, ilssimple_runs.shard1.jsonl:648, ilssimple_runs.shard2.jsonl:648, ilssimple_runs.shard3.jsonl:648.
 
 ## How to read it
 

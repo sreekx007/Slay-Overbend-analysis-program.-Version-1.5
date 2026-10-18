@@ -52,7 +52,29 @@ def feature_names() -> list:
             l for l in fh if not l.startswith('#'))]
 
 
+def _reject_unknown_flags(known):
+    """An unknown flag must FAIL, not be ignored.
+
+    `arg()` scans argv for a name and returns a default when it is absent,
+    which means a misspelled flag is silently a no-op. Measured 18 Oct
+    2026: `--only S3` instead of `--only-set S3` produced a file named
+    `ilssimple_dataset_S3.csv` containing all 7272 rows of every set. The
+    file was wrong and its NAME said it was right, which is the worst
+    combination a data file can have.
+    """
+    import sys as _sys
+    bad = [a for a in _sys.argv[1:]
+           if a.startswith('--') and a.split('=')[0] not in known]
+    if bad:
+        raise SystemExit(
+            f'unknown option(s): {", ".join(bad)}\n'
+            f'known: {", ".join(sorted(known))}\n'
+            'Refusing rather than ignoring them: an ignored flag writes a '
+            'file whose name promises a filter that was never applied.')
+
+
 def main() -> int:
+    _reject_unknown_flags({'--only-set', '--out'})
     only = arg('--only-set', str, None)
     names = feature_names()
 

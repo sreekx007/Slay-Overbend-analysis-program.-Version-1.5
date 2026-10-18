@@ -1,0 +1,34 @@
+{
+  "dataset": "ilssimple_dataset_ALL.csv",
+  "family": "ILS-SIMPLE",
+  "set": "all",
+  "rows": 7272,
+  "status_counts": {
+    "ok": 4967,
+    "partial": 1973,
+    "overstrained": 327,
+    "failed": 5
+  },
+  "columns": 70,
+  "merged_at": "2026-10-18T01:58:02+00:00",
+  "sources": [
+    "ilssimple_runs.shard0.jsonl:1818",
+    "ilssimple_runs.shard1.jsonl:1818",
+    "ilssimple_runs.shard2.jsonl:1818",
+    "ilssimple_runs.shard3.jsonl:1818"
+  ],
+  "column_contract": "FEATURES_ilssimple.csv",
+  "targets": [
+    "P_window_OD",
+    "P_window_m",
+    "peak_strain_pct",
+    "peak_strain_on"
+  ],
+  "notes": [
+    "Refusals and partials are KEPT. A refusal has status=failed, an error, and no targets; a partial has real targets measured over fewer sweep positions. Filter on status == \"ok\" for clean rows.",
+    "Locations (*_x_OD) are signed ILS-local x in diameters from the component centre, positive toward the vessel.",
+    "P_* bounds the pipeline region at one roller bay (9 m, so 41.6 D at 8 in and 15.0 D at 24 in); Pn_* bounds it at a fixed 10 D. Both are carried; *_at_edge flags a peak sitting on the bound, which is the bound's location and not the physics'.",
+    "Moment peaks are each region's own maximum, not the moment at the strain peak.",
+    "block A rows are NOT a valid control -- see RESULTS_S1.md."
+  ]
+}

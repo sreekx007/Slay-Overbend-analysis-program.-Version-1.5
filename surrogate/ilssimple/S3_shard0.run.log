@@ -765,3 +765,42 @@ ilssimple_runs.shard0.jsonl: 783 selected, 6772 already done, 126 to run  [shard
   [87/126] F05708 S3 NPS  8 L_body   40D EI    2 -> partial 48/49      comp 0.3768% @ -19.00D  pipe 0.2255% @ -60.71D  129.6s
   [88/126] F05712 S3 NPS  8 L_body   40D EI    2 -> partial 49/50      comp 0.3803% @ -19.00D  pipe 0.2773% @ -60.82D  138.9s
 ilssimple_runs.shard0.jsonl: 783 selected, 7129 already done, 38 to run  [shard 0/4]
+  [1/38] F05716 S3 NPS  8 L_body   40D EI    2 -> partial 49/50      comp 0.2565% @ -19.00D  pipe 0.1690% @ -59.22D  118.8s
+  [2/38] F05720 S3 NPS  8 L_body   40D EI    2 -> partial 50/51      comp 0.3549% @ -19.00D  pipe 0.2117% @ -60.72D  152.8s
+  [3/38] F05724 S3 NPS  8 L_body   40D EI    2 -> partial 48/49      comp 0.4858% @ -19.00D  pipe 0.2551% @ -59.11D  120.0s
+  [4/38] F05728 S3 NPS  8 L_body   40D EI    2 -> partial 49/50      comp 0.3479% @ -19.00D  pipe 0.1471% @ -60.94D  102.7s
+  [5/38] F05732 S3 NPS  8 L_body   40D EI    2 -> partial 49/50      comp 0.4943% @ -19.00D  pipe 0.1871% @ -61.00D  108.0s
+  [6/38] F05736 S3 NPS  8 L_body   40D EI    2 -> partial 48/49      comp 0.4757% @ -19.00D  pipe 0.2376% @ -59.11D  144.2s
+  [7/38] F05740 S3 NPS  8 L_body   40D EI    2 -> partial 47/48      comp 0.3396% @ -19.00D  pipe 0.1447% @ -60.95D  110.9s
+  [8/38] F05744 S3 NPS  8 L_body   40D EI    2 -> partial 48/49      comp 0.4693% @ -19.00D  pipe 0.1823% @ -61.00D  126.5s
+  [9/38] F05748 S3 NPS  8 L_body   40D EI    2 -> partial 47/48      comp 0.4592% @ -19.00D  pipe 0.2404% @ -25.01D  129.9s
+  [10/38] F05752 S3 NPS  8 L_body   40D EI    2 -> partial 47/48      comp 0.3202% @ -19.00D  pipe 0.1566% @ -24.99D  115.9s
+  [11/38] F05756 S3 NPS  8 L_body   40D EI    2 -> partial 46/47      comp 0.4516% @ -19.00D  pipe 0.1770% @ -61.00D  111.9s
+  [12/38] F05760 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.2742% @ +4.17D  pipe 0.3234% @ -44.11D  44.8s
+  [13/38] F05764 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.1743% @ +4.17D  pipe 0.1826% @ -43.95D  37.4s
+  [14/38] F05768 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.2626% @ +4.17D  pipe 0.2341% @ -46.00D  36.2s
+  [15/38] F05772 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0665% @ -1.25D  pipe 0.8587% @ -6.01D  25.6s
+  [16/38] F05776 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0531% @ -1.25D  pipe 0.3245% @ -6.00D  21.6s
+  [17/38] F05780 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0883% @ -1.25D  pipe 0.4280% @ -6.01D  20.7s
+  [18/38] F05784 S3 NPS 24 L_body   10D EI    4 -> ok                 comp 0.0231% @ -0.83D  pipe 1.1333% @ -5.99D  21.5s
+  [19/38] F05788 S3 NPS 24 L_body   10D EI    4 -> ok                 comp 0.0195% @ +0.83D  pipe 0.4626% @ -5.99D  18.0s
+  [20/38] F05792 S3 NPS 24 L_body   10D EI    4 -> ok                 comp 0.0321% @ +0.83D  pipe 0.6418% @ -5.99D  17.9s
+  [21/38] F05796 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.3346% @ -4.17D  pipe 0.4317% @ -6.00D  51.9s
+  [22/38] F05800 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.2409% @ -4.17D  pipe 0.1995% @ -6.01D  40.6s
+  [23/38] F05804 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.3640% @ -4.17D  pipe 0.2272% @ -45.71D  40.9s
+  [24/38] F05808 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0673% @ -1.25D  pipe 1.3535% @ -5.99D  30.5s
+  [25/38] F05812 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0593% @ -1.25D  pipe 0.5319% @ -5.99D  22.6s
+  [26/38] F05816 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0951% @ -1.25D  pipe 0.7369% @ -5.99D  22.4s
+  [27/38] F05820 S3 NPS 24 L_body   10D EI    4 -> partial 22/23      comp 0.0240% @ -0.83D  pipe 1.5782% @ -6.01D  30.8s
+  [28/38] F05824 S3 NPS 24 L_body   10D EI    4 -> partial 22/23      comp 0.0215% @ -0.83D  pipe 0.8571% @ -6.01D  33.0s
+  [29/38] F05828 S3 NPS 24 L_body   10D EI    4 -> partial 22/23      comp 0.0346% @ -0.83D  pipe 1.0681% @ -6.01D  30.5s
+  [30/38] F05832 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.3294% @ +4.17D  pipe 0.4339% @ -7.99D  56.1s
+  [31/38] F05836 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.2405% @ -4.17D  pipe 0.2033% @ -8.02D  48.0s
+  [32/38] F05840 S3 NPS  8 L_body   10D EI    4 -> ok                 comp 0.3670% @ +4.17D  pipe 0.2159% @ -45.71D  48.3s
+  [33/38] F05844 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0664% @ +1.25D  pipe 1.1556% @ -5.99D  33.2s
+  [34/38] F05848 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0586% @ -1.25D  pipe 0.5115% @ -5.99D  27.3s
+  [35/38] F05852 S3 NPS 16 L_body   10D EI    4 -> ok                 comp 0.0937% @ -1.25D  pipe 0.6797% @ -5.99D  27.4s
+  [36/38] F05856 S3 NPS 24 L_body   10D EI    4 -> partial 22/23      comp 0.0244% @ +0.83D  pipe 1.2287% @ -6.01D  41.8s
+  [37/38] F05860 S3 NPS 24 L_body   10D EI    4 -> partial 22/23      comp 0.0215% @ +0.83D  pipe 0.7295% @ -6.01D  31.8s
+  [38/38] F05864 S3 NPS 24 L_body   10D EI    4 -> partial 29/30      comp 0.0348% @ +0.83D  pipe 0.8843% @ -6.01D  60.3s
+21 ok, 17 not ok, 37.7 min (59.5 s a case)

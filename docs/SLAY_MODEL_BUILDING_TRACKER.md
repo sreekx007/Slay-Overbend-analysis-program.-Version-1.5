@@ -76,19 +76,28 @@ keep an axis that any target needs.
 - **Status:** MEASURED, NOT DIAGNOSED. Not blocking: the rows carry real
   targets and are correctly not marked `ok`.
 
-THE PATTERN IS TOO CLEAN TO BE NOISE.
+THE PATTERN, AND A CORRECTION TO IT. On S1 and S2 alone every partial was
+NPS 24 and I reported it that way:
 
         NPS  8      0 partial of 1380   ( 0.0%)
         NPS 16      0 partial of 1380   ( 0.0%)
         NPS 24    593 partial of 1380   (43.0%)
 
-All 593 are the largest section and not one is anything else. They split
-96 in S1 and 497 in S2, so it is not a property of either set, and they
-spread evenly over the three radii (194 / 199 / 200), so it is not the
-stinger curvature either.
+WITH S3 IN, THAT IS NO LONGER TRUE, and the shape of the thing changed:
+
+        NPS  8    743 partial of 2676   (27.8%)
+        NPS 16      0 partial of 2424   ( 0.0%)
+        NPS 24   1230 partial of 2172   (56.6%)
+
+8 in now has 743 of them and 16 in STILL has none. A defect that skips the
+MIDDLE section is not a size effect -- "bigger pipe is harder" cannot
+produce that -- so the diagnosis sketched below, which assumed the largest
+absolute step, is at best incomplete. They spread across sets (96 in S1,
+497 in S2, 1380 in S3) and evenly over the radii, so it is neither the set
+nor the curvature.
 
 EVERY ONE LOSES EXACTLY ONE POSITION. `n_positions - n_converged` is 1 on
-all 593 -- never 2, never half a passage -- and `complete` is False on all
+all 1973 -- never 2, never half a passage -- and `complete` is False on all
 of them, so the position that fails is the LAST one. The passage stops one
 step before it has swept its full travel.
 
