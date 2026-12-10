@@ -1,0 +1,22 @@
+# frame3d dependencies, ON TOP OF the repo-root requirements.txt.
+#
+# numpy and scipy are NOT repeated here: frame3d uses the versions pinned at
+# the repo root, so that one interpreter can run both programs and a numpy
+# change is a single, visible event for the whole repository.
+#
+# The packages below are unpinned at F0 because nothing imports them yet.
+# Each is pinned by the task card that first imports it, to the version that
+# card's VERIFY numbers were produced on -- the same rule the root file
+# follows, for the same reason (see its header).
+#
+#   F2 section     -> sectionproperties (brings shapely)
+#   F7 3D viewer   -> pyvista, pyvistaqt, a Qt binding (PySide6)
+#   F7 HTML export -> trame, trame-vtk, trame-vuetify
+#   F8 sheets      -> matplotlib is already in the root file
+sectionproperties
+pyvista
+pyvistaqt
+PySide6
+trame
+trame-vtk
+trame-vuetify
