@@ -10,3 +10,7 @@ compare_runs.shard1.jsonl: 15 selected, 0 done, 15 to run
   [9/15] ST2-A   ok      strain 0.8938 -> 0.9205% (+3.0%)  pipe moment outside 1338 -> 1344 kN.m (+0.4%)  71s
   [10/15] ST3-B   ok      strain 0.7152 -> 0.7025% (-1.8%)  pipe moment outside 1279 -> 1277 kN.m (-0.2%)  56s
   [11/15] ST4-C   ok      strain 0.6778 -> 0.5349% (-21.1%)  pipe moment outside 1299 -> 1258 kN.m (-3.1%)  87s
+  [12/15] SB1-A   ok      strain 2.0145 -> 1.3470% (-33.1%)  pipe moment outside 1430 -> 1372 kN.m (-4.0%)  63s
+  [13/15] SB2-B   ok      strain 2.0651 -> 2.0358% (-1.4%)  pipe moment outside 1418 -> 1410 kN.m (-0.6%)  56s
+  [14/15] SB3-C   ok      strain 1.2708 -> 0.9305% (-26.8%)  pipe moment outside 1381 -> 1323 kN.m (-4.2%)  64s
+  [15/15] SB5-A   ok      strain 0.9975 -> 0.7666% (-23.2%)  pipe moment outside 1347 -> 1320 kN.m (-2.0%)  89s
