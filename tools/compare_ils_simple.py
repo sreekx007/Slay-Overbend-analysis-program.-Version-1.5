@@ -165,7 +165,41 @@ def reduce(c, ils):
 # one metric for both sides
 # ---------------------------------------------------------------------------
 
-def measure(positions, problems, scene, L_comp, centre_x):
+def _moment_outside(kept, prob0, s_centre, centre_x, zone_s_max, half_span):
+    """Peak |moment| on the PIPELINE outside the stiffened span, located.
+
+    Ruled by the user, 15 Dec 2026: "measure peak moment on the pipeline,
+    just outside connectors". The whole-line peak is not like for like on
+    the EA families -- the stand-in's body is the pipe AND the frame merged,
+    so it carries the frame's moment, while on the actual component the
+    frame is on its own lines and the pipe under it carries little. The
+    trial showed it: EA moments +12 to +14%, with the stand-in's peak at
+    -1.25 D, inside its body, and the actual's at -6.0 D.
+
+    The excluded span is the SAME on both sides by construction:
+    `half_span` is half the equivalence's L_body, which for EA-ST and EA-SB
+    IS the connector span the rig measured between, and for GD-TP (bare or
+    in a shroud) is the thick body. An element is inside when its midpoint
+    is, so the first element outboard of a connector counts.
+    """
+    ends = rg._ends(prob0)
+    best, best_x = 0.0, None
+    for pos in kept:
+        for (idx, _s, m) in getattr(pos.result, 'moments', ()):
+            if idx not in ends:
+                continue
+            lo, hi = ends[idx]
+            if hi + pos.shift >= zone_s_max:
+                continue
+            x = (s_centre - 0.5 * (lo + hi)) - centre_x
+            if abs(x) < half_span - 1e-9:
+                continue
+            if abs(m) > best:
+                best, best_x = abs(m), x / D
+    return best, best_x
+
+
+def measure(positions, problems, scene, L_comp, centre_x, half_span):
     """Peak strain and peak moment over the pipeline line, located.
 
     Positions that did not converge, or that miss vertical equilibrium by
@@ -190,26 +224,32 @@ def measure(positions, problems, scene, L_comp, centre_x):
                            x_window=None)['P']
     done = sweep.completion(positions, L_comp, clear_before=1.0,
                             clear_after=1.0)
+    m_out, m_out_x = _moment_outside(kept, prob0, s_centre, centre_x,
+                                     zone_s_max, half_span)
     return dict(peak_strain_pct=100.0 * loc['peak_strain'],
                 strain_x_OD=loc['strain_x_OD'],
-                peak_moment_kNm=loc['peak_moment'] / 1e3,
-                moment_x_OD=loc['moment_x_OD'],
+                # THE moment compared: pipeline, outside the stiffened span
+                pipe_moment_out_kNm=m_out / 1e3,
+                pipe_moment_out_x_OD=m_out_x,
+                # kept for the record -- whole line, body included
+                line_moment_kNm=loc['peak_moment'] / 1e3,
+                line_moment_x_OD=loc['moment_x_OD'],
                 n_positions=len(positions),
                 n_converged=sum(1 for p in positions if p.converged),
                 n_kept=len(kept), complete=bool(done.complete),
                 equil_resid_max=max(resid) if resid else None)
 
 
-def run_actual(c, ils):
+def run_actual(c, ils, half_span):
     sc, L_comp, _recs, _junc, probs, positions, _done = slide.passage(
         arch_id='none', ils=ils, R=_num(c['R_m']),
         spacing=_num(c['spacing_m']), tension_mt=_num(c['tension_mt']),
         step=_num(c['step_OD']) * D, verbose=False,
         emit_unenforced_conn_types=frozenset({'S'}))
-    return measure(positions, probs, sc, L_comp, 0.0)
+    return measure(positions, probs, sc, L_comp, 0.0, half_span)
 
 
-def run_simple(c, sm):
+def run_simple(c, sm, half_span):
     r = ss._sweep(sm, R=_num(c['R_m']), spacing=_num(c['spacing_m']),
                   tension_mt=_num(c['tension_mt']),
                   step_OD=_num(c['step_OD']), mesh_OD=_num(c['mesh_OD']),
@@ -219,7 +259,7 @@ def run_simple(c, sm):
     pos = r['positions']
     L = sm.extent[1] - sm.extent[0]
     return measure(pos, [p.problem for p in pos], r['scene'], L,
-                   sm.centre_x)
+                   sm.centre_x, half_span)
 
 
 # ---------------------------------------------------------------------------
@@ -239,17 +279,21 @@ def run_pair(c):
             ils = build_actual(c)
             sm, eq = reduce(c, ils)
             row['equivalence'] = eq
+            half = 0.5 * eq['L_body_m']
+            row['excluded_half_span_OD'] = half / D
             t1 = time.time()
-            row['actual'] = run_actual(c, ils)
+            row['actual'] = run_actual(c, ils, half)
             row['seconds_actual'] = round(time.time() - t1, 1)
             t2 = time.time()
-            row['simple'] = run_simple(c, sm)
+            row['simple'] = run_simple(c, sm, half)
             row['seconds_simple'] = round(time.time() - t2, 1)
         a, s = row['actual'], row['simple']
         row['delta_strain_pct'] = 100.0 * (s['peak_strain_pct']
                                            / a['peak_strain_pct'] - 1.0)
-        row['delta_moment_pct'] = 100.0 * (s['peak_moment_kNm']
-                                           / a['peak_moment_kNm'] - 1.0)
+        row['delta_moment_pct'] = 100.0 * (s['pipe_moment_out_kNm']
+                                           / a['pipe_moment_out_kNm'] - 1.0)
+        row['delta_line_moment_pct'] = 100.0 * (s['line_moment_kNm']
+                                                / a['line_moment_kNm'] - 1.0)
         row['status'] = ('ok' if a['complete'] and s['complete']
                          else 'partial')
     except KeyboardInterrupt:
@@ -311,8 +355,8 @@ def main() -> int:
         print(f'  [{k}/{len(todo)}] {cid:7s} {row["status"]:7s} '
               f'strain {a["peak_strain_pct"]:.4f} -> '
               f'{s["peak_strain_pct"]:.4f}% ({row["delta_strain_pct"]:+.1f}%)'
-              f'  moment {a["peak_moment_kNm"]:.0f} -> '
-              f'{s["peak_moment_kNm"]:.0f} kN.m '
+              f'  pipe moment outside {a["pipe_moment_out_kNm"]:.0f} -> '
+              f'{s["pipe_moment_out_kNm"]:.0f} kN.m '
               f'({row["delta_moment_pct"]:+.1f}%)  {row["seconds"]:.0f}s',
               flush=True)
     return 0
