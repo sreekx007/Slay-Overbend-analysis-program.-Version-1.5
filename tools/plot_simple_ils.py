@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """plot_simple_ils.py -- draw an ILS-SIMPLE against the layout it replaces.
 
-    python3 tools/plot_simple_ils.py                 # every docs/simple/*.json
+    python3 tools/plot_simple_ils.py                 # every ils_simple_studies/2026-10_reduction_checks/*.json
     python3 tools/plot_simple_ils.py --case B3
     python3 tools/plot_simple_ils.py --out docs/diagrams
 
 READER, NOT GENERATOR (G13). Everything drawn comes from
-`docs/simple/<case>.json`, written by `tools/simplify_ils.py`. This file
+`ils_simple_studies/2026-10_reduction_checks/<case>.json`, written by `tools/simplify_ils.py`. This file
 re-instantiates the two ILS definitions from the parameters recorded there
 and asks each assembly for its own geometry -- `section_at` for a wall,
 `contact_at` for a surface a roller would touch. It computes no reduction
@@ -43,7 +43,7 @@ from slay.define.archetypes import (FIXTURE,            # noqa: E402
 from slay.define.simple import build                        # noqa: E402
 
 D = 0.4064
-SRC = REPO / 'docs' / 'simple'
+SRC = REPO / 'ils_simple_studies' / '2026-10_reduction_checks'
 DEFAULT_OUT = REPO / 'docs' / 'diagrams'
 
 INK = '#1f2933'

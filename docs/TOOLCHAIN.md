@@ -212,7 +212,7 @@ in for it; `plot_simple_ils.py` draws the two together. The reduction logic
 is `slay/define/simplify.py`.
 
 ```
-simplify_ils.py                     # reduce -> docs/simple/<case>.json
+simplify_ils.py                     # reduce -> ils_simple_studies/2026-10_reduction_checks/<case>.json
 plot_simple_ils.py                  # read   -> docs/diagrams/simple_<case>.png
 ```
 

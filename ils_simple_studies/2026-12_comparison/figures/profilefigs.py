@@ -39,7 +39,7 @@ def fig(cases, fname):
     n=len(cases); f,axs=plt.subplots(n,2,figsize=(11,3.0*n),squeeze=False)
     for i,c in enumerate(cases):
         d=load(c)
-        rows={json.loads(l)['case_id']:json.loads(l) for k in range(4) for l in open(f'/home/user/Slay-Overbend-analysis-program.-Version-1.5/docs/comparison/runs/compare_runs.shard{k}.jsonl')}
+        rows={json.loads(l)['case_id']:json.loads(l) for k in range(4) for l in open(f'/home/user/Slay-Overbend-analysis-program.-Version-1.5/ils_simple_studies/2026-12_comparison/runs/compare_runs.shard{k}.jsonl')}
         r=rows[c]
         panel(axs[i][0],d,'strain','%',False); panel(axs[i][1],d,'moment','kNm',True)
         axs[i][0].set_title(f"{c}: {NAMES[d['family']]}, R {float(d['R']):.0f} m, {float(d['T']):.0f} MT  -  peak strain {r['delta_strain_pct']:+.1f}%",

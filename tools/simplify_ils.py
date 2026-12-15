@@ -13,7 +13,7 @@ equivalent modulus, on a shroud at the original's own depth and footprint.
 The measuring and the arithmetic live in `slay.define.simplify`; this file
 is the command line, the case list, and the artifact writer.
 
-IT WRITES AN ARTIFACT AND DRAWS NOTHING (G13). `docs/simple/<case>.json`
+IT WRITES AN ARTIFACT AND DRAWS NOTHING (G13). `ils_simple_studies/2026-10_reduction_checks/<case>.json`
 carries the reduction, the five parameters, and what was reduced from.
 `tools/plot_simple_ils.py` reads that file. A figure that re-derived the
 reduction could not be checked against the reduction it claims to show.
@@ -45,7 +45,7 @@ from slay.define.archetypes import (FIXTURE,            # noqa: E402
 from slay.define import simplify as sx                      # noqa: E402
 
 D = 0.4064
-OUT = REPO / 'docs' / 'simple'
+OUT = REPO / 'ils_simple_studies' / '2026-10_reduction_checks'
 
 # (table, R, tension_mt, L_OD, t_mm, paper strain %, our GD-TP strain %,
 #  our GD-TP BODY moment kN.m)
@@ -58,7 +58,7 @@ OUT = REPO / 'docs' / 'simple'
 # THE FIRST FIVE KEYS ARE HISTORICAL and their names do not carry the
 # radius, because at the time only one radius of each was in play. The five
 # added 8 Oct spell the radius out. Renaming the originals would orphan
-# `docs/simple/simple_<case>.json` and the figures drawn from them, so the
+# `ils_simple_studies/2026-10_reduction_checks/simple_<case>.json` and the figures drawn from them, so the
 # inconsistency is recorded here rather than tidied away: `B2` is R = 70 at
 # 10 D / 65 mm while `B2_R85` is R = 85 at 10 D / 53 mm -- different wall as
 # well as different radius, because TABLE XXII specifies 65 mm at R = 70 and
@@ -170,7 +170,7 @@ def main() -> int:
               f'{s_["L1"] / D:9.4f}')
     print()
     for r in rows:
-        print(f'  wrote docs/simple/simple_{r["case"].lower()}.json')
+        print(f'  wrote ils_simple_studies/2026-10_reduction_checks/simple_{r["case"].lower()}.json')
     return 0
 
 

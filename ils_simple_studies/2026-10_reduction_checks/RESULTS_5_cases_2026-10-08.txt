@@ -1,4 +1,4 @@
-ILS-SIMPLE swept from the reductions in docs/simple/.  spacing 9 m, step 1 x OD
+ILS-SIMPLE swept from the reductions in ils_simple_studies/2026-10_reduction_checks/.  spacing 9 m, step 1 x OD
   *** PREDICTION, no published counterpart. The GD-TP column is OUR OWN earlier
       result for the layout each case was reduced from -- not a reference value.
 

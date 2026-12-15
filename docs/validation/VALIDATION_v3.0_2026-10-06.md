@@ -935,7 +935,7 @@ lower bounds" no longer holds — that was L105 and L106, and both are fixed.*
 > still spreads it over a 13.7 or 18.7 D shroud footprint, and a spread load
 > under-predicts a concentrated peak. **The agreement on 8 Oct was two
 > models being wrong in the same direction.**
-> `docs/simple/RESULTS_EASB_F2_2026-10-15.txt`; `tools/study_easb_simple.py`.
+> `ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_F2_2026-10-15.txt`; `tools/study_easb_simple.py`.
 
 **One mechanism, in both archetypes.** A pin and a skewed roller cannot carry
 the moment an F connector carries, so they *relieve the fastening* — X_c
@@ -1016,7 +1016,7 @@ component *is*.
 
 `slay/define/simplify.py` measures a layout and derives the five parameters;
 `tools/simplify_ils.py` is the command line and writes
-`docs/simple/<case>.json`; `tools/plot_simple_ils.py` reads that file and
+`ils_simple_studies/2026-10_reduction_checks/<case>.json`; `tools/plot_simple_ils.py` reads that file and
 draws the two components together. Same generator/reader split as the
 profile pair (G13) — the reduction is written down, and the figure reads it
 rather than re-deriving it.
@@ -1472,7 +1472,7 @@ measured 2.185435%, a difference of 4.7 × 10⁻⁵ points, `E` low by 0.386 GPa
 `sweep.repose` landed one commit earlier and a re-pose refactor can move a
 number quietly, so it was ruled out rather than assumed.
 
-Full record: `docs/simple/RESULTS_EASB_PV_SWEEP_2026-10-09.txt`.
+Full record: `ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_PV_SWEEP_2026-10-09.txt`.
 
 ### The P_c1 × P_l1 grid — the stiffened span goes, the load path survives
 
@@ -1556,7 +1556,7 @@ width, since nodes merge within `parts.MERGE_TOL` = 0.01 m: refused at 14.9,
 15.0 and 15.1 D, clean at 14.8 and 15.2 D, so **P ∈ (14.852, 15.148) D**,
 width 0.295 D. 16 D was used instead; nothing was nudged.
 
-Full record: `docs/simple/RESULTS_EASB_PCPL_SWEEP_2026-10-09.txt`.
+Full record: `ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_PCPL_SWEEP_2026-10-09.txt`.
 
 ### Limits of this section
 

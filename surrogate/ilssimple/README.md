@@ -26,7 +26,7 @@ ratio 1, length, lift), so it appears here as the **`EI_ratio` = 1 slice** of
 the same design rather than as its own dataset.
 
 EA-SB is **excluded**, and the evidence is recent:
-`docs/simple/RESULTS_EASB_F2_2026-10-15.txt` re-ran that comparison after the
+`ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_F2_2026-10-15.txt` re-ran that comparison after the
 item 29 load-path correction and the stand-in now reads −1.7% to −33.1%
 against the detailed model. Its dominant property is that it reaches the pipe
 at two discrete points, and the axes below have no slot for that.

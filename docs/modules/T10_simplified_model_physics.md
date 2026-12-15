@@ -9,7 +9,7 @@ Fifteen cases reduced and swept across three component families.
 is posed and solved by exactly the same machinery as a real one.
 
 **Results:** `docs/validation/VALIDATION_v3.0_2026-10-06.md` §6;
-`docs/simple/RESULTS_*.txt`.
+`ils_simple_studies/2026-10_reduction_checks/RESULTS_*.txt`.
 
 ---
 

@@ -4,7 +4,7 @@
     python3 tools/study_easb_simple.py [--spacing 9] [--step-OD 1]
 
 Re-runs the reduction the 8 Oct 2026 study did by hand
-(`docs/simple/RESULTS_EASB_F2_2026-10-08.txt`), as a tool, because the
+(`ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_F2_2026-10-08.txt`), as a tool, because the
 DETAIL side of that comparison has since changed: item 29 / L135 moved the
 roller load off the pipe and onto the structure, and EA-SB's X_c went from
 1.222 / 2.053 / 1.447% to 2.014 / 2.224 / 2.251%. The 8 Oct deltas of

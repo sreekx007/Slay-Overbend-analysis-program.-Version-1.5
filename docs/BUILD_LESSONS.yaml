@@ -2967,7 +2967,7 @@
     and `peak_on_shroud` read them as "the component's footprint" and for a
     body-only GD-Simple the body is the whole footprint.
   detect: test_a_top_structure_changes_nothing_a_roller_touches, test_a_body_only_GD_Simple_builds_and_has_no_shroud, test_the_body_only_case_still_gets_Xb_and_Xe, test_a_half_stated_shroud_is_refused
-  refs: [tools/stiffness_rig.py, rebuild/slay/define/simple.py, rebuild/slay/report/regions.py, docs/simple/RESULTS_EAST_F2_2026-10-08.txt]
+  refs: [tools/stiffness_rig.py, rebuild/slay/define/simple.py, rebuild/slay/report/regions.py, ils_simple_studies/2026-10_reduction_checks/RESULTS_EAST_F2_2026-10-08.txt]
   date: 2026-10-08
 
 - id: L113
@@ -3007,7 +3007,7 @@
     is a GD-TP family property rather than the method's. Only the proposed
     CAUSE is withdrawn.
   detect: '-'
-  refs: [docs/simple/RESULTS_EAST_F2_2026-10-08.txt, docs/validation/VALIDATION_v3.0_2026-10-06.md]
+  refs: [ils_simple_studies/2026-10_reduction_checks/RESULTS_EAST_F2_2026-10-08.txt, docs/validation/VALIDATION_v3.0_2026-10-06.md]
   date: 2026-10-08
 
 - id: L114
@@ -3062,7 +3062,7 @@
     what tests a cause, and reducing a third is what killed the answer the
     second one suggested.
   detect: '-'
-  refs: [docs/simple/RESULTS_EASB_F2_2026-10-08.txt, docs/simple/RESULTS_EAST_F2_2026-10-08.txt, docs/validation/VALIDATION_v3.0_2026-10-06.md]
+  refs: [ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_F2_2026-10-08.txt, ils_simple_studies/2026-10_reduction_checks/RESULTS_EAST_F2_2026-10-08.txt, docs/validation/VALIDATION_v3.0_2026-10-06.md]
   date: 2026-10-08
 
 - id: L115
@@ -3300,7 +3300,7 @@
     refactor is exactly the kind that can move a number without failing
     anything, so it was ruled out by measurement rather than by argument.
   detect: '-'
-  refs: [docs/validation/VALIDATION_v3.0_2026-10-06.md, docs/simple/RESULTS_EASB_PV_SWEEP_2026-10-09.txt, tools/study_easb_cases.py, tools/stiffness_rig.py, rebuild/slay/define/simple.py]
+  refs: [docs/validation/VALIDATION_v3.0_2026-10-06.md, ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_PV_SWEEP_2026-10-09.txt, tools/study_easb_cases.py, tools/stiffness_rig.py, rebuild/slay/define/simple.py]
   date: 2026-10-09
 
 - id: L119
@@ -3383,7 +3383,7 @@
     span. Anything that treats kB as a stand-in for the assembly's stiffness
     is reading it wrong.
   detect: '-'
-  refs: [docs/validation/VALIDATION_v3.0_2026-10-06.md, docs/simple/RESULTS_EASB_PCPL_SWEEP_2026-10-09.txt, tools/study_easb_cases.py, tools/stiffness_rig.py, rebuild/slay/model/parts.py, rebuild/slay/model/assemble.py]
+  refs: [docs/validation/VALIDATION_v3.0_2026-10-06.md, ils_simple_studies/2026-10_reduction_checks/RESULTS_EASB_PCPL_SWEEP_2026-10-09.txt, tools/study_easb_cases.py, tools/stiffness_rig.py, rebuild/slay/model/parts.py, rebuild/slay/model/assemble.py]
   date: 2026-10-09
 
 - id: L120

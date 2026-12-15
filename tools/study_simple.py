@@ -85,7 +85,7 @@ def run_reduction(rec, spacing, step_OD, mesh_OD=None):
     """Sweep one ILS-SIMPLE built from a reduction artifact.
 
     THE SOLVED CASE IS THE ONE THAT WAS WRITTEN DOWN AND DRAWN. The five
-    parameters come out of `docs/simple/<case>.json` verbatim rather than
+    parameters come out of `ils_simple_studies/2026-10_reduction_checks/<case>.json` verbatim rather than
     being recomputed here, so the figure, the artifact and this result
     cannot describe three slightly different components.
     """
@@ -410,7 +410,7 @@ def main() -> int:
 
     # --FROM-ARTIFACTS: sweep the reductions `simplify_ils.py` wrote.
     if '--from-artifacts' in sys.argv:
-        src = REPO / 'docs' / 'simple'
+        src = REPO / 'ils_simple_studies' / '2026-10_reduction_checks'
         only = arg('--case', str, '')
         files = ([src / f'simple_{only.lower()}.json'] if only
                  else sorted(src.glob('simple_*.json')))
@@ -420,7 +420,7 @@ def main() -> int:
         # a different one would change the envelope before any physics did.
         step_OD = arg('--step-OD', float, 1.0)
         mesh_OD = arg('--mesh-OD', float, 0.0) or None
-        print(f'ILS-SIMPLE swept from the reductions in docs/simple/.  '
+        print(f'ILS-SIMPLE swept from the reductions in ils_simple_studies/2026-10_reduction_checks/.  '
               f'spacing {spacing:.0f} m, step {step_OD:g} x OD, mesh '
               f'{"ruled 2 x OD" if mesh_OD is None else f"{mesh_OD:g} x OD"}')
         print('  *** PREDICTION, no published counterpart. The GD-TP column '

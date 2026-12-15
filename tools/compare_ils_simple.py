@@ -5,10 +5,10 @@
     python3 tools/compare_ils_simple.py --case TP5-A --case SB2-A
     python3 tools/compare_ils_simple.py --all [--shard I/N]
 
-Reads `docs/comparison/COMPARISON_CASES_PROPOSED.csv` and, for each case,
+Reads `ils_simple_studies/2026-12_comparison/COMPARISON_CASES_PROPOSED.csv` and, for each case,
 runs a PAIR: the actual component through a full passage, and the
 ILS-SIMPLE stand-in reduced from that same built component. One JSON row
-per case is appended to `docs/comparison/runs/compare_runs.jsonl`, flushed
+per case is appended to `ils_simple_studies/2026-12_comparison/runs/compare_runs.jsonl`, flushed
 per case and resumed by `case_id`. The case list is frozen: L141 says a
 resume key that is a POSITION goes stale when the design moves, so this
 resumes on the case_id the CSV itself prints, which names the case.
@@ -16,7 +16,7 @@ resumes on the case_id the CSV itself prints, which names the case.
 NOT VALIDATION. Both sides are this program's own models. No published
 study defines a GD-Simple, so the comparison measures the REDUCTION.
 
-HOW EACH FAMILY IS REDUCED (docs/comparison/ANALYSIS_PLAN.md):
+HOW EACH FAMILY IS REDUCED (ils_simple_studies/2026-12_comparison/ANALYSIS_PLAN.md):
 
     TP     simplify.simplify            EI off the section, lift = OD_comp/2
     SHTP   simplify.simplify_in_shroud  EI off the body, lift off the shroud
@@ -71,8 +71,8 @@ from slay.report import passage as rp                         # noqa: E402
 from slay.report import regions as rg                         # noqa: E402
 from slay.study import sweep                                  # noqa: E402
 
-CASES_CSV = REPO / 'docs' / 'comparison' / 'COMPARISON_CASES_PROPOSED.csv'
-OUT = REPO / 'docs' / 'comparison' / 'runs' / 'compare_runs.jsonl'
+CASES_CSV = REPO / 'ils_simple_studies' / '2026-12_comparison' / 'COMPARISON_CASES_PROPOSED.csv'
+OUT = REPO / 'ils_simple_studies' / '2026-12_comparison' / 'runs' / 'compare_runs.jsonl'
 FIXTURE = REPO / 'rebuild' / 'fixtures' / 'standard_ils_layouts.json'
 D = 0.4064
 EQUIL_TOL = 1.0e-2          # the ILS-SIMPLE dataset's tolerance
