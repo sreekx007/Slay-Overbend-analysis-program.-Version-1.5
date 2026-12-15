@@ -69,24 +69,17 @@ DETAIL_WAS = {'F2 Case 1': 1.222, 'F2 Case 2': 2.053, 'F2 Case 3': 1.447}
 def footprint(ils):
     """(V, L1, L2) in metres, measured off the assembly's contact surface.
 
-    The flat is where the surface sits at its deepest to within `FLAT_TOL`;
-    the tapers are the ramps either side of it, back to where the pipe's own
-    wall takes the surface over. Sampled rather than read from P_l1/P_l2 --
-    the assembly is the single source for what a roller touches.
+    Delegates to `slay.define.simplify.contact_profile`, where this
+    measurement now lives so the EA-SB reduction and the GD-TP + GD-SH one
+    cannot measure a shroud two different ways. Same sampling (`N_SAMPLE`)
+    and the same FLAT_TOL as before, so the published numbers do not move.
     """
-    lo, hi = ils.extent
-    OD = ils.assembly.pipe.OD_pipe
-    xs = [lo + (hi - lo) * i / (N_SAMPLE - 1) for i in range(N_SAMPLE)]
-    ys = [ils.assembly.contact_at(x).y for x in xs]
-    V = max(ys)
-    flat = [x for x, y in zip(xs, ys) if y >= V - FLAT_TOL]
-    lifted = [x for x, y in zip(xs, ys) if y > OD / 2.0 + FLAT_TOL]
-    if not flat or not lifted:
-        raise SystemExit('this layout lifts nothing; there is no shroud to '
-                         'reproduce')
-    L1 = max(flat) - min(flat)
-    L2 = 0.5 * ((max(lifted) - min(lifted)) - L1)
-    return V, L1, L2
+    from slay.define.simplify import ReductionError, contact_profile
+    try:
+        p = contact_profile(ils, n=N_SAMPLE)
+    except ReductionError as ex:
+        raise SystemExit(str(ex))
+    return p.V, p.L1, p.L2
 
 
 def main() -> int:

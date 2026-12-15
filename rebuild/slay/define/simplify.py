@@ -221,7 +221,10 @@ def equivalent(ils, OD=None, t_wall=None, n=N_SAMPLES) -> Equivalent:
         raise ReductionError(
             f'{owner} owns a section but owns no contact surface, so there '
             f'is no depth to reproduce. Contact is held by '
-            f'{sorted(depth_of)}.')
+            f'{sorted(depth_of)}. If that is a shroud around the body '
+            f'(GD-TP inside GD-SH), reduce it with `simplify_in_shroud`, '
+            f'which takes the stiffness from the body and the lift from '
+            f'the shroud.')
 
     code = owner
     for c in ils.assembly.components:
@@ -332,3 +335,196 @@ def equivalent_of_simple(sm: Simple, n: int = N_SAMPLES) -> dict:
     return dict(depth=depth,
                 L_lifted=(xs[max(on)] - xs[min(on)]) if on else 0.0,
                 L_body=sm.L_body, E=sm.E)
+
+
+# ---------------------------------------------------------------------------
+# GD-TP INSIDE GD-SH -- the stiffness from one component, the lift from another
+# ---------------------------------------------------------------------------
+#
+# Written 15 Dec 2026 for the ILS-SIMPLE against actual-component study, whose
+# GD-TP + GD-SH family `equivalent` refuses: it assumes the body carrying the
+# stiffness also carries the roller contact, and in an ILS-SHTP they are two
+# components. The answer is assembled from two halves that already work and
+# are each measured off the BUILT assembly, never read from the spec:
+#
+#   stiffness   the body's section, exactly as `equivalent` reads a GD-TP --
+#               one owner, one constant section, E = E_steel * I_comp/I_pipe
+#   lift        the contact PROFILE, flat plus tapers, exactly as the EA-SB
+#               reduction reads a base structure (`contact_profile` below,
+#               which `tools/study_easb_simple.footprint` now calls)
+#
+# GD-Simple can carry the result because its body and shroud lengths are
+# independent; it cannot carry two different centres, so a shroud off-centre
+# on its body is refused rather than recentred.
+#
+# Nothing new is claimed about accuracy. The EI equivalence and its axial
+# error are `equivalent`'s, unchanged; the lift is reproduced as measured.
+# What is NOT reproduced is the step in section at the body's ends, which a
+# neutral GD-Simple body cannot have.
+
+
+@dataclass(frozen=True)
+class ContactProfile:
+    """What a roller touches, as one flat plus a taper each side. Metres,
+    ILS-local x."""
+    V: float          # deepest contact, pipe C/L to surface
+    L1: float         # length at that depth
+    L2: float         # mean taper, flat edge back to the plain pipe
+    x_lo: float       # lifted zone, vessel end
+    x_hi: float       # lifted zone, catenary end
+    owners: tuple     # who holds the contact over the lifted zone
+
+    @property
+    def centre(self) -> float:
+        return 0.5 * (self.x_lo + self.x_hi)
+
+    @property
+    def L_lifted(self) -> float:
+        return self.x_hi - self.x_lo
+
+
+def contact_profile(ils, n: int = N_SAMPLES) -> ContactProfile:
+    """Measure the contact surface as flat + tapers. Refuses a layout that
+    lifts nothing.
+
+    The flat is where the surface is at its deepest to within FLAT_TOL; the
+    tapers are what lies between the flat and the point where the pipe's own
+    wall takes the surface back. Moved here from
+    `tools/study_easb_simple.footprint` so the EA-SB reduction and this one
+    cannot measure a shroud two different ways.
+    """
+    lo, hi = ils.extent
+    OD = ils.assembly.pipe.OD_pipe
+    xs = [lo + (hi - lo) * i / (n - 1) for i in range(n)]
+    cons = [ils.assembly.contact_at(x) for x in xs]
+    ys = [c.y if c is not None else OD / 2.0 for c in cons]
+    V = max(ys)
+    flat = [x for x, y in zip(xs, ys) if y >= V - FLAT_TOL]
+    lifted = [(x, c) for x, y, c in zip(xs, ys, cons)
+              if y > OD / 2.0 + FLAT_TOL]
+    if not flat or not lifted:
+        raise ReductionError('this layout lifts nothing; there is no shroud '
+                             'to reproduce')
+    L1 = max(flat) - min(flat)
+    x_lo, x_hi = lifted[0][0], lifted[-1][0]
+    L2 = 0.5 * ((x_hi - x_lo) - L1)
+    owners = tuple(sorted({getattr(c, 'owner', 'pipe') for _x, c in lifted}))
+    return ContactProfile(V=V, L1=L1, L2=L2, x_lo=x_lo, x_hi=x_hi,
+                          owners=owners)
+
+
+@dataclass(frozen=True)
+class ShroudedEquivalent:
+    """A body reduced for its stiffness and a shroud measured for its lift."""
+    body: Equivalent          # depth set to the SHROUD's, see below
+    shroud: ContactProfile
+    body_centre: float        # ILS-local x
+
+
+def equivalent_in_shroud(ils, OD=None, t_wall=None,
+                         n: int = N_SAMPLES) -> ShroudedEquivalent:
+    """Measure a constant-section body sitting inside a shroud.
+
+    REFUSES, by name, the three layouts it cannot represent honestly:
+
+      * the body holds the contact anywhere -- it sticks out past the
+        shroud, or sits deeper than it. Then the roller sees a step at the
+        body's end, the profile is not flat-plus-taper, and GD-Simple's
+        body (always neutral in section) has no surface to give it;
+      * the shroud is not centred on the body -- GD-Simple shares one
+        centre between the two;
+      * anything `equivalent` refuses about the body itself: no
+        section-owner, more than one, or a section that varies.
+    """
+    if ils is None:
+        raise ReductionError('no ILS to reduce')
+    lo_x, hi_x = ils.extent
+    pipe = ils.assembly.pipe
+    OD_pipe = pipe.OD_pipe if OD is None else float(OD)
+    t_pipe = pipe.t_pipe if t_wall is None else float(t_wall)
+
+    xs = [lo_x + (hi_x - lo_x) * k / (n - 1) for k in range(n)]
+    owned = {}
+    for x in xs:
+        sec = ils.assembly.section_at(x)
+        own = getattr(sec, 'owner', 'pipe') if sec is not None else 'pipe'
+        if own != 'pipe':
+            owned.setdefault(own, []).append(
+                (x, getattr(sec, 'OD', OD_pipe), getattr(sec, 't', t_pipe)))
+    if len(owned) != 1:
+        raise ReductionError(
+            f'expected exactly one section-owning body inside the shroud, '
+            f'found {len(owned)} {sorted(owned)}')
+    owner, rows = next(iter(owned.items()))
+    if (len({round(r[1], 9) for r in rows}) > 1
+            or len({round(r[2], 9) for r in rows}) > 1):
+        raise ReductionError(
+            f'{owner} does not have a constant section, so one equivalent '
+            f'modulus cannot stand for it. Not implemented.')
+
+    prof = contact_profile(ils, n=n)
+    if owner in prof.owners:
+        raise ReductionError(
+            f'{owner} holds the roller contact over part of the lifted zone '
+            f'(contact owners {list(prof.owners)}). The body sticks out of '
+            f'the shroud or sits deeper than it, so the roller sees a step '
+            f'at its end that a neutral GD-Simple body cannot reproduce.')
+
+    x_on = [r[0] for r in rows]
+    L = max(x_on) - min(x_on)
+    centre = 0.5 * (max(x_on) + min(x_on))
+    dx = (hi_x - lo_x) / (n - 1)
+    if abs(centre - prof.centre) > 2.0 * dx + FLAT_TOL:
+        raise ReductionError(
+            f'the shroud is centred at x = {prof.centre:.4f} m and the body '
+            f'at {centre:.4f} m. GD-Simple carries one centre for both, so '
+            f'an offset shroud cannot be reproduced; it is refused rather '
+            f'than silently recentred.')
+
+    code = owner
+    for c in ils.assembly.components:
+        if owner in (getattr(c, 'code', ''), getattr(c, 'id', '')):
+            code = c.code
+            break
+    # `depth` is the SHROUD's: it is what the roller sees and what `lift`
+    # reports. The body's own OD_comp/2 is inside the shroud and touches
+    # nothing.
+    body = Equivalent(code=code, owner=owner, L=L, depth=prof.V,
+                      OD_comp=rows[0][1], t_comp=rows[0][2],
+                      OD_pipe=OD_pipe, t_pipe=t_pipe,
+                      E_steel=float(config.STEEL_E))
+    return ShroudedEquivalent(body=body, shroud=prof, body_centre=centre)
+
+
+def simplify_in_shroud(ils, OD=None, t_wall=None) -> tuple:
+    """`(Simple, ShroudedEquivalent)` for a GD-TP inside a GD-SH.
+
+    Checked against what it built, as `simplify` is: the depth and the
+    lifted length must come back, and so must the body length.
+    """
+    eq = equivalent_in_shroud(ils, OD=OD, t_wall=t_wall)
+    b, sh = eq.body, eq.shroud
+    if not sh.L2 > 0.0:
+        raise ReductionError(
+            f'the measured taper is {sh.L2:.6f} m; a GD-SH needs a positive '
+            f'one ("GD-SH: V, L1 and L2 must be positive")')
+    sm = build(E=b.E_equiv, L_body=b.L, V=sh.V, L1=sh.L1, L2=sh.L2,
+               OD=OD, t_wall=t_wall)
+
+    got = equivalent_of_simple(sm)
+    lo_x, hi_x = sm.ils.extent
+    dx = (hi_x - lo_x) / (N_SAMPLES - 1)
+    if abs(got['depth'] - sh.V) > FLAT_TOL:
+        raise ReductionError(
+            f'depth not reproduced: asked {sh.V:.6f} m, built '
+            f'{got["depth"]:.6f} m')
+    budget = 4.0 * dx + FLAT_TOL
+    if abs(got['L_lifted'] - sh.L_lifted) > budget:
+        raise ReductionError(
+            f'lifted length not reproduced: asked {sh.L_lifted:.6f} m, '
+            f'built {got["L_lifted"]:.6f} m (budget {budget:.6f} m)')
+    if abs(sm.L_body - b.L) > FLAT_TOL:
+        raise ReductionError(
+            f'body length not reproduced: asked {b.L:.6f} m, built '
+            f'{sm.L_body:.6f} m')
+    return sm, eq

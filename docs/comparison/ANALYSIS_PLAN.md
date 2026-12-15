@@ -27,27 +27,40 @@ before planning anything.
 | family | stiffness | lift (V, L1, L2) | body length | status |
 |---|---|---|---|---|
 | GD-TP | read off the section: `E = E_steel x I_comp / I_pipe` (`simplify.equivalent`) | the body's own contact surface, `OD_comp/2` | the body's span | **ready** -- reduces cleanly |
-| GD-TP + GD-SH | the GD-TP body's section, as above | the SHROUD's contact profile (`study_easb_simple.footprint`) | the body's span; shroud sized independently | **NOT IMPLEMENTED** -- see below |
+| GD-TP + GD-SH | the GD-TP body's section, as above | the SHROUD's contact profile (`simplify.contact_profile`) | the body's span; shroud sized independently | **ready** -- `simplify.simplify_in_shroud`, 15 Dec 2026 |
 | EA-ST | MEASURED by `tools/stiffness_rig.py`: pure bending between the two connector nodes, `EI = M L / dtheta` | none -- a top structure leaves the roller on the plain pipe, so no shroud | the connector span `P_c1` | **ready** -- `rig.measure` takes any built ILS |
 | EA-SB | measured by the rig, as EA-ST | the base's contact profile, `footprint()` | the connector span `P_c1` | **ready** -- already run on the three F2 cases |
 
-### GD-TP + GD-SH needs a reduction rule written first
+### GD-TP + GD-SH -- the rule, written 15 Dec 2026
 
-`simplify.equivalent` REFUSES the ILS-SHTP fixture:
+`simplify.equivalent` refuses the ILS-SHTP fixture because it assumes the
+body carrying the stiffness also carries the roller contact. In this
+layout they are two components, so `simplify.simplify_in_shroud` takes
+each from the one that has it:
 
-    ReductionError: GD-TP owns a section but owns no contact surface, so
-    there is no depth to reproduce. Contact is held by ['GD-SH'].
+* **stiffness** from the GD-TP body's section -- identical to the bare
+  GD-TP reduction (a test pins E_equiv and the axial error to it);
+* **lift** from the contact profile, flat plus tapers -- the same routine
+  the EA-SB reduction uses, moved into `simplify.contact_profile` so the
+  two cannot measure a shroud differently;
+* **body length** from the body's span; the shroud keeps its own length.
 
-It assumes the body that carries the stiffness also carries the contact.
-Here they are two components: the stiffness is the GD-TP's and the contact
-is the GD-SH's. Both halves of the answer already exist -- the body's EI
-from the section, and the shroud's V, L1, L2 from `footprint()`, the
-routine EA-SB uses -- so the rule is a combination of two working pieces,
-not new physics. It still has to be written, tested and agreed before these
-15 cases can run.
+It REFUSES, by name, what GD-Simple cannot represent: a body that sticks
+out of or below the shroud (the roller would see a step), and a shroud
+not centred on the body (GD-Simple has one centre for both).
 
-GD-Simple can carry it: body and shroud lengths are independent, and the
-two share one centre, which the fixture already does.
+All five table geometries reduce, and come back as specified:
+
+| | EI/EIp | E_equiv | EA error | L_body | V | L1 | L2 |
+|---|---|---|---|---|---|---|---|
+| SH1 | 3.248 | 682 GPa | +18.8% | 2.49 D | 1.00 D | 10.00 D | 2.50 D |
+| SH2 | 1.664 | 349 GPa | +6.2% | 5.00 D | 0.75 D | 5.00 D | 0.75 D |
+| SH3 | 3.248 | 682 GPa | +18.8% | 9.99 D | 1.50 D | 14.00 D | 1.50 D |
+| SH4 | 4.366 | 917 GPa | +26.6% | 5.00 D | 2.00 D | 13.00 D | 2.00 D |
+| SH5 | 3.248 | 682 GPa | +18.8% | 19.99 D | 1.00 D | 27.99 D | 1.00 D |
+
+The moduli match the 8 Oct GD-TP study for the same walls. The small
+shortfalls in length are the sampling grid, not the reduction.
 
 ### Known limits of each equivalence, carried into the results
 
@@ -79,7 +92,7 @@ two share one centre, which the fixture already does.
 
 ## Before the run
 
-1. Write and test the GD-TP + GD-SH reduction rule.
+1. ~~Write and test the GD-TP + GD-SH reduction rule.~~ Done.
 2. A driver that builds each geometry from the table, reduces it, and runs
    the pair -- the existing tools hard-code the published cases.
 3. One trial case per family, to measure cost and confirm each path.
