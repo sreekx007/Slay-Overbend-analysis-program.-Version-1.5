@@ -81,6 +81,45 @@ there is nothing for the stand-in to miss.
 SB5 is also the one geometry where the two sides disagree on WHERE the
 peak is: +3.5 D on the actual, -9.4 D on the stand-in.
 
+## Accuracy by pipeline strain band
+
+Added 16 Dec 2026 on request. The 60 cases are banded by the ACTUAL
+component's peak pipeline strain (`actual.peak_strain_pct` in the run
+records). Difference = ILS-SIMPLE minus actual, as a percentage of actual.
+
+| band | cases | strain mean | strain range | strain within 5% | moment mean | moment within 5% |
+|---|---|---|---|---|---|---|
+| 0 to 0.4% | 8 | -2.9% | -5.9 to -0.1% | 6/8 | -0.9% | 8/8 |
+| 0.4 to 1.0% | 26 | -4.2% | -28.7 to +8.8% | 20/26 | -0.6% | 25/26 |
+| 1.0 to 2.0% | 19 | -2.7% | -29.6 to +9.4% | 16/19 | -0.5% | 19/19 |
+| above 2.0% | 7 | -19.6% | -36.5 to -1.4% | 3/7 | -2.5% | 7/7 |
+
+By band and family -- strain mean (range), cases within 5%:
+
+| band | GD-TP | GD-TP + GD-SH | EA-ST | EA-SB |
+|---|---|---|---|---|
+| 0 to 0.4% | -3.0 (-4.3 to -1.6), 3/3 | -0.1 (-0.1 to -0.1), 2/2 | -4.8 (-5.9 to -2.5), 1/3 | -- |
+| 0.4 to 1.0% | -0.5 (-2.3 to +1.7), 8/8 | -0.5 (-1.2 to +0.1), 7/7 | -3.2 (-21.1 to +8.8), 5/8 | -25.1 (-28.7 to -23.2), 0/3 |
+| 1.0 to 2.0% | +0.5 (-4.9 to +9.4), 3/4 | -0.2 (-0.7 to +0.6), 6/6 | +1.0 (-1.4 to +3.4), 4/4 | -11.3 (-29.6 to +0.6), 3/5 |
+| above 2.0% | -- | -- | -- | -19.6 (-36.5 to -1.4), 3/7 |
+
+The bands are CONFOUNDED WITH FAMILY and must not be read as a strain-level
+effect. Every case above 2% is EA-SB, and the three SB5 cases (-23 to -29%)
+sit in the 0.4 to 1.0% band. Read per family:
+
+* GD-TP + GD-SH is flat across strain level: within 1.2% from 0.25% to ~2%.
+* GD-TP is within 5% in every band but one case: TP5-A (+9.4%, 40 D body,
+  R 85 m) in the 1.0 to 2.0% band.
+* EA-ST's five misses are ST2-C and ST3-C (-5.9%), ST4-C and ST5-C (about
+  -20%) -- all R 140 m, all in the two lower bands -- and ST1-A (+8.8%). In
+  the 1.0 to 2.0% band all four EA-ST cases are within 3.4%.
+* EA-SB above 2% repeats the overhang split: SB2 and SB4 (connectors at the
+  base ends) within 5%, SB1 and SB3 (overhanging base) 30 to 37% low.
+
+Banding on ILS-SIMPLE's own strain instead would move several EA-SB cases
+down a band, because the stand-in under-predicts them: ILS-SIMPLE alone
+cannot place a real EA-SB in its band.
+
 ## What this means for using ILS-SIMPLE as a surrogate basis
 
 | family | verdict |
